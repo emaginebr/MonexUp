@@ -1,6 +1,6 @@
 # BillingPage — `/admin/billing` redesign
 
-Design source: `mockup.html` (self-contained HTML, Tailwind CDN + token shim). The mockup is the pixel contract; this README covers rationale, i18n suggestions, and the handoff notes for `frontend-react-developer`.
+Design source: `mockup.html` (self-contained HTML, Tailwind CDN + token shim). The mockup is the pixel contract; this README covers rationale, i18n suggestions, and the handoff notes for `react-developer`.
 
 **Named visual direction:** editorial-brutalist light surface — same DNA as `OrderSearchPage`, `ProductSearchPage`, `InvoiceDetailPage`. Warm neutral canvas (`bg-mnx-neutral-50`), 20px-radius `auth-card`, 2px orange leading rule on the H1, serif `display-headline`, tabular-nums money column.
 
@@ -41,7 +41,7 @@ The mobile card `<dl>` omits the `Vendedor` row for Seller view (implicit = curr
 
 `User` role: this page is a permission redirect to `/dashboard`. If the developer still lands here, render the empty state block from the mockup (icon + title + body) so nothing appears broken.
 
-## Notes for `frontend-react-developer`
+## Notes for `react-developer`
 
 ### File layout (mirrors `OrderSearchPage`)
 
@@ -56,7 +56,7 @@ If the `role` split adds too many conditionals to a single row component, split 
 ### Data source
 
 - **NetworkManager / Administrator:** call the invoice-search endpoint filtered by network + store (no seller filter).
-- **Seller:** same endpoint, but filtered by `sellerId = session.userId`. The server must join the invoice → parent order → seller so a Seller only sees invoices whose parent order has `Order.SellerId == session.userId`. If the endpoint doesn't yet accept a `sellerId` filter, request that BE change through `dotnet-senior-developer` before wiring the row.
+- **Seller:** same endpoint, but filtered by `sellerId = session.userId`. The server must join the invoice → parent order → seller so a Seller only sees invoices whose parent order has `Order.SellerId == session.userId`. If the endpoint doesn't yet accept a `sellerId` filter, request that BE change through `dotnet-developer` before wiring the row.
 - The response shape must be equivalent to `MonexUp.DTO.Invoice.InvoiceInfo[]` with a joined `Buyer` and `Seller` DTO for the manager view. Reuse the existing paginated result shape (`invoices`, `pageNum`, `pageCount`) from `orderContext.searchResult` — do not invent a new envelope.
 
 ### Lucide icons to import

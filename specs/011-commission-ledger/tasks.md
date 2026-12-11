@@ -9,7 +9,7 @@ description: "Task list for Commission Ledger — Balance & Statement"
 
 **Tests**: Included (backend unit + API integration per plan). UI verified via quickstart.md.
 
-**Organization**: Verify-and-fix on an existing subsystem. No new DB table/migration (columns already exist). Agent delegation: `dotnet-senior-developer` (backend), `ux-designer` (statement page design), `frontend-react-developer` (React), `qa-developer` (tests), `analyst` (docs).
+**Organization**: Verify-and-fix on an existing subsystem. No new DB table/migration (columns already exist). Agent delegation: `dotnet-developer` (backend), `ux-designer` (statement page design), `react-developer` (React), `qa-developer` (tests), `analyst` (docs).
 
 ## Path Conventions
 
@@ -29,7 +29,7 @@ Backend under `MonexUp.*` projects; frontend under `monexup-app/src`. Repo root 
 
 **⚠️ CRITICAL**: US1 and US2 depend on this phase
 
-### Backend (delegate: dotnet-senior-developer)
+### Backend (delegate: dotnet-developer)
 
 - [X] T002 [P] Add `MemberBalanceInfo { total, released, maturing }` and extend `StatementInfo` with `reversed:bool` + `status:string` (released/maturing/reversed) in `MonexUp.DTO/Invoice/`
 - [X] T003 [P] Surface `ReversedAt` (DateTime?) in `MonexUp.Domain/Entities/Interfaces/IInvoiceFeeModel.cs` + `MonexUp.Domain/Entities/InvoiceFeeModel.cs`, and map it in `MonexUp.Infra/Repository/InvoiceFeeRepository.cs` `DbToModel`
@@ -39,7 +39,7 @@ Backend under `MonexUp.*` projects; frontend under `monexup-app/src`. Repo root 
 - [X] T007 [P] Unit tests `MonexUp.UnitTests` (balance calc: total/released/maturing, reversed excluded; status derivation; member vs manager scoping; predicate-bug regression → non-zero for paid rows)
 - [X] T008 [P] API tests `MonexUp.ApiTests/Controllers/BillingControllerTests.cs` (401 unauth on my-balance/network-balance/searchStatement; member 3 commissions 10/20/30 → total 60; reversed drops total; non-manager network-balance → 403; member cannot read another member's data)
 
-### Frontend data layer (delegate: frontend-react-developer)
+### Frontend data layer (delegate: react-developer)
 
 - [X] T009 [P] `monexup-app/src` Invoice DTO/types: add `MemberBalanceInfo` and `reversed`/`status` on the statement type; `Services/Impl/InvoiceService.tsx` (+interface) `getMyBalance(networkId)` → GET `/Billing/my-balance/{id}`, `getNetworkBalance(networkId)` → GET `/Billing/network-balance/{id}`; scope statement search to the active network
 - [X] T010 `Contexts/Invoice/InvoiceProvider.tsx` (+ Business/interface if present): expose `total`/`released`/`maturing` and the active-network-scoped statement; keep existing methods working
@@ -116,7 +116,7 @@ Backend under `MonexUp.*` projects; frontend under `monexup-app/src`. Repo root 
 - Foundational [P]: T002 (DTOs), T003 (read-model), T009 (frontend types/service) across projects; T007/T008 after the backend chain
 - US3 (T017) can proceed independently/early
 - US1 [P]: T012 i18n; US2 [P]: T016 i18n
-- Backend (dotnet-senior-developer) and frontend data layer (frontend-react-developer) proceed in parallel against the fixed contract (`contracts/billing-api.md`)
+- Backend (dotnet-developer) and frontend data layer (react-developer) proceed in parallel against the fixed contract (`contracts/billing-api.md`)
 
 ---
 

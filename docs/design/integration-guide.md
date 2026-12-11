@@ -19,7 +19,7 @@ This guide bridges the static mockup (`home-redesign.html`) and the future React
 
 ### A) Migration-aligned (recommended) — wait for Vite migration
 
-1. Migrate `monexup-app` from CRA → Vite (separate effort, scoped to `frontend-react-developer`).
+1. Migrate `monexup-app` from CRA → Vite (separate effort, scoped to `react-developer`).
 2. Add Tailwind + shadcn/ui per the snippet; import `tokens.css` once at the entry.
 3. Implement each section using the specs in `component-spec.md`, mapping shadcn CSS variables to MonexUp semantic tokens (see the table at the end of `component-spec.md`).
 4. Replace Bootstrap + MUI usage one section at a time.
@@ -87,7 +87,7 @@ Exception: brand-orange utilities (`bg-orange-500`, `text-orange-400`, etc.) are
 
 | Need                                            | Invoke                            |
 | ----------------------------------------------- | --------------------------------- |
-| React component scaffolding (types/hooks/etc.)  | `frontend-react-developer` agent  |
+| React component scaffolding (types/hooks/etc.)  | `react-developer` agent  |
 | i18n key updates / new languages                | `add-react-i18n` skill            |
 | New entity contexts (User, Network, etc.)       | `react-architecture` skill        |
 | Modal dialogs                                   | `react-modal` skill               |

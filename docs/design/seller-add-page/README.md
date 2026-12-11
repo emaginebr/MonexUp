@@ -83,7 +83,7 @@ Unchanged grid: `grid grid-cols-1 md:grid-cols-2 gap-4` (gap tightened from 5 �
 
 ---
 
-## Class-by-class handoff for `frontend-react-developer`
+## Class-by-class handoff for `react-developer`
 
 **Do NOT change:** business logic, `handleSubmit`, `useEffect`, i18n keys, `MessageToast`, `SectionHeading`'s existence (only its internal classes), `insertMode` gating, the two form input helper strings' *purpose* (just their values). No new deps.
 
@@ -260,6 +260,6 @@ Contrast and focus: unchanged — orange 500 on white for focus ring (`ring-2 ri
 
 ## Not included
 
-- `.tsx` React code — this is design handoff only. Route the actual React implementation to `frontend-react-developer` with this README as the spec.
+- `.tsx` React code — this is design handoff only. Route the actual React implementation to `react-developer` with this README as the spec.
 - Modal/alert changes — none needed.
 - Tests — none needed (visual-only change).

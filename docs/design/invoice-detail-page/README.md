@@ -32,7 +32,7 @@ Visual DNA: 1:1 mirror of `Pages/OrderDetailPage/index.tsx` + `Pages/Admin/Produ
 
 ---
 
-## Consumer instructions for `frontend-react-developer`
+## Consumer instructions for `react-developer`
 
 The page is pure read-only detail — no mutation. Convert the HTML above into TSX. Do **not** add libraries.
 

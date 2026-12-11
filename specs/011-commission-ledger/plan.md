@@ -12,7 +12,7 @@ The commission subsystem already generates and stores `InvoiceFee` rows on paid 
 3. **Reversal visibility** — map `ReversedAt` into the domain read model so the balance excludes reversed rows and the statement marks them.
 4. **Dedicated statement page** + **dashboard total** wired to the fixed balance.
 
-**Agent delegation (per request):** backend fixes → `dotnet-senior-developer`; statement page design → `ux-designer` → React via `frontend-react-developer`; dashboard total → `frontend-react-developer`; tests → `qa-developer`.
+**Agent delegation (per request):** backend fixes → `dotnet-developer`; statement page design → `ux-designer` → React via `react-developer`; dashboard total → `react-developer`; tests → `qa-developer`.
 
 ## Technical Context
 
