@@ -9,7 +9,7 @@ description: "Task list for Hierarchy Tree"
 
 **Tests**: Backend unit tests included for the tree-building logic (per plan.md). UI verified via quickstart.md.
 
-**Organization**: Single user story (US1). No new DB table/migration — reuses `user_networks` (`ReferrerId`/`ProfileId`/`Role`/`Status`). Agent delegation per the request: `dotnet-senior-developer` (backend), `ux-designer` (design), `frontend-react-developer` (React).
+**Organization**: Single user story (US1). No new DB table/migration — reuses `user_networks` (`ReferrerId`/`ProfileId`/`Role`/`Status`). Agent delegation per the request: `dotnet-developer` (backend), `ux-designer` (design), `react-developer` (React).
 
 ## Path Conventions
 
@@ -29,7 +29,7 @@ Web monorepo: backend under `MonexUp.*` projects; frontend under `monexup-app/sr
 
 **⚠️ CRITICAL**: US1 page work depends on this phase
 
-### Backend (delegate: dotnet-senior-developer)
+### Backend (delegate: dotnet-developer)
 
 - [X] T002 [P] Create DTOs `HierarchyInfo` and `HierarchyNodeInfo` (camelCase `JsonPropertyName`; `role:UserRoleEnum`, `status:UserNetworkStatusEnum`, nested `children`) in `MonexUp.DTO/Network/`
 - [X] T003 [P] Add `GetByReferrer(long networkId, long referrerId)` returning **all statuses** to `IUserNetworkRepository`, `IUserNetworkModel`, `MonexUp.Domain/.../UserNetworkModel.cs`, and `MonexUp.Infra/Repository/UserNetworkRepository.cs` (do NOT reuse `ListByNetwork` — it filters `Status==1`)
@@ -38,7 +38,7 @@ Web monorepo: backend under `MonexUp.*` projects; frontend under `monexup-app/sr
 - [X] T006 Add `[Authorize] GET /Network/hierarchy/{networkId}` endpoint (caller from `GetUserInSession`, bearer via `GetBearerToken`) in `MonexUp.API/Controllers/NetworkController.cs`
 - [X] T007 [P] Unit tests `MonexUp.UnitTests/Services/NetworkServiceHierarchyTests.cs`: 3-deep both ways bounded; no-referrer → empty ancestors; no-descendant → empty descendants; non-Active descendant included with its status; looping `ReferrerId` terminates (no infinite/duplicate); caller not a member → not-found; every node carries role/status (name/profile may be null)
 
-### Frontend data layer (delegate: frontend-react-developer)
+### Frontend data layer (delegate: react-developer)
 
 - [X] T008 [P] Create `HierarchyInfo`/`HierarchyNodeInfo` TS types in `monexup-app/src/DTO/Domain/HierarchyInfo.tsx`
 - [X] T009 Add `getHierarchy(networkId)` through the **Network** module: `Services/Impl/NetworkService.tsx` (+interface, `doGetAuth` to `/Network/hierarchy/{networkId}`), `Business/Impl/NetworkBusiness.tsx` (+interface, session token), and `Contexts/Network/NetworkProvider.tsx` (+`NetworkContext`/`INetworkProvider`)
@@ -89,7 +89,7 @@ Web monorepo: backend under `MonexUp.*` projects; frontend under `monexup-app/sr
 
 - Foundational [P]: T002 (DTOs), T003 (repo query), T008 (TS types), and T007 (tests, after T005) can run in parallel across backend/frontend/projects
 - US1 [P]: T014 (i18n) parallel with component/page work
-- Backend (dotnet-senior-developer) and frontend data layer (frontend-react-developer) can proceed in parallel once the contract is fixed (it is — `contracts/hierarchy-api.md`)
+- Backend (dotnet-developer) and frontend data layer (react-developer) can proceed in parallel once the contract is fixed (it is — `contracts/hierarchy-api.md`)
 
 ---
 

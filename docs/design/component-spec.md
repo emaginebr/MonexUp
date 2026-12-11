@@ -622,7 +622,7 @@ The `LoginForm` from `nauth-react` is a **black-box** — it stays as-is across 
 
 ---
 
-## Integration notes for `frontend-react-developer` (LoginPage migration)
+## Integration notes for `react-developer` (LoginPage migration)
 
 > Target file: `monexup-app/src/Pages/LoginPage/index.tsx` (CRA, current stack).
 > Mockup: `docs/design/login-redesign.html` — render in a browser to compare.
@@ -1261,7 +1261,7 @@ The wizard tracker stays horizontal at all breakpoints (4 steps fit comfortably 
 
 ---
 
-## Integration notes for `frontend-react-developer` (NetworkInsertPage migration)
+## Integration notes for `react-developer` (NetworkInsertPage migration)
 
 > Target file: `monexup-app/src/Pages/NetworkInsertPage/index.tsx` (CRA, current stack).
 > Mockup: `docs/design/network-redesign.html` — render in a browser to compare.
@@ -1787,7 +1787,7 @@ For the **single-column variation** (re-auth flow), force `lg:col-start-3 lg:col
 - Inline error pattern: `aria-invalid="true"` + `aria-describedby="<errorId>"` + `<p id="<errorId>" role="alert">`. The `role="alert"` ensures screen readers announce the error when it appears after submit.
 - Email and password fields keep the appropriate `autocomplete` values (`email`, `current-password`, `new-password`).
 - The aside sub-nav must not be inside `<main>` (it is its own `<aside aria-label="Navegação da conta">`); the form lives inside an `<article>` with `aria-labelledby="form-section-heading"`.
-- The "Excluir minha conta" action **must** open a confirmation modal before any mutation — never a direct submit. The modal is owned by `frontend-react-developer` (see the `react-modal` skill).
+- The "Excluir minha conta" action **must** open a confirmation modal before any mutation — never a direct submit. The modal is owned by `react-developer` (see the `react-modal` skill).
 - Color contrast (verified):
   - `text-graphite-900` on `bg-neutral-0` → 19.0:1 (AAA)
   - `text-graphite-500` on `bg-neutral-0` → 10.4:1 (AAA)
@@ -1817,7 +1817,7 @@ For the **single-column variation** (re-auth flow), force `lg:col-start-3 lg:col
 
 ---
 
-## Integration notes for `frontend-react-developer` (EditAccountPage migration)
+## Integration notes for `react-developer` (EditAccountPage migration)
 
 > Target file: `monexup-app/src/Pages/EditAccountPage/index.tsx` (CRA, current stack).
 > Mockup: `docs/design/edit-account-redesign.html`.
@@ -1924,7 +1924,7 @@ If the team prefers to scope these under `userPage.*`, use that namespace.
 - Submitting wrong currentPassword or mismatched newPassword surfaces the toast (existing `handleError` path) AND keeps the form populated — the page must not redirect on error.
 - The `<MiniFooter />` renders identically here and on the dashboard (visual diff: zero).
 - Mobile (`< sm`): aside-nav is reachable via horizontal scroll AND not hidden from screen readers; danger-zone buttons stay below the form, not above (avoid mistaps near the submit).
-- Confirmation modal for "Excluir minha conta" is owned by `frontend-react-developer` via the `react-modal` skill — a click on the button MUST NOT mutate immediately.
+- Confirmation modal for "Excluir minha conta" is owned by `react-developer` via the `react-modal` skill — a click on the button MUST NOT mutate immediately.
 
 ## Accessibility checklist (to validate on the React build)
 

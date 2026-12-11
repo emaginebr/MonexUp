@@ -9,7 +9,7 @@ A read-only page ("Árvore Hierárquica", menu label **"Hierarquia"**) that rend
 
 Data comes from `UserNetworks.ReferrerId` (populated by feature 009). The backend builds the bounded tree: ascend by following `ReferrerId` (≤3), descend by querying members whose `ReferrerId` is each node's user id (≤3, branching), cycle-safe. Names resolve via NAuth (`IUserClient`), Profile via the existing profile lookup, Role/Status from the membership. A single new `GET /Network/hierarchy/{networkId}` endpoint returns the tree; the frontend renders it with a custom collapsible tree component.
 
-**Agent delegation (per the request):** `ux-designer` produces the page/tree/node visual design; `frontend-react-developer` implements it in React; `dotnet-senior-developer` implements the backend endpoint/service/repository query.
+**Agent delegation (per the request):** `ux-designer` produces the page/tree/node visual design; `react-developer` implements it in React; `dotnet-developer` implements the backend endpoint/service/repository query.
 
 ## Technical Context
 

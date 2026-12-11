@@ -35,7 +35,7 @@ Grounded in an as-is investigation of the existing InvoiceFee subsystem (main wo
 
 ## R6. Frontend — statement page + dashboard total
 
-- **Decision**: Reuse the existing **Invoice** module (`InvoiceService`/`InvoiceProvider`, `BalanceCard`, `StatementPart`). Point the dashboard total at `my-balance` (`total`, with `released`/`maturing` shown). Add a **dedicated** `StatementPage` (route `/admin/statement`, menu item "Extrato" in `AdminSidebar`) that renders the paged statement (reusing/extending `StatementPart`) for the member's active network, marking reversed rows. `ux-designer` designs the page; `frontend-react-developer` implements.
+- **Decision**: Reuse the existing **Invoice** module (`InvoiceService`/`InvoiceProvider`, `BalanceCard`, `StatementPart`). Point the dashboard total at `my-balance` (`total`, with `released`/`maturing` shown). Add a **dedicated** `StatementPage` (route `/admin/statement`, menu item "Extrato" in `AdminSidebar`) that renders the paged statement (reusing/extending `StatementPart`) for the member's active network, marking reversed rows. `ux-designer` designs the page; `react-developer` implements.
 - **Rationale**: FR-009/FR-010. The dashboard already has a balance card + statement fragment; the ask is a correct total and a standalone statement page. No new library.
 - **Alternatives**: Build a fresh earnings module — rejected; the Invoice module already exists and is wired.
 

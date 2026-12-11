@@ -1,6 +1,6 @@
 # Extrato — Component Spec
 
-Design spec only. React implementation belongs to `frontend-react-developer`.
+Design spec only. React implementation belongs to `react-developer`.
 Route: `/admin/statement` (+ `/admin/statement/:pageNum`), rendered inside
 `LayoutAdmin` (no page chrome from the component itself — same as
 UserSearchPage/ProductSearchPage). All classes are the existing ones mapped in
@@ -255,5 +255,5 @@ ProductSearchPage's loading block shapes (avatar/pill/line widths).
 
 - Visual contract: `statement-mockup.html`
 - Token/class map: `statement-tokens.md`
-- No `.tsx` here by design — implementation by `frontend-react-developer`.
+- No `.tsx` here by design — implementation by `react-developer`.
 - No new Tailwind tokens or config changes required (see tokens §7).

@@ -96,5 +96,5 @@ Empty state never shows pagination.
 When approved:
 
 1. The chosen variation lives **alongside** the chosen detail-page variation (they must match — same vendor brand reads across both screens).
-2. React implementation moves to `frontend-react-developer`. Each grid card becomes a `<Link>` to `/{networkSlug}/store/{sellerSlug}/{productSlug}`. The existing `StorefrontPage` component is the natural host.
+2. React implementation moves to `react-developer`. Each grid card becomes a `<Link>` to `/{networkSlug}/store/{sellerSlug}/{productSlug}`. The existing `StorefrontPage` component is the natural host.
 3. Tokens stay in the vendor-scope override layer added when the detail page was approved (`.mnx-vendor-editorial` / `.mnx-vendor-vibrant`) — no new tokens needed for the list itself.

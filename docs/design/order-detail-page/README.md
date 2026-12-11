@@ -82,7 +82,7 @@ resolve against the existing `monexup-app/tailwind.config.js` +
   stack vertically, both left-aligned. On desktop the right block flips to
   `md:text-right` so the amount right-aligns against the card edge.
 
-## Consumer notes (for `frontend-react-developer`)
+## Consumer notes (for `react-developer`)
 
 - Convert only the two `<section>` blocks inside the `max-w-container
   mx-auto px-shell` wrapper. The outer `<main class="mnx-surface-light

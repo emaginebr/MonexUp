@@ -1,7 +1,7 @@
 # Árvore Hierárquica — Component Spec
 
 Scope: design/component contract only. **No `.tsx` here** — the frontend engineer
-(`frontend-react-developer`) implements. Types, chip helpers, and page chrome should be
+(`react-developer`) implements. Types, chip helpers, and page chrome should be
 reused from the existing `UserSearchPage` / `UserSearchRow` where noted.
 
 Route: `/admin/hierarchy` (or `/admin/tree`), rendered inside `LayoutAdmin` (no page

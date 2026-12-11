@@ -23,7 +23,7 @@ Decisions from a codebase investigation (backend repository, NAuth, frontend men
 
 ## R4. Frontend visualization (no graph library)
 
-- **Decision**: Build a **custom collapsible tree** component (no new dependency). The project has **no** graph/tree library installed (checked `package.json`: no react-flow/xyflow/d3/dagre/reaflow/mermaid). Render ancestors as a vertical stack above the current user and descendants as a nested, indented/branching structure below, using CSS (flex/grid) + simple connector styling; nodes with many children start collapsed with an expand/collapse toggle (local component state). `ux-designer` defines the node card + tree visual language; `frontend-react-developer` implements it.
+- **Decision**: Build a **custom collapsible tree** component (no new dependency). The project has **no** graph/tree library installed (checked `package.json`: no react-flow/xyflow/d3/dagre/reaflow/mermaid). Render ancestors as a vertical stack above the current user and descendants as a nested, indented/branching structure below, using CSS (flex/grid) + simple connector styling; nodes with many children start collapsed with an expand/collapse toggle (local component state). `ux-designer` defines the node card + tree visual language; `react-developer` implements it.
 - **Rationale**: Constitution stack is Bootstrap 5 + MUI 6; adding a heavy graph lib is unjustified for a bounded 3+1+3 tree. Collapse is local UI state over data already returned by the endpoint.
 - **Alternatives considered**: Add `react-d3-tree`/`@xyflow/react` — richer but a new heavy dependency and design mismatch; rejected for v1.
 

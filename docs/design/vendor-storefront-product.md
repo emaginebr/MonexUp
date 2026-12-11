@@ -3,7 +3,7 @@
 Design feature: **Public product page on the vendor storefront**
 Route: `/{store-slug}/store/{vendor-slug}` (e.g. `/teste1/store/rodrigo-landim`)
 Owner agent: `ui-ux-pro-max-designer`
-Status: **Awaiting approval** — pick one variation (A or B), then production code goes to `frontend-react-developer`.
+Status: **Awaiting approval** — pick one variation (A or B), then production code goes to `react-developer`.
 
 ## What this page is
 
@@ -89,7 +89,7 @@ The mockup uses placeholder values that map to existing types in `monexup-app/sr
 1. Open `vendor-storefront-product.html` in a browser. Resize the window to verify mobile breakpoints (try 375px, 768px, 1280px).
 2. Compare Variation A and Variation B side by side. Use the in-page TOC to jump between them.
 3. Approve one variation (or request a hybrid).
-4. After approval, the chosen variation's tokens get added to `tokens.css` as a vendor-scope override layer (`.mnx-vendor-editorial` / `.mnx-vendor-vibrant`), and the page itself moves to `frontend-react-developer` for a `.tsx` build in the React app.
+4. After approval, the chosen variation's tokens get added to `tokens.css` as a vendor-scope override layer (`.mnx-vendor-editorial` / `.mnx-vendor-vibrant`), and the page itself moves to `react-developer` for a `.tsx` build in the React app.
 
 ## Files in this delivery
 
