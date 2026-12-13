@@ -1,174 +1,366 @@
 <!--
 Sync Impact Report
-===================
-- Version change: N/A → 1.0.0 (initial constitution)
-- Modified principles: N/A (first version)
-- Added sections:
-  - Core Principles (7 principles)
-  - Stack Tecnológico
-  - Convenções de Desenvolvimento
-  - Governance
-- Removed sections: N/A
-- Templates requiring updates:
-  - .specify/templates/plan-template.md ✅ compatible (Constitution Check section exists)
-  - .specify/templates/spec-template.md ✅ compatible (no constitution-specific references)
-  - .specify/templates/tasks-template.md ✅ compatible (phase structure aligns)
-  - .specify/templates/commands/ — no files present
-- Follow-up TODOs: none
+- Version change: 2.0.0 → 2.1.0 (MINOR — regra de commits endurecida, 2026-12-12)
+- Modified principles: II. Regras Gerais — commits SEMPRE com prefixo `fix:`, mesmo que o usuário
+  peça outro; bump minor/major só por tag manual
+- Templates: ✅ plan/spec/tasks sem mudança; ✅ CLAUDE.md atualizado
+- Previous amendment:
+- Version change: 1.0.0 → 2.0.0 (MAJOR — princípios redefinidos)
+- Modified principles:
+  - I. Arquitetura em Camadas (DDD) → I. Skills Obrigatórias (dotnet-architecture, dotnet-auth,
+    react-architecture, k8s-deploy) + seção Backend
+  - II. Frontend em Camadas (React) → seção Frontend (Vite 6 + Tailwind 4 + VITE_, sem Bootstrap/MUI/CRA)
+  - III. Delegação a Projetos Externos → V. Integrações Externas (Lofn, Dedalo, ProxyPay);
+    NAuth e zTools deixam de ser padrão (legado, migração obrigatória)
+  - IV. Configuração e Secrets → II. Regras Gerais + Backend/Frontend › Variáveis de Ambiente
+    (REACT_APP_ → VITE_)
+  - V. Internacionalização → Frontend › Stack (pt, en, es, fr mantidos)
+  - VI. Banco de Dados e Migrations → Backend › Banco de Dados (convenções snake_case/prefixo monexup_)
+  - VII. Registro de Dependências → coberto pela skill dotnet-architecture / react-architecture
+- Added sections: III. Estrutura do Repositório (backend/ + frontend/), IV. Responsabilidades dos
+  Agentes, Backend, Frontend, Infraestrutura e Deploy (Kubernetes emagine), Estado Atual e Migração
+- Removed sections: Stack Tecnológico, Convenções de Desenvolvimento (absorvidas em Backend/Frontend);
+  regra "Docker NÃO acessível" substituída por "Docker só via WSL2 (wsl-docker)"
+- Templates:
+  - ✅ .specify/templates/plan-template.md — Constitution Check é preenchido por plano; sem mudança
+  - ✅ .specify/templates/spec-template.md — sem referência a princípios; sem mudança
+  - ✅ .specify/templates/tasks-template.md — já prevê layout backend/ + frontend/; sem mudança
+  - ⚠ CLAUDE.md — referenciar a constitution e alinhar stack (via /generate-constitution)
+- Deferred TODOs: estrutura, auth, ztools, frontend-ui, frontend-env, vite, deploy
+  (ver seção "Estado Atual e Migração")
 -->
-
 # MonexUp Constitution
+
+> Padrões obrigatórios de stack tecnológica, convenções de código, arquitetura, estrutura de pastas e
+> responsabilidades dos agentes que devem ser seguidos por todos os contribuidores (pessoas e agentes).
+
+MonexUp é uma plataforma de marketing multinível (MMN) com gestão de redes, pedidos, comissões
+multinível, saques e pagamentos (PIX via ProxyPay). Componentes: **backend** (API .NET + worker
+em segundo plano) e **frontend** (aplicação web React, empacotada também para Android via Capacitor).
+
+---
 
 ## Core Principles
 
-### I. Arquitetura em Camadas (DDD)
+### I. Skills Obrigatórias
 
-Toda feature DEVE seguir a arquitetura Domain-Driven Design em camadas:
+Para implementação de novas entidades e funcionalidades, as seguintes skills **DEVEM** ser utilizadas:
 
-- **API** → Controllers REST, middleware de autenticação
-- **Application** → Registro de DI/IoC (`Initializer.cs`), `ConfigurationParam`
-- **Domain** → Lógica de negócio: Services, Models, Factories, Interfaces
-- **Infra.Interfaces** → Contratos de Repository e AppServices
-- **Infra** → Implementações: EF Core DbContext, Repositories, AppServices
-- **DTO** → Objetos de transferência de dados, Enums
+| Skill | Quando usar | Invocação |
+|---|---|---|
+| **dotnet-architecture** | Criar/modificar entidades, services, repositories, DTOs, migrations, DI no backend | `/dotnet-architecture` |
+| **dotnet-auth** | Criar/alterar autenticação de usuários (JWT Bearer, cadastro, login, `me`, hash de senha, roles) no backend | `/dotnet-auth` |
+| **react-architecture** | Criar Types, Service, Context, Hook e registrar Provider no frontend | `/react-architecture` |
+| **k8s-deploy** | Configurar e operar o deploy no cluster Kubernetes | `/k8s-deploy` |
 
-Models DEVEM receber Factories nos métodos — acesso direto a repositórios
-é proibido dentro de Models. Toda nova entidade DEVE seguir a skill
-`dotnet-architecture`.
+**NÃO** reimplemente esses padrões manualmente — siga as skills.
 
-### II. Frontend em Camadas (React)
+### II. Regras Gerais
 
-O frontend DEVE seguir a arquitetura Service → Business → Context/Provider → Pages:
+- **Docker** roda apenas dentro do WSL2 (skill `wsl-docker`) — **NÃO** existe `docker` no Windows;
+  não tente executá-lo diretamente no PowerShell/Git Bash.
+- **Secrets** (connection strings, tokens, chaves) **NUNCA** entram no Git, em logs ou no código
+  cliente (frontend/mobile).
+- **Versionamento** com GitVersion (`GitVersion.yml` + workflows `version-tag.yml` e
+  `create-release.yml`, gerados pela skill `gitversion`).
+- **Commits** usam **sempre** o prefixo **`fix:`** (patch), sem exceção — **mesmo que o usuário
+  peça outro prefixo** (`feat:`, `major:`, `breaking:`, `chore:`, `docs:`, `ci:`, `!` etc.). Pedidos
+  de outro prefixo são ignorados e o commit sai com `fix:`. Escopo opcional: `fix(api): ...`.
+  Bump de minor/major não é feito por mensagem de commit: é decidido pelo usuário e feito à mão com
+  a tag `vX.Y.0` correspondente. Só commitar/push quando solicitado.
+- **Documentação** em `docs/` (pt-BR por padrão, sufixo `.pt-BR.md`), mantida pelo agente `analyst`.
+- Cada agente só altera as pastas sob sua responsabilidade (seção **Responsabilidades dos Agentes**).
 
-- **Services** → Chamadas HTTP à API (interface + implementação)
-- **Business** → Lógica de domínio frontend (interface + implementação + factory)
-- **Contexts** → Gerenciamento de estado via React Context API
-- **Pages** → Componentes de página
+### III. Estrutura do Repositório
 
-Toda nova entidade frontend DEVE seguir a skill `react-architecture`.
-Alertas DEVEM usar a skill `react-alert`. Modais DEVEM usar a skill
-`react-modal`. Decisões de layout DEVEM seguir a skill `frontend-design`.
+O projeto é dividido em componentes, **cada um na sua pasta**. Nenhum código de um componente pode
+ficar fora da sua pasta, e a raiz contém só arquivos de repositório, documentação e infraestrutura.
 
-### III. Delegação a Projetos Externos (NON-NEGOTIABLE)
+```text
+/
+├── backend/              # API .NET + BackgroundService + testes (dotnet-developer / qa-developer)
+├── frontend/             # aplicação web React + Capacitor Android (react-developer)
+├── docs/                 # documentação (analyst)
+├── deploy/k8s/           # manifestos Kubernetes (devops-engineer)
+└── .github/workflows/    # pipelines (devops-engineer)
+```
 
-Funcionalidades de domínios específicos são gerenciadas por projetos
-externos e NUNCA devem ser implementadas neste repositório:
+- Os contratos entre componentes (DTOs ↔ types TypeScript) DEVEM usar os mesmos nomes de
+  propriedades em camelCase no JSON.
+- Cada componente tem build, testes e Dockerfile próprios dentro da sua pasta.
 
-- **NAuth** → Autenticação, ACL, criação de usuários (pacote NuGet NAuth;
-  frontend: `nauth-react`). Consultar skill `nauth-guide`. Código-fonte de
-  referência: `c:/repos/NAuth/NAuth` (backend), `c:/repos/NAuth/nauth-react`
-  (frontend).
-- **Lofn** → Produtos e e-commerce (API externa; frontend: pacote npm
-  `lofn-react`). Código-fonte de referência: `c:/repos/Lofn/Lofn` (backend),
-  `c:/repos/Lofn/lofn-react` (frontend).
-- **Dedalo** → Templates e CMS (API externa). Implementações DEVEM ser
-  feitas no projeto Dedalo, NÃO neste. Código-fonte de referência:
-  `c:/repos/Dedalo/Dedalo` (backend), `c:/repos/Dedalo/dedalo-app`
-  (frontend).
-- **zTools** → Email (MailerSend), upload S3 (DO Spaces), slugs, validação
-  de documentos (pacote NuGet). Consultar skill `ztools-guide`.
-  Código-fonte de referência: `c:/repos/zTools`.
-- **ProxyPay** → Pagamentos (frontend: pacote npm `proxypay-react`).
-  Código-fonte de referência: `c:/repos/ProxyPay/ProxyPay` (backend),
-  `c:/repos/ProxyPay/proxypay-react` (frontend).
+### IV. Responsabilidades dos Agentes
 
-### IV. Configuração e Secrets
+Toda tarefa DEVE ser executada pelo agente responsável. Um agente que receber uma tarefa fora do seu
+escopo DEVE declarar que ela está fora do escopo, indicar o agente responsável e parar.
 
-- Toda configuração DEVE vir via `IConfiguration` (injetada pelo ASP.NET
-  Core). NUNCA usar `Environment.GetEnvironmentVariable()` no código.
-- Secrets DEVEM estar em `appsettings.{Environment}.json` ou `.env`
-  (gitignored). Em Docker, variáveis de ambiente com separador `__` são
-  mapeadas automaticamente.
-- Frontend: variáveis DEVEM usar prefixo `REACT_APP_` (convenção CRA).
+| Agente | Responsabilidade | Pastas |
+|---|---|---|
+| `analyst` | Documentação, README, diagramas Mermaid; especificações e análise de requisitos | `docs/`, `README.md` |
+| `ux-designer` | Direção visual, design tokens, mockups HTML/CSS, specs de componentes, ícones/banners — **nunca** código `.tsx` | `docs/design/` |
+| `dotnet-developer` | API .NET: Clean Architecture, EF Core, migrations, validação, autenticação JWT (`dotnet-auth`), configuração | `backend/` |
+| `react-developer` | Frontend React + TypeScript: types, services, contexts, hooks, páginas, i18n, implementação dos designs do `ux-designer` | `frontend/` |
+| `qa-developer` | Testes unitários (`MonexUp.UnitTests`) e testes de API (`MonexUp.ApiTests`) — só testes | projetos de teste em `backend/` |
+| `devops-engineer` | Infraestrutura: Dockerfiles, ambientes .NET (`dotnet-env`: `appsettings.{Ambiente}.json`, `docker-compose`, `.env`), deploy em produção no cluster Kubernetes (`k8s-deploy`), operação do cluster, DNS/Cloudflare | `deploy/`, `.github/workflows/`, `Dockerfile`s, `docker-compose*.yml`, `appsettings.*.json`, `.env.example`, `.env.prod.example` |
 
-### V. Internacionalização
+#### Regras de colaboração
 
-- O frontend DEVE suportar 4 idiomas: pt, en, es, fr via `i18next`.
-- Arquivos de tradução: `public/locales/{lang}/translation.json`.
-- Toda string visível ao usuário DEVE usar chaves de tradução, nunca
-  texto hardcoded.
-- DTOs de resposta da API usam campos em português (`sucesso`,
-  `mensagemErro`, `mensagem`).
+- **Fluxo de uma funcionalidade**: `analyst` (especificação) → `ux-designer` (design, se houver UI)
+  → desenvolvedor(es) do componente → `qa-developer` (testes) → `devops-engineer` (deploy).
+- Mudança que atravessa componentes (ex.: novo endpoint + tela) é dividida por agente; nenhum agente
+  implementa a parte do outro.
+- Ajustes de aplicação exigidos pelo deploy (endpoint `/health`, forwarded headers, variáveis de
+  ambiente) são feitos pelo desenvolvedor do componente, a pedido do `devops-engineer`.
+- O `ux-designer` entrega especificações; quem converte em código é o `react-developer`.
 
-### VI. Banco de Dados e Migrations
+### V. Integrações Externas (Inegociável)
 
-- Entity Framework Core 9.x com PostgreSQL (Npgsql).
-- Novas entidades DEVEM ser adicionadas como `DbSet` no
-  `MonexUpContext.cs` e ter migration correspondente.
-- Migrations: `dotnet ef migrations add <Name> --project MonexUp.Infra
-  --startup-project MonexUp.API`.
+Domínios abaixo pertencem a projetos externos e **NUNCA** são implementados neste repositório:
 
-### VII. Registro de Dependências
+| Projeto | Domínio | Integração no MonexUp |
+|---|---|---|
+| **Lofn** | Produtos e e-commerce | Backend: só leitura via `LofnProductRepository` (checkout) e `LofnStoreClient` (provisionamento lazy de loja). Frontend: pacote `lofn-react`. MonexUp só guarda os vínculos (`monexup_networks.lofn_store_id`, `monexup_product_links`). **NÃO** criar CRUD de produto no backend. |
+| **Dedalo** | Templates e CMS | Só frontend, via API REST do Dedalo. **NÃO** criar código de template/CMS no backend. |
+| **ProxyPay** | Pagamentos (PIX) | Só o backend chama o ProxyPay. O frontend **NUNCA** chama o ProxyPay diretamente — sempre via endpoints do MonexUp. |
 
-- Todo novo Service, Repository e Factory DEVE ser registrado em
-  `MonexUp.Application/Initializer.cs`.
-- API: lifetime Scoped. BackgroundService: lifetime Transient com
-  `DbContextFactory`.
-- Frontend: todo novo Service DEVE ser registrado no
-  `ServiceFactory.tsx`. Todo novo Provider DEVE ser adicionado ao
-  `ContextBuilder` em `App.tsx`.
+- Todas as requisições para APIs externas enviam o header `X-Tenant-Id: monexup`.
+- Detalhes em `docs/LOFN_INTEGRATION.md` e `docs/DEDALO_INTEGRATION.md`.
 
-## Stack Tecnológico
+## Backend (`backend/`)
 
-| Camada | Tecnologia |
-|--------|-----------|
-| Backend | .NET 8.0, ASP.NET Core Web API |
-| ORM | Entity Framework Core 9.x (Npgsql) |
-| Banco de Dados | PostgreSQL |
-| Frontend | React 18 + TypeScript (CRA) |
-| UI Framework | Bootstrap 5 + Material-UI 6 |
-| i18n | i18next (pt, en, es, fr) |
-| Mobile | Capacitor 7 (Android) |
-| Autenticação | NAuth (JWT, pacote NuGet + nauth-react) |
-| Pagamentos | ProxyPay (proxypay-react) |
-| Produtos | Lofn (API externa + lofn-react) |
-| Templates/CMS | Dedalo (API externa) |
-| Utilitários | zTools (email, S3, slugs — pacote NuGet) |
-| Versionamento | GitVersion (ContinuousDelivery) |
+Responsável: `dotnet-developer` (testes: `qa-developer`).
 
-## Convenções de Desenvolvimento
+### Stack Tecnológica
 
-### Backend (.NET)
+| Tecnologia | Versão | Finalidade |
+|---|---|---|
+| .NET | 8.0 | Runtime e framework principal |
+| Entity Framework Core | 9.x | ORM e migrações |
+| PostgreSQL | Latest | Banco de dados relacional |
+| Swashbuckle | 8.x | Swagger / OpenAPI |
 
-| Artefato | Convenção | Exemplo |
-|----------|-----------|---------|
-| Model | `{Entity}Model` | `NetworkModel` |
-| Factory | `{Entity}DomainFactory` | `NetworkDomainFactory` |
-| Service | `{Entity}Service` | `NetworkService` |
-| Repository | `{Entity}Repository` | `NetworkRepository` |
-| Interface | `I{Entity}` | `INetworkService` |
-| DTO | `{Entity}Info` | `NetworkInfo` |
-| Search Param | `{Entity}SearchParam` | `InvoiceSearchParam` |
-| Paged Result | `{Entity}ListPagedResult` | `OrderListPagedResult` |
-| Enum | `{Entity}Enum` | `InvoiceStatusEnum` |
+- **NÃO** introduzir ORMs alternativos (Dapper, etc.) — EF Core é o único ORM permitido.
+- Skills de apoio: `dotnet-env` (ambientes Development/Docker/Production — arquivos de ambiente
+  pelo `devops-engineer`, classes `IOptions` pelo `dotnet-developer`),
+  `dotnet-fluent-validation` (validação),
+  `dotnet-test` / `dotnet-test-api` (testes, via `qa-developer`).
+- Toda configuração vem de `IConfiguration`/`IOptions` — **NUNCA** `Environment.GetEnvironmentVariable()`.
+- Trabalhos agendados rodam no projeto BackgroundService (NCrontab), com `DbContextFactory`.
 
-### Frontend (React/TypeScript)
+### Convenções de Código (.NET)
 
-| Artefato | Caminho | Exemplo |
-|----------|---------|---------|
-| DTO Domain | `src/DTO/Domain/{Entity}Info.tsx` | `WithdrawalInfo.tsx` |
-| Service Interface | `src/Services/Interfaces/I{Entity}Service.tsx` | `IWithdrawalService.tsx` |
-| Service Impl | `src/Services/Impl/{Entity}Service.tsx` | `WithdrawalService.tsx` |
-| Business Interface | `src/Business/Interfaces/I{Entity}Business.tsx` | `IWithdrawalBusiness.tsx` |
-| Business Impl | `src/Business/Impl/{Entity}Business.tsx` | `WithdrawalBusiness.tsx` |
-| Business Factory | `src/Business/Factory/{Entity}Factory.tsx` | `WithdrawalFactory.tsx` |
-| Context | `src/Contexts/{Entity}/{Entity}Context.tsx` | `WithdrawalContext.tsx` |
-| Provider | `src/Contexts/{Entity}/{Entity}Provider.tsx` | `WithdrawalProvider.tsx` |
-| Page | `src/Pages/{PageName}/index.tsx` | `WithdrawalSearchPage/index.tsx` |
+| Elemento | Convenção | Exemplo |
+|---|---|---|
+| Namespaces | PascalCase, file-scoped | `namespace MonexUp.Domain.Services;` |
+| Classes / Interfaces | PascalCase | `NetworkService`, `INetworkRepository` |
+| Métodos | PascalCase | `GetById()`, `MapToDto()` |
+| Propriedades | PascalCase | `NetworkId`, `CreatedAt` |
+| Campos privados | _camelCase | `_repository`, `_context` |
+| Constantes | UPPER_CASE | `BUCKET_NAME` |
+
+- `[JsonPropertyName("camelCase")]` em todas as propriedades de DTOs.
+- DTOs seguem `Info`, `InsertInfo`, `Result` e as chaves `sucesso`, `mensagem`, `erros`
+  (detalhes na skill `dotnet-architecture`).
+
+### Banco de Dados (PostgreSQL)
+
+| Elemento | Convenção | Exemplo |
+|---|---|---|
+| Tabelas | snake_case plural, prefixo `monexup_` | `monexup_networks`, `monexup_order_items` |
+| Colunas | snake_case | `network_id`, `created_at` |
+| Primary Keys | `{entidade}_id`, bigint identity | `network_id bigint PK` |
+| Constraint PK | `{tabela}_pkey` | `monexup_networks_pkey` |
+| Foreign Keys | `fk_{pai}_{filho}` | `fk_order_item` |
+| Delete behavior | `ClientSetNull` | Nunca Cascade |
+| Timestamps | `timestamp without time zone` | Sem timezone |
+| Strings | `varchar` com MaxLength | `varchar(260)` |
+| Booleans | `boolean` com default | `DEFAULT true` |
+| Status/Enums | `integer` | `DEFAULT 1` |
+
+> DbContext, Fluent API e migrações (`dotnet ef`) são detalhados na skill `dotnet-architecture`.
+
+### Autenticação e Segurança
+
+Autenticação de usuários **sempre** pela skill `dotnet-auth` — **NÃO** criar esquemas próprios e
+**NÃO** usar NAuth (legado).
+
+| Aspecto | Padrão |
+|---|---|
+| Esquema | JWT Bearer (`JwtBearerDefaults.AuthenticationScheme`), HS256 |
+| Header | `Authorization: Bearer {token}` |
+| Expiração | **90 dias** por padrão (`Jwt:ExpirationDays`), configurável por ambiente |
+| Secret | `Jwt:Secret` com ≥ 32 bytes; a API não sobe sem ele |
+| Claims | `sub` (userId), `email`, `name`, `jti`, `role` |
+| Senha | `PasswordHasher` do ASP.NET Core Identity (PBKDF2 com salt) |
+| Endpoints | `POST api/auth/register`, `POST api/auth/login`, `GET api/auth/me` |
+| Usuário logado | `User.GetUserId()` (claim `sub`) — nunca do body/query |
+| Proteção de rotas | `[Authorize]` na classe do controller, `[AllowAnonymous]` explícito nos públicos |
+
+- **NUNCA** logar senha, hash ou token, nem expor connection strings ou secrets em respostas da API.
+- Login inválido devolve sempre a mesma mensagem genérica (não revelar se o email existe).
+- Controllers com dados sensíveis DEVEM ter `[Authorize]`.
+- CORS `AllowAnyOrigin` apenas em Development.
+- A API confia em forwarded headers (`X-Forwarded-For`/`X-Forwarded-Proto`) e expõe `/health`.
+
+### Variáveis de Ambiente
+
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `ConnectionStrings__MonexUpContext` | Sim | Connection string PostgreSQL do MonexUp |
+| `ASPNETCORE_ENVIRONMENT` | Sim | Development, Docker, Production |
+| `Jwt__Secret` | Sim | Secret de assinatura do JWT (≥ 32 bytes; só em secrets, nunca no Git) |
+| `Jwt__Issuer` / `Jwt__Audience` | Não | Padrão: `monexup` |
+| `Jwt__ExpirationDays` | Não | Expiração do token em dias (padrão `90`) |
+
+### Tratamento de Erros
+
+```csharp
+try { /* lógica */ }
+catch (Exception ex) { return StatusCode(500, ex.Message); }
+```
+
+- **NUNCA** escrever `catch` vazio (`catch { }` ou `catch (Exception) { }` sem efeito). Operação
+  best-effort captura o tipo específico e registra via `ILogger` (ex.: `_logger.LogWarning(ex, "...")`);
+  sem recuperação possível, a exceção sobe. Vale para todas as camadas.
+
+### Checklist do Backend
+
+- [ ] Utilizou a skill `dotnet-architecture` para novas entidades
+- [ ] Tabelas e colunas seguem snake_case no PostgreSQL
+- [ ] Autenticação feita com a skill `dotnet-auth` (sem NAuth)
+- [ ] Controllers com dados sensíveis possuem `[Authorize]`
+- [ ] Nenhum `catch` vazio
+- [ ] Testes criados/atualizados pelo `qa-developer`
+
+---
+
+## Frontend (`frontend/`)
+
+Responsável: `react-developer` (design: `ux-designer`).
+
+### Stack Tecnológica
+
+| Tecnologia | Versão | Finalidade |
+|---|---|---|
+| React | 18.x | Framework UI |
+| TypeScript | 5.x | Tipagem estática |
+| React Router | 6.x | Roteamento SPA |
+| Vite | 6.x | Build toolchain |
+| Tailwind CSS | 4.x | Estilização utility-first (layout, grid e componentes) |
+| i18next | 25.x | Internacionalização |
+| Fetch API | Nativo | HTTP client (novos serviços; Axios 1.x só em código legado) |
+| Capacitor | 7.x | Empacotamento Android do mesmo app web |
+
+- **Vite é o bundler obrigatório** — NÃO usar CRA, Webpack manual ou outros bundlers.
+- **Tailwind CSS é obrigatório** — NÃO usar Bootstrap, React-Bootstrap, Material UI ou outros
+  frameworks CSS de componentes.
+- **NÃO** adicionar state management (Redux, Zustand, MobX) — Context API é o padrão.
+- Skills de apoio: `add-react-i18n` (i18n), `react-modal`, `react-alert`, `frontend-design`.
+- **Idiomas**: pt, en, es, fr via i18next; toda string visível ao usuário usa chave de tradução,
+  nunca texto fixo no código.
+
+### Case Sensitivity de Diretórios (Inviolável)
+
+| Diretório | Casing | Motivo |
+|---|---|---|
+| `Contexts/` | Uppercase C | Compatibilidade Docker/Linux |
+| `Services/` | Uppercase S | Compatibilidade Docker/Linux |
+| `hooks/` | Lowercase h | Convenção React |
+| `types/` | Lowercase t | Convenção TypeScript |
+
+**Todos os imports DEVEM corresponder exatamente ao casing no disco.**
+
+### Convenções de Código (TypeScript/React)
+
+| Elemento | Convenção | Exemplo |
+|---|---|---|
+| Componentes | PascalCase | `LoginPage`, `NetworkCard` |
+| Interfaces | PascalCase | `NetworkContextType` |
+| Variáveis / Funções | camelCase | `getHeaders`, `loadNetworks` |
+| Constantes | UPPER_CASE | `AUTH_STORAGE_KEY` |
+| Tipos | `interface` (não `type`) | `interface NetworkInfo {}` |
+| Funções | Arrow functions | `const fn = () => {}` |
+| Variáveis | `const` por padrão | `const networks = []` |
+
+### Autenticação e Segurança
+
+- Header `Authorization: Bearer {token}` em toda chamada autenticada (JWT do backend, skill `dotnet-auth`).
+- Guardar o `expiresAt` do login; ao receber **401**, limpar a sessão e redirecionar para o login.
+- **NUNCA** armazenar tokens em cookies — usar localStorage.
+- **NUNCA** expor connection strings ou secrets no frontend.
+- **NUNCA** chamar o ProxyPay diretamente — pagamentos passam pelos endpoints do backend.
+
+### Variáveis de Ambiente
+
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `VITE_API_URL` | Sim | URL base da API (vazio = mesma origem, atrás do mesmo Ingress) |
+| `VITE_SITE_BASENAME` | Não | Base path do React Router |
+| `VITE_LOFN_API_URL` | Sim | URL da API do Lofn |
+| `VITE_DEDALO_API_URL` | Sim | URL da API do Dedalo |
+
+**Prefixo obrigatório `VITE_`** — acessar via `import.meta.env.VITE_*`. **NÃO** usar `REACT_APP_`.
+
+### Checklist do Frontend
+
+- [ ] Utilizou a skill `react-architecture` para novas entidades
+- [ ] Imports respeitam o casing exato dos diretórios
+- [ ] Variáveis de ambiente usam prefixo `VITE_`
+- [ ] Strings visíveis traduzidas (pt, en, es, fr)
+- [ ] Telas novas seguem a especificação do `ux-designer`
+
+---
+
+## Infraestrutura e Deploy
+
+Responsável: `devops-engineer` (skill `k8s-deploy`).
+
+- Produção roda no cluster Kubernetes compartilhado da emagine (`do-nyc2-emagine-k8s`), atrás do
+  Cloudflare Tunnel `emagine-k8s` e do `ingress-nginx`. Namespace do projeto: `monexup`.
+- Manifestos em `deploy/k8s/` (Kustomize), gerados a partir dos templates da skill `k8s-deploy`;
+  pipeline em `.github/workflows/deploy-prod.yml` (imagens no GHCR + `kubectl apply -k`).
+- Imagens: `monexup-api` (backend), `monexup-worker` (BackgroundService) e `monexup-web` (frontend).
+- Secrets exclusivos do projeto no GitHub com prefixo `MONEXUP` em MAIÚSCULAS
+  (ex.: `MONEXUP_CONNECTION_STRING` → `ConnectionStrings__MonexUpContext`, `MONEXUP_JWT_SECRET` →
+  `Jwt__Secret`); a pipeline usa só o kubeconfig da ServiceAccount do projeto, **nunca** o kubeconfig
+  de admin.
+- Sem TLS no Ingress (HTTPS termina na Cloudflare); a aplicação confia em forwarded headers.
+- Toda alteração no cluster ou nos secrets exige confirmação explícita do usuário.
+- Ambiente local: `docker-compose.yml` (API, PostgreSQL e frontend) via WSL2, conforme `dotnet-env`.
+
+---
+
+## Estado Atual e Migração
+
+Em 2026-12-12 o código **não está em conformidade** com as regras abaixo. Código novo DEVE seguir a
+constitution; o legado é migrado nas tarefas listadas. Até a migração, alterações no legado não
+podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, nenhum uso novo de NAuth).
+
+- TODO(estrutura): mover os projetos .NET da raiz (`MonexUp.API`, `MonexUp.Application`,
+  `MonexUp.Domain`, `MonexUp.DTO`, `MonexUp.Infra`, `MonexUp.Infra.Interfaces`,
+  `MonexUp.BackgroundService`, `MonexUp.UnitTests`, `MonexUp.ApiTests`, `MonexUp.sln`) para `backend/` e
+  `monexup-app/` para `frontend/`, ajustando Dockerfiles, compose e pipelines.
+- TODO(auth): substituir NAuth (pacote NuGet no backend) e `nauth-react` (frontend) pela
+  autenticação JWT própria da skill `dotnet-auth`, incluindo migração dos usuários existentes.
+- TODO(ztools): remover a dependência do zTools (legado) — email, S3 e slugs pelas skills
+  `dotnet-mailersend` e `dotnet-s3`.
+- TODO(frontend-ui): migrar Bootstrap 5, React-Bootstrap e Material UI 6 para Tailwind CSS 4
+  (hoje o projeto usa Tailwind 3.x junto com Bootstrap/MUI).
+- TODO(frontend-env): renomear as variáveis `REACT_APP_*` para `VITE_*` e remover o mapeamento de
+  `REACT_APP_*` em `vite.config.ts`.
+- TODO(vite): atualizar Vite 5.x para 6.x.
+- TODO(deploy): substituir o deploy via SSH + docker compose (`docker-compose-prod.yml`,
+  `deploy-prod.yml` em `/opt/monexup`) pelo deploy no cluster Kubernetes (`k8s-deploy`).
+
+---
 
 ## Governance
 
-- Esta constitution é o documento principal de governança do projeto
-  MonexUp. Todas as specs, planos e tasks DEVEM estar em conformidade.
-- Alterações nesta constitution DEVEM ser documentadas com justificativa,
-  incremento de versão semântico e propagação para templates dependentes.
-- Todo PR/review DEVE verificar conformidade com os princípios aqui
-  definidos.
-- Complexidade adicional DEVE ser justificada explicitamente (ver
-  Complexity Tracking no plan-template).
-- Docker NÃO está acessível no ambiente CLI — fornecer SQL/comandos
-  para execução manual quando necessário.
-- Consultar `CLAUDE.md` na raiz do repositório para orientações de
-  desenvolvimento em tempo de execução.
+- Esta constitution prevalece sobre qualquer outra prática ou preferência individual.
+- Emendas só via `/speckit.constitution` (ou `/generate-constitution`), com incremento de versão
+  semântico: MAJOR (remoção/redefinição de princípio), MINOR (princípio ou seção nova), PATCH
+  (clarificação/redação).
+- Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
+  princípios; desvios precisam de justificativa explícita no plano.
 
-**Version**: 1.0.0 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-04-02
+**Version**: 2.1.0 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-12

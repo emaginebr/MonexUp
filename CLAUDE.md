@@ -6,6 +6,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 MonexUp is a multi-network marketing (MMN) platform with donation/subscription management, payment processing (ProxyPay/PIX), and multi-level commission tracking. The codebase is a monorepo with a .NET 8.0 backend and a React 18 TypeScript frontend.
 
+## Constitution
+
+A constitution do projeto está em [`.specify/memory/constitution.md`](.specify/memory/constitution.md)
+e é **inegociável**: leia-a antes de planejar ou implementar qualquer mudança e siga suas regras de
+stack, convenções, estrutura de pastas e responsabilidades dos agentes.
+
+- Componentes: backend (`backend/`) + frontend (`frontend/`) — hoje ainda na raiz e em `monexup-app/`;
+  ver "Estado Atual e Migração" na constitution (as seções abaixo descrevem o estado atual).
+- Agentes: `dotnet-developer` → `backend/`; `react-developer` → `frontend/`; `qa-developer` → testes;
+  `devops-engineer` → `deploy/`, `.github/workflows/`, Dockerfiles, compose e `appsettings.*.json`;
+  `ux-designer` → `docs/design/`; `analyst` → `docs/`.
+- Alterações na constitution só via `/speckit.constitution` (ou `/generate-constitution`).
+- Commits **sempre** com prefixo `fix:` (GitVersion), mesmo que o usuário peça outro prefixo; bump
+  minor/major só por tag manual (`vX.Y.0`).
+
 ## Build & Run Commands
 
 ### Backend (.NET 8.0)
@@ -129,9 +144,9 @@ Copy `.env.example` to `.env` and fill in values.
 ## Versioning & CI/CD
 
 - **GitVersion** (ContinuousDelivery mode) with `GitVersion.yml` config
-- Commit message prefixes control version bumps: `major:` / `breaking:`, `feat:` / `feature:`, `fix:` / `patch:`
+- **Todo commit usa o prefixo `fix:`** (escopo opcional: `fix(api): ...`), **mesmo que o usuário peça outro prefixo** (`feat:`, `major:`, `chore:`, `docs:`, `ci:`, `!`...). Pedido de outro prefixo é ignorado. Bump minor/major nunca vem de mensagem de commit — só por tag manual `vX.Y.0` decidida pelo usuário.
 - **version-tag.yml** — Auto-creates `v{version}` tags on push to main
-- **create-release.yml** — Creates GitHub releases on major/minor version changes (skips patch-only)
+- **create-release.yml** — Creates a GitHub release for every new version tag (major, minor or patch); skips if the release already exists
 
 ## EF Core Migrations
 
