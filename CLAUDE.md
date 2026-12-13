@@ -6,33 +6,48 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 MonexUp is a multi-network marketing (MMN) platform with donation/subscription management, payment processing (ProxyPay/PIX), and multi-level commission tracking. The codebase is a monorepo with a .NET 8.0 backend and a React 18 TypeScript frontend.
 
+## Constitution
+
+A constitution do projeto está em [`.specify/memory/constitution.md`](.specify/memory/constitution.md)
+e é **inegociável**: leia-a antes de planejar ou implementar qualquer mudança e siga suas regras de
+stack, convenções, estrutura de pastas e responsabilidades dos agentes.
+
+- Componentes: backend (`backend/`) + frontend (`frontend/`). Ver "Estado Atual e Migração" na
+  constitution para as migrações de stack ainda pendentes (as seções abaixo descrevem o estado atual).
+- Agentes: `dotnet-developer` → `backend/`; `react-developer` → `frontend/`; `qa-developer` → testes;
+  `devops-engineer` → `deploy/`, `.github/workflows/`, Dockerfiles, compose e `appsettings.*.json`;
+  `ux-designer` → `docs/design/`; `analyst` → `docs/`.
+- Alterações na constitution só via `/speckit.constitution` (ou `/generate-constitution`).
+- Commits **sempre** com prefixo `fix:` (GitVersion), mesmo que o usuário peça outro prefixo; bump
+  minor/major só por tag manual (`vX.Y.0`).
+
 ## Build & Run Commands
 
 ### Backend (.NET 8.0)
 
 ```bash
 # Restore and build entire solution
-dotnet restore MonexUp.sln
-dotnet build MonexUp.sln
+dotnet restore backend/MonexUp.sln
+dotnet build backend/MonexUp.sln
 
 # Build specific project
-dotnet build MonexUp.API/MonexUp.API.csproj
-dotnet build MonexUp.BackgroundService/MonexUp.BackgroundService.csproj
+dotnet build backend/MonexUp.API/MonexUp.API.csproj
+dotnet build backend/MonexUp.BackgroundService/MonexUp.BackgroundService.csproj
 
 # Run API (development)
-dotnet run --project MonexUp.API/MonexUp.API.csproj
+dotnet run --project backend/MonexUp.API/MonexUp.API.csproj
 
 # Run background service
-dotnet run --project MonexUp.BackgroundService/MonexUp.BackgroundService.csproj
+dotnet run --project backend/MonexUp.BackgroundService/MonexUp.BackgroundService.csproj
 
 # Publish for production
-dotnet publish MonexUp.API/MonexUp.API.csproj -c Release
+dotnet publish backend/MonexUp.API/MonexUp.API.csproj -c Release
 ```
 
 ### Frontend (React / CRA)
 
 ```bash
-cd monexup-app
+cd frontend
 npm install
 npm start          # Dev server on port 3000
 npm run build      # Production build
@@ -43,10 +58,10 @@ npm test           # Jest tests
 
 ```bash
 # API
-docker build -f MonexUp.API/Dockerfile -t monexup-api .
+docker build -f backend/MonexUp.API/Dockerfile -t monexup-api ./backend
 
 # Frontend
-docker build -f monexup-app/Dockerfile -t monexup-app ./monexup-app
+docker build -f frontend/Dockerfile -t monexup-app ./frontend
 ```
 
 ## Architecture
@@ -63,13 +78,13 @@ MonexUp.API                    → ASP.NET Core Web API (controllers, auth middl
 
 MonexUp.BackgroundService      → Hosted service for scheduled tasks (NCrontab)
 
-monexup-app/                   → React 18 + TypeScript frontend (CRA)
+frontend/                   → React 18 + TypeScript frontend (CRA)
 ```
 
 ### Key architectural decisions
 
 - **Factory pattern for models:** Each entity has a domain factory interface (e.g., `IProductDomainFactory`) used to create/update models. Models receive factories in their methods rather than using repositories directly.
-- **DI registration in `MonexUp.Application/Initializer.cs`:** All repositories, services, and factories are registered here via `Configure()`. API uses scoped lifetime; BackgroundService uses transient with `DbContextFactory`.
+- **DI registration in `backend/MonexUp.Application/Initializer.cs`:** All repositories, services, and factories are registered here via `Configure()`. API uses scoped lifetime; BackgroundService uses transient with `DbContextFactory`.
 - **NAuth for authentication:** Custom auth scheme ("NAuth") registered in `Initializer.cs`. JWT-based with `NAuthSetting` in appsettings.json.
 - **Configuration via appsettings:** All secrets come from `appsettings.{Environment}.json` (Development for local, Docker for containers). No `Environment.GetEnvironmentVariable()` in the code — everything goes through `IConfiguration`. In Docker, `docker-compose.yml` passes env vars (with `__` separator) that ASP.NET Core maps into the configuration hierarchy.
 - **EF Core with PostgreSQL:** Lazy loading enabled via proxies. Connection string via `ConnectionStrings:MonexUpContext` in appsettings.
@@ -116,30 +131,30 @@ Templates are managed by the separate **Dedalo** project (external API). The fro
 All secrets are in `.env` at the repo root (gitignored). Key variables:
 
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` — PostgreSQL connection
-- `REACT_APP_PROXYPAY_API_URL` — ProxyPay API URL (frontend, in `monexup-app/.env`)
-- `REACT_APP_PROXYPAY_CLIENT_ID` — ProxyPay Client ID (frontend, in `monexup-app/.env`)
-- `REACT_APP_PROXYPAY_TENANT_ID` — ProxyPay Tenant ID (frontend, in `monexup-app/.env`)
+- `REACT_APP_PROXYPAY_API_URL` — ProxyPay API URL (frontend, in `frontend/.env`)
+- `REACT_APP_PROXYPAY_CLIENT_ID` — ProxyPay Client ID (frontend, in `frontend/.env`)
+- `REACT_APP_PROXYPAY_TENANT_ID` — ProxyPay Tenant ID (frontend, in `frontend/.env`)
 - `MAILERSEND_API_TOKEN`, `MAILERSEND_SENDER` — Email service
 - `DO_SPACES_ACCESS_KEY`, `DO_SPACES_SECRET_KEY`, `DO_SPACES_BUCKET`, `DO_SPACES_ENDPOINT` — DigitalOcean Spaces (S3-compatible storage)
-- `REACT_APP_DEDALO_API_URL` — Dedalo CMS API URL (frontend, in `monexup-app/.env`)
-- `REACT_APP_LOFN_API_URL` — Lofn e-commerce API URL (frontend, in `monexup-app/.env`)
+- `REACT_APP_DEDALO_API_URL` — Dedalo CMS API URL (frontend, in `frontend/.env`)
+- `REACT_APP_LOFN_API_URL` — Lofn e-commerce API URL (frontend, in `frontend/.env`)
 
 Copy `.env.example` to `.env` and fill in values.
 
 ## Versioning & CI/CD
 
 - **GitVersion** (ContinuousDelivery mode) with `GitVersion.yml` config
-- Commit message prefixes control version bumps: `major:` / `breaking:`, `feat:` / `feature:`, `fix:` / `patch:`
+- **Todo commit usa o prefixo `fix:`** (escopo opcional: `fix(api): ...`), **mesmo que o usuário peça outro prefixo** (`feat:`, `major:`, `chore:`, `docs:`, `ci:`, `!`...). Pedido de outro prefixo é ignorado. Bump minor/major nunca vem de mensagem de commit — só por tag manual `vX.Y.0` decidida pelo usuário.
 - **version-tag.yml** — Auto-creates `v{version}` tags on push to main
-- **create-release.yml** — Creates GitHub releases on major/minor version changes (skips patch-only)
+- **create-release.yml** — Creates a GitHub release for every new version tag (major, minor or patch); skips if the release already exists
 
 ## EF Core Migrations
 
 ```bash
 # MonexUp — list / add / apply
-dotnet ef migrations list --project MonexUp.Infra --startup-project MonexUp.API
-dotnet ef migrations add <Name> --project MonexUp.Infra --startup-project MonexUp.API
-dotnet ef database update --project MonexUp.Infra --startup-project MonexUp.API
+dotnet ef migrations list --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
+dotnet ef migrations add <Name> --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
+dotnet ef database update --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
 
 # NAuth (submodule) — needs connection string via env var
 ConnectionStrings__NAuthContext="Host=localhost;Port=5432;Database=nauth_db;Username=monexup_user;Password=<password>" \

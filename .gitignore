@@ -11,7 +11,7 @@
 # .env.production is committed (URLs públicas, sem secrets sensíveis)
 
 # Frontend build output
-monexup-app/build/
+frontend/build/
 
 
 # Development settings stay local (may carry dev secrets)
@@ -223,6 +223,8 @@ PublishScripts/
 **/[Pp]ackages/*
 # except build/, which is used as an MSBuild target.
 !**/[Pp]ackages/build/
+# frontend source package (not a NuGet restore folder)
+!frontend/src/packages/*
 # Uncomment if necessary however generally it will be regenerated when needed
 #!**/[Pp]ackages/repositories.config
 # NuGet v3's project.json files produces more ignorable files

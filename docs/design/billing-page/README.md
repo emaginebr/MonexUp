@@ -46,7 +46,7 @@ The mobile card `<dl>` omits the `Vendedor` row for Seller view (implicit = curr
 ### File layout (mirrors `OrderSearchPage`)
 
 ```
-monexup-app/src/Pages/Admin/BillingPage/
+frontend/src/Pages/Admin/BillingPage/
   index.tsx                → shell (state + fetch + role gate + role → columns switch)
   BillingSearchRow.tsx      → single row (accepts a `role` prop for column layout)
 ```

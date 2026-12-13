@@ -4,9 +4,9 @@
 **Stack target:** Vite + React 18 + TypeScript + Tailwind + shadcn/ui (Radix primitives).
 **Mockup:** `docs/design/dashboard-redesign.html`
 **Source code being translated visually (do NOT modify):**
-- `monexup-app/src/Pages/DashboardPage/index.tsx`
-- `monexup-app/src/Pages/DashboardPage/CountPart.tsx`
-- `monexup-app/src/Pages/DashboardPage/StatementPart.tsx`
+- `frontend/src/Pages/DashboardPage/index.tsx`
+- `frontend/src/Pages/DashboardPage/CountPart.tsx`
+- `frontend/src/Pages/DashboardPage/StatementPart.tsx`
 
 The dashboard is the first **post-login surface** in the system. It alternates the **dark sticky navbar** (verbatim from the home/login mockups) over a **light dashboard shell** (`mnx-surface-light`, `bg-neutral-50`), with one **dark balance card** breaking the rhythm to draw the eye to money — the same brutalist accent move used by the home's inverted feature card and the login's halo glow card.
 
@@ -456,7 +456,7 @@ The shadcn CSS variables (`--background`, `--foreground`, `--primary`, `--card`,
 
 ## i18n keys (existing — reuse, do NOT invent)
 
-From `monexup-app/public/locales/{lang}/translation.json`:
+From `frontend/public/locales/{lang}/translation.json`:
 
 | Key                                          | Used by             |
 | -------------------------------------------- | ------------------- |

@@ -38,7 +38,7 @@ The page is pure read-only detail — no mutation. Convert the HTML above into T
 
 ### File placement
 
-- Component: `monexup-app/src/Pages/Admin/InvoiceDetailPage/index.tsx`
+- Component: `frontend/src/Pages/Admin/InvoiceDetailPage/index.tsx`
 - Route: register under the existing `LayoutAdmin` block in `App.tsx` as `path="/admin/orders/:orderId/invoices/:invoiceId"`
 
 ### Data flow
@@ -117,7 +117,7 @@ Status labels reuse the existing `orderDetailPage.invoice_status_*` keys (Pago /
 
 ### Do not
 
-- Do **not** add a config extension — every class in the mockup already resolves against `monexup-app/tailwind.config.js` + `index.scss` (`auth-card`, `mnx-num`, `display-headline`, `mnx-neutral-*`, `graphite-*`, `orange-*`, `max-w-container`, `px-shell`, `shadow-glow-md`, `duration-fast`).
+- Do **not** add a config extension — every class in the mockup already resolves against `frontend/tailwind.config.js` + `index.scss` (`auth-card`, `mnx-num`, `display-headline`, `mnx-neutral-*`, `graphite-*`, `orange-*`, `max-w-container`, `px-shell`, `shadow-glow-md`, `duration-fast`).
 - Do **not** copy the `<script>` (tailwind.config CDN) or the `<style>` block from the mockup — those are shims that already ship in the app.
 - Do **not** render page chrome — `LayoutAdmin` owns the sidebar + NavBar.
 - Do **not** add a status-change modal or an edit affordance — the invoice detail is read-only in this iteration (the order still owns status changes via OrderDetailPage's `StatusChangeModal`).

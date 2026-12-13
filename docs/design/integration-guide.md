@@ -13,13 +13,13 @@ This guide bridges the static mockup (`home-redesign.html`) and the future React
 | Routing              | react-router-dom                                   | unchanged                                            |
 | i18n                 | i18next (pt/en/es/fr)                              | unchanged — translation keys preserved               |
 
-> **Important.** The detected build tool is **CRA, not Vite** (verified in `monexup-app/package.json`). The token files and Tailwind snippet are designed for the migration target, not for hot-loading into the CRA app today. Two consumption paths exist (see below) — choose explicitly before any React work begins.
+> **Important.** The detected build tool is **CRA, not Vite** (verified in `frontend/package.json`). The token files and Tailwind snippet are designed for the migration target, not for hot-loading into the CRA app today. Two consumption paths exist (see below) — choose explicitly before any React work begins.
 
 ## Two consumption paths
 
 ### A) Migration-aligned (recommended) — wait for Vite migration
 
-1. Migrate `monexup-app` from CRA → Vite (separate effort, scoped to `react-developer`).
+1. Migrate `frontend` from CRA → Vite (separate effort, scoped to `react-developer`).
 2. Add Tailwind + shadcn/ui per the snippet; import `tokens.css` once at the entry.
 3. Implement each section using the specs in `component-spec.md`, mapping shadcn CSS variables to MonexUp semantic tokens (see the table at the end of `component-spec.md`).
 4. Replace Bootstrap + MUI usage one section at a time.
@@ -33,13 +33,13 @@ This guide bridges the static mockup (`home-redesign.html`) and the future React
 
 | Mockup section (id)       | React component (target path)                            | Sourced from current file                          |
 | ------------------------- | -------------------------------------------------------- | -------------------------------------------------- |
-| Header / Navbar           | `src/Pages/HomePage/Header.tsx` (rewritten)              | `monexup-app/src/Pages/HomePage/Header.tsx`        |
-| Hero                      | `src/Pages/HomePage/Hero.tsx` (split out of Header)      | `monexup-app/src/Pages/HomePage/Header.tsx`        |
-| Features                  | `src/Pages/HomePage/Features.tsx`                        | `monexup-app/src/Pages/HomePage/Features.tsx`      |
-| NetworkPart               | `src/Pages/HomePage/NetworkPart.tsx`                     | `monexup-app/src/Pages/HomePage/NetworkPart.tsx`   |
-| Pricing                   | `src/Pages/HomePage/Pricing.tsx`                         | `monexup-app/src/Pages/HomePage/Pricing.tsx`       |
-| UserPart                  | `src/Pages/HomePage/UserPart.tsx`                        | `monexup-app/src/Pages/HomePage/UserPart.tsx`      |
-| Footer                    | `src/Pages/HomePage/Footer.tsx`                          | `monexup-app/src/Pages/HomePage/Footer.tsx`        |
+| Header / Navbar           | `src/Pages/HomePage/Header.tsx` (rewritten)              | `frontend/src/Pages/HomePage/Header.tsx`        |
+| Hero                      | `src/Pages/HomePage/Hero.tsx` (split out of Header)      | `frontend/src/Pages/HomePage/Header.tsx`        |
+| Features                  | `src/Pages/HomePage/Features.tsx`                        | `frontend/src/Pages/HomePage/Features.tsx`      |
+| NetworkPart               | `src/Pages/HomePage/NetworkPart.tsx`                     | `frontend/src/Pages/HomePage/NetworkPart.tsx`   |
+| Pricing                   | `src/Pages/HomePage/Pricing.tsx`                         | `frontend/src/Pages/HomePage/Pricing.tsx`       |
+| UserPart                  | `src/Pages/HomePage/UserPart.tsx`                        | `frontend/src/Pages/HomePage/UserPart.tsx`      |
+| Footer                    | `src/Pages/HomePage/Footer.tsx`                          | `frontend/src/Pages/HomePage/Footer.tsx`        |
 
 Note that the current `Header.tsx` actually contains the **Hero** content. The redesign separates them:
 - `Header.tsx` → only the sticky navbar.
@@ -61,7 +61,7 @@ A separate i18n PR should be opened to refresh values once the React rebuild is 
 
 ## Asset handoff
 
-- **Logo**: `monexup-app/public/logo.png` (already in repo). The mockup uses an inline lockup ("monex" + orange "up" pill) for sharpness at small sizes; the PNG should still be loaded as the favicon and OG image.
+- **Logo**: `frontend/public/logo.png` (already in repo). The mockup uses an inline lockup ("monex" + orange "up" pill) for sharpness at small sizes; the PNG should still be loaded as the favicon and OG image.
 - **Custom fonts**: Inter + Space Grotesk loaded via Google Fonts in the mockup. For Vite, prefer `@fontsource/inter` and `@fontsource/space-grotesk` for offline + privacy.
 
 ## Token cascade — do not bypass

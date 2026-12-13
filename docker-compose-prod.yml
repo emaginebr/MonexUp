@@ -4,7 +4,7 @@ services:
   # ===========================================
   monexup-api:
     build:
-      context: .
+      context: ./backend
       dockerfile: MonexUp.API/Dockerfile
     container_name: monexup-api
     restart: unless-stopped
@@ -31,7 +31,7 @@ services:
   # ===========================================
   # monexup-bg:
   #   build:
-  #     context: .
+  #     context: ./backend
   #     dockerfile: MonexUp.BackgroundService/Dockerfile
   #   container_name: monexup-bg
   #   restart: unless-stopped

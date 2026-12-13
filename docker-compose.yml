@@ -28,7 +28,7 @@ services:
   # ===========================================
   monexup-api:
     build:
-      context: .
+      context: ./backend
       dockerfile: MonexUp.API/Dockerfile.dev
     container_name: monexup-api
     env_file: .env
@@ -69,11 +69,37 @@ services:
       - emagine-network
 
   # ===========================================
+  # MonexUp Frontend - React app (static build served by nginx)
+  # REACT_APP_* are baked in at build time: rebuild after changing them.
+  # Build args override frontend/.env.production (vite build loads it; process.env wins).
+  # ===========================================
+  monexup-app:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+      args:
+        REACT_APP_API_URL: http://localhost:5000
+        REACT_APP_NAUTH_API_URL: ${NAUTH_API_URL}
+        REACT_APP_PROXYPAY_API_URL: ${PROXYPAY_API_URL}
+        REACT_APP_PROXYPAY_CLIENT_ID: ${PROXYPAY_CLIENT_ID}
+        REACT_APP_PROXYPAY_TENANT_ID: ${PROXYPAY_TENANT_ID:-monexup}
+        REACT_APP_LOFN_API_URL: ${LOFN_API_URL}
+        REACT_APP_DEDALO_API_URL: ${DEDALO_API_URL}
+    container_name: monexup-app
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+    depends_on:
+      - monexup-api
+    networks:
+      - emagine-network
+
+  # ===========================================
   # MonexUp BackgroundService
   # ===========================================
   # monexup-bg:
   #   build:
-  #     context: .
+  #     context: ./backend
   #     dockerfile: MonexUp.BackgroundService/Dockerfile
   #   container_name: monexup-bg
   #   env_file: .env

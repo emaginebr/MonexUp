@@ -120,7 +120,7 @@ The secret is read via `IConfiguration` under the key **`Invite:Secret`**
 
 - **`IInviteTokenSigner` / `InviteTokenSigner`** (`MonexUp.Domain`) — `Sign(...)`
   and `TryVerify(...)` for the token described above. Registered in
-  `MonexUp.Application/Initializer.cs`.
+  `backend/MonexUp.Application/Initializer.cs`.
 - **`NetworkService`** methods:
   - `InviteByEmail` — resolves account existence, creates the immediate
     `WaitForApproval` membership for existing accounts (or a pending
@@ -208,7 +208,7 @@ kept as history), plus `(network_id, status)` for the listing.
 
 ## Frontend
 
-New **Invite** module in `monexup-app` following the Service → Business → Provider
+New **Invite** module in `frontend/` following the Service → Business → Provider
 layering:
 
 - `Services/Impl/InviteService` — HTTP client for the seven endpoints.

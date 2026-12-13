@@ -65,32 +65,36 @@ O projeto é um monorepo que inclui dois submodules: **NAuth** (serviço de aute
 
 ```
 MonexUp/
-├── MonexUp.API/                 # ASP.NET Core Web API (controllers, auth)
-├── MonexUp.Application/         # DI/IoC setup, configurações
-├── MonexUp.Domain/              # Lógica de negócio: serviços, modelos, factories
-│   └── Core/                    # Utilitários compartilhados, interfaces de repositório
-├── MonexUp.DTO/                 # Data Transfer Objects, enums
-├── MonexUp.Infra/               # EF Core DbContext, repositórios
-├── MonexUp.Infra.Interfaces/    # Interfaces de infraestrutura
-├── MonexUp.BackgroundService/   # Serviço de tarefas agendadas (NCrontab)
-├── monexup-app/                 # React 18 + TypeScript (CRA)
+├── backend/                         # Backend .NET 8
+│   ├── MonexUp.API/                 # ASP.NET Core Web API (controllers, auth)
+│   ├── MonexUp.Application/         # DI/IoC setup, configurações
+│   ├── MonexUp.Domain/              # Lógica de negócio: serviços, modelos, factories
+│   ├── MonexUp.DTO/                 # Data Transfer Objects, enums
+│   ├── MonexUp.Infra/               # EF Core DbContext, repositórios, migrations
+│   ├── MonexUp.Infra.Interfaces/    # Interfaces de infraestrutura
+│   ├── MonexUp.BackgroundService/   # Serviço de tarefas agendadas (NCrontab)
+│   ├── MonexUp.UnitTests/           # Testes unitários (xUnit)
+│   ├── MonexUp.ApiTests/            # Testes de API
+│   ├── scripts/                     # SQLs aplicados manualmente
+│   ├── bruno/                       # Coleção Bruno da API
+│   └── MonexUp.sln                  # Solution .NET
+├── frontend/                        # React 18 + TypeScript (Vite)
 │   ├── src/
-│   │   ├── Business/            # Lógica de negócio frontend
-│   │   ├── Components/          # Componentes reutilizáveis
-│   │   ├── Contexts/            # React Contexts
-│   │   ├── DTO/                 # Tipos TypeScript
-│   │   ├── Infra/               # Infraestrutura (HTTP, etc.)
-│   │   ├── Pages/               # Páginas da aplicação
-│   │   └── Services/            # Serviços de comunicação com API
-│   └── public/locales/          # Arquivos de tradução (pt, en, es, fr)
-├── submodules/
-│   ├── NAuth/                   # Serviço de autenticação (submodule)
-│   └── zTools/                  # Microserviço utilitário (submodule)
-├── docker/                      # Scripts de inicialização do Docker
-├── .github/workflows/           # GitHub Actions (version-tag, create-release)
-├── docker-compose.yml           # Orquestração de todos os serviços
-├── MonexUp.sln                  # Solution .NET
-└── GitVersion.yml               # Configuração de versionamento semântico
+│   │   ├── Business/                # Lógica de negócio frontend
+│   │   ├── Components/              # Componentes reutilizáveis
+│   │   ├── Contexts/                # React Contexts
+│   │   ├── DTO/                     # Tipos TypeScript
+│   │   ├── Infra/                   # Infraestrutura (HTTP, etc.)
+│   │   ├── Pages/                   # Páginas da aplicação
+│   │   └── Services/                # Serviços de comunicação com API
+│   └── public/locales/              # Arquivos de tradução (pt, en, es, fr)
+├── docker/                          # Scripts de inicialização do Postgres local
+├── docs/                            # Documentação
+├── specs/                           # Especificações (Spec Kit)
+├── .github/workflows/               # GitHub Actions (version-tag, create-release, deploy-prod)
+├── docker-compose.yml               # Ambiente Docker local
+├── docker-compose-prod.yml          # Produção
+└── GitVersion.yml                   # Configuração de versionamento semântico
 ```
 
 ---
@@ -220,11 +224,11 @@ cp .env.example .env
 
 ```bash
 # Restaurar e compilar
-dotnet restore MonexUp.sln
-dotnet build MonexUp.sln
+dotnet restore backend/MonexUp.sln
+dotnet build backend/MonexUp.sln
 
 # Aplicar migrations MonexUp
-dotnet ef database update --project MonexUp.Infra --startup-project MonexUp.API
+dotnet ef database update --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
 
 # Aplicar migrations NAuth
 ConnectionStrings__NAuthContext="Host=localhost;Port=5432;Database=nauth_db;Username=monexup_user;Password=SUA_SENHA" \
@@ -234,13 +238,13 @@ ConnectionStrings__NAuthContext="Host=localhost;Port=5432;Database=nauth_db;User
 ### 4. Backend - Executar a API
 
 ```bash
-dotnet run --project MonexUp.API/MonexUp.API.csproj
+dotnet run --project backend/MonexUp.API/MonexUp.API.csproj
 ```
 
 ### 5. Frontend - Instalar dependências e executar
 
 ```bash
-cd monexup-app
+cd frontend
 npm install
 npm start
 ```
@@ -279,7 +283,7 @@ cp .env.example .env
 ### Frontend
 
 ```bash
-cd monexup-app
+cd frontend
 npm test
 ```
 
@@ -407,10 +411,10 @@ docker-compose up -d --build
 
 ```bash
 # Backend
-dotnet publish MonexUp.API/MonexUp.API.csproj -c Release
+dotnet publish backend/MonexUp.API/MonexUp.API.csproj -c Release
 
 # Frontend
-cd monexup-app && npm run build
+cd frontend && npm run build
 ```
 
 ---

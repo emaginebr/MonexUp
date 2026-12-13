@@ -80,7 +80,7 @@ branch and nest their own `children` down to level +3.
   not-found / `sucesso:false` (no leak of another network's tree). No session
   → `401`.
 
-### Response DTOs (`MonexUp.DTO/Network`)
+### Response DTOs (`backend/MonexUp.DTO/Network`)
 
 | DTO | Fields |
 |-----|--------|
