@@ -115,7 +115,7 @@
 
 - [X] T033 Rodar a varredura final do quickstart.md §4 (`git grep` excluindo `specs/001`–`011`, `specs/012-*`, `docs/superpowers/plans/`) — zero ocorrências de caminho antigo (nomes de container/pacote `monexup-app` são aceitos) (SC-005)
 - [X] T034 Verificar raiz: `ls` mostra só itens permitidos por FR-004 (sem `MonexUp.*`, `monexup-app`, `scripts`, `bruno`, `monexup.sql`) (SC-001)
-- [ ] T035 Simular clone limpo: `git clone` local num diretório temporário do scratchpad → `dotnet build backend/MonexUp.sln` + `cd frontend && npm ci && npm run build` (SC-002, SC-003) e apagar o clone — **PARCIAL**: backend OK (build + 193 testes); frontend FALHA no clone limpo por problema PRÉ-EXISTENTE: `frontend/src/packages/template` (23 arquivos) nunca foi versionado (regra `**/[Pp]ackages/*` do .gitignore); também falha a partir do `main`. Pendente decisão do usuário.
+- [X] T035 Simular clone limpo: `git clone` local num diretório temporário do scratchpad → `dotnet build backend/MonexUp.sln` + `cd frontend && npm ci && npm run build` (SC-002, SC-003) e apagar o clone — OK após versionar `frontend/src/packages/template` (antes ignorado por `**/[Pp]ackages/*`).
 - [X] T036 Marcar tarefas concluídas neste `tasks.md`; registrar no PR a instrução de migração de clones (quickstart.md › Migração) e o aviso de que o primeiro deploy pós-merge reconstrói as imagens (SC-007, a validar pelo usuário)
 
 ---
