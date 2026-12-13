@@ -1,5 +1,9 @@
 <!--
 Sync Impact Report
+- Version change: 2.1.0 → 2.1.1 (PATCH — 2026-12-13)
+- Resolved: TODO(estrutura) — backend em `backend/` e frontend em `frontend/` (spec 012)
+- Templates: ✅ sem mudança
+- Previous amendment:
 - Version change: 2.0.0 → 2.1.0 (MINOR — regra de commits endurecida, 2026-12-12)
 - Modified principles: II. Regras Gerais — commits SEMPRE com prefixo `fix:`, mesmo que o usuário
   peça outro; bump minor/major só por tag manual
@@ -336,10 +340,6 @@ Em 2026-12-12 o código **não está em conformidade** com as regras abaixo. Có
 constitution; o legado é migrado nas tarefas listadas. Até a migração, alterações no legado não
 podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, nenhum uso novo de NAuth).
 
-- TODO(estrutura): mover os projetos .NET da raiz (`MonexUp.API`, `MonexUp.Application`,
-  `MonexUp.Domain`, `MonexUp.DTO`, `MonexUp.Infra`, `MonexUp.Infra.Interfaces`,
-  `MonexUp.BackgroundService`, `MonexUp.UnitTests`, `MonexUp.ApiTests`, `MonexUp.sln`) para `backend/` e
-  `monexup-app/` para `frontend/`, ajustando Dockerfiles, compose e pipelines.
 - TODO(auth): substituir NAuth (pacote NuGet no backend) e `nauth-react` (frontend) pela
   autenticação JWT própria da skill `dotnet-auth`, incluindo migração dos usuários existentes.
 - TODO(ztools): remover a dependência do zTools (legado) — email, S3 e slugs pelas skills
@@ -363,4 +363,4 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
 
-**Version**: 2.1.0 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-12
+**Version**: 2.1.1 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-13

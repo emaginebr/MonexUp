@@ -12,8 +12,8 @@ Sibling patterns mirrored: `Pages/EditAccountPage/index.tsx`,
 | `README.md`                                       | This index (artifacts + tokens & rationale + responsive notes).                             | `ui-ux-pro-max`       |
 
 No new tokens introduced. No `.tsx`. No framer-motion. All Tailwind classes
-resolve against the existing `monexup-app/tailwind.config.js` +
-`monexup-app/src/index.scss`.
+resolve against the existing `frontend/tailwind.config.js` +
+`frontend/src/index.scss`.
 
 ## Tokens & rationale — deviations from `ProductSearchRow`
 

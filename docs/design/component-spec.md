@@ -368,8 +368,8 @@ The recommendation is **Option B for `/account/login`** (default route), with Op
 
 ### Composition (shadcn primitives — for the future Vite migration)
 
-- `Header` (existing) — verbatim reuse from `monexup-app/src/Pages/HomePage/Header.tsx`.
-- `Footer` (existing) — verbatim reuse from `monexup-app/src/Pages/HomePage/Footer.tsx`.
+- `Header` (existing) — verbatim reuse from `frontend/src/Pages/HomePage/Header.tsx`.
+- `Footer` (existing) — verbatim reuse from `frontend/src/Pages/HomePage/Footer.tsx`.
 - `Card` (shadcn) wrapping the form area — but for now we render the card with raw Tailwind classes (`auth-card` mock atom), since shadcn isn't installed yet.
 - `LoginForm` from `nauth-react` package (already in deps) — handles email/password/remember-me. The page **never** redefines the fields; it only styles the wrapper and passes `className` / `styles.container` / `styles.input` / `styles.button` to harmonize with the surface.
 - Status feedback uses the existing `MessageToast` component (errors only).
@@ -624,7 +624,7 @@ The `LoginForm` from `nauth-react` is a **black-box** — it stays as-is across 
 
 ## Integration notes for `react-developer` (LoginPage migration)
 
-> Target file: `monexup-app/src/Pages/LoginPage/index.tsx` (CRA, current stack).
+> Target file: `frontend/src/Pages/LoginPage/index.tsx` (CRA, current stack).
 > Mockup: `docs/design/login-redesign.html` — render in a browser to compare.
 > Tokens: `docs/design/tokens.css` (already defines `mnx-surface-dark`, `--color-orange-*`, etc.).
 
@@ -694,7 +694,7 @@ const loginFormStyles = {
 ### CSS to add (one of)
 
 Either:
-1. Append the **New atoms** block (above) to a **global CSS file** that's already imported once by the app shell (look for where `mnx-surface-dark` is currently defined — if it lives in `home-redesign.html` only, promote it into `monexup-app/src/index.css` or a fresh `monexup-app/src/styles/auth.css` and import it from `App.tsx`). Do this once for the whole app — do **not** put the CSS inside `LoginPage/index.tsx`.
+1. Append the **New atoms** block (above) to a **global CSS file** that's already imported once by the app shell (look for where `mnx-surface-dark` is currently defined — if it lives in `home-redesign.html` only, promote it into `frontend/src/index.css` or a fresh `frontend/src/styles/auth.css` and import it from `App.tsx`). Do this once for the whole app — do **not** put the CSS inside `LoginPage/index.tsx`.
 2. OR, when migration to Tailwind is done, move `bg-mesh-auth` into `tailwind.config.snippet.js → theme.extend.backgroundImage` and `auth-card` / `auth-mark` into a shadcn `Card` variant.
 
 ### Tokens used (no new tokens required)
@@ -727,8 +727,8 @@ The **hero band** (chip + display headline + sub-paragraph + wizard tracker) is 
 
 ### Composition (shadcn primitives — for the future Vite migration)
 
-- `Header` (existing) — verbatim reuse from `monexup-app/src/Pages/HomePage/Header.tsx`. Already provided by the `Layout` route element in `App.tsx`.
-- `Footer` (existing) — verbatim reuse from `monexup-app/src/Pages/HomePage/Footer.tsx`. **`Layout` does NOT add the footer**, so the page must render `<Footer />` itself at the end.
+- `Header` (existing) — verbatim reuse from `frontend/src/Pages/HomePage/Header.tsx`. Already provided by the `Layout` route element in `App.tsx`.
+- `Footer` (existing) — verbatim reuse from `frontend/src/Pages/HomePage/Footer.tsx`. **`Layout` does NOT add the footer**, so the page must render `<Footer />` itself at the end.
 - `Tabs` (shadcn / Radix) — for the Step 1 segmented control. While shadcn isn't installed, the mockup ships a `.seg` atom that maps 1:1 to `<Tabs orientation="horizontal" />` later.
 - `Card`, `CardHeader`, `CardContent`, `CardFooter` (shadcn) — for the elevated light card. Today rendered as `<article class="auth-card">` (atom already in `globals.css` from the login redesign).
 - `Input`, `Label`, `Checkbox`, `Button` (shadcn) — for inputs and CTAs. Today rendered as raw `<input>` / `<label>` / `<button>` styled by `auth-form-preview .field-*` atoms.
@@ -810,7 +810,7 @@ The **hero band** (chip + display headline + sub-paragraph + wizard tracker) is 
 | Secondary CTA (back)           | `inline-flex items-center justify-center h-12 px-5 rounded-md border border-neutral-300 bg-white text-graphite-900 font-medium hover:bg-neutral-100 transition-colors duration-fast` |
 | Disabled CTA (Step 3 next)     | `inline-flex items-center justify-center h-12 px-6 rounded-md bg-neutral-200 text-graphite-400 font-semibold cursor-not-allowed` (always paired with `disabled` attribute and `aria-disabled="true"`) |
 
-### New atoms introduced (add to `monexup-app/src/styles/globals.css`)
+### New atoms introduced (add to `frontend/src/styles/globals.css`)
 
 These atoms extend the existing `globals.css` (which already declares `bg-mesh-auth`, `auth-card`, `auth-mark`, `trust-chip`, `auth-grid`). Append the following:
 
@@ -1263,9 +1263,9 @@ The wizard tracker stays horizontal at all breakpoints (4 steps fit comfortably 
 
 ## Integration notes for `react-developer` (NetworkInsertPage migration)
 
-> Target file: `monexup-app/src/Pages/NetworkInsertPage/index.tsx` (CRA, current stack).
+> Target file: `frontend/src/Pages/NetworkInsertPage/index.tsx` (CRA, current stack).
 > Mockup: `docs/design/network-redesign.html` — render in a browser to compare.
-> Tokens: `docs/design/tokens.css` (already wired through `monexup-app/src/styles/globals.css`).
+> Tokens: `docs/design/tokens.css` (already wired through `frontend/src/styles/globals.css`).
 
 ### Imports needed
 
@@ -1407,7 +1407,7 @@ The auth/user/network handlers stay byte-identical. Only the JSX changes:
 
 ### CSS to add
 
-Append the **New atoms** block from this section's spec (above) to `monexup-app/src/styles/globals.css`. The existing `auth-card`, `auth-mark`, `auth-grid`, `bg-mesh-auth`, `trust-chip`, and `cta-primary` atoms are already defined there from the login redesign — do **not** duplicate them.
+Append the **New atoms** block from this section's spec (above) to `frontend/src/styles/globals.css`. The existing `auth-card`, `auth-mark`, `auth-grid`, `bg-mesh-auth`, `trust-chip`, and `cta-primary` atoms are already defined there from the login redesign — do **not** duplicate them.
 
 If the build fails on `font-mono`/`var(--font-mono)`, confirm `tokens.css` declares it (it does — line 62) and that `globals.css` imports `tokens.css` (it does — line 11).
 
@@ -1441,7 +1441,7 @@ All values come from the existing `docs/design/tokens.css`:
 
 ### Composition (shadcn primitives — for the future Vite migration)
 
-- `Header` (existing) — verbatim reuse from `monexup-app/src/Pages/HomePage/Header.tsx`. In the React build, the Header should switch to its `authenticated` mode (user menu replaces "Entrar/Cadastre-se").
+- `Header` (existing) — verbatim reuse from `frontend/src/Pages/HomePage/Header.tsx`. In the React build, the Header should switch to its `authenticated` mode (user menu replaces "Entrar/Cadastre-se").
 - `MiniFooter` (existing — see `dashboard-spec.md` §7) — verbatim reuse. **Do not** introduce a `variant` prop on the marketing `<Footer />`.
 - `Card` (shadcn) — three card surfaces on the page: aside-nav card, form card, summary/danger cards. For now they render as raw Tailwind via the `form-card` atom.
 - `NavigationMenu` or simple `<nav><ul>` for the aside sub-nav; the mockup uses a plain list with `aria-current="page"` since each entry navigates to a different route (not in-page tabs).
@@ -1819,7 +1819,7 @@ For the **single-column variation** (re-auth flow), force `lg:col-start-3 lg:col
 
 ## Integration notes for `react-developer` (EditAccountPage migration)
 
-> Target file: `monexup-app/src/Pages/EditAccountPage/index.tsx` (CRA, current stack).
+> Target file: `frontend/src/Pages/EditAccountPage/index.tsx` (CRA, current stack).
 > Mockup: `docs/design/edit-account-redesign.html`.
 > Tokens: `docs/design/tokens.css`.
 
@@ -1884,12 +1884,12 @@ import AuthContext from '../../Contexts/Auth/AuthContext';
 
 Either:
 
-1. Append the **New atoms** block above to the same global CSS file that already declares the home/login atoms (`mnx-surface-dark`, `auth-card`, `cta-primary`, etc.) — typically `monexup-app/src/index.css` or `monexup-app/src/styles/auth.css`. Add the `.user-edit-form input | label | button[type=submit] | button[type=button]` reset there too.
+1. Append the **New atoms** block above to the same global CSS file that already declares the home/login atoms (`mnx-surface-dark`, `auth-card`, `cta-primary`, etc.) — typically `frontend/src/index.css` or `frontend/src/styles/auth.css`. Add the `.user-edit-form input | label | button[type=submit] | button[type=button]` reset there too.
 2. OR, when migration to Tailwind is done, promote `bg-mesh-account` into `tailwind.config.snippet.js → theme.extend.backgroundImage` and convert `form-card` / `account-nav__item` / `btn-save` / `btn-cancel` into shadcn variants.
 
 ### i18n keys (reuse existing, propose new only when missing)
 
-Existing keys to reuse (verified in `monexup-app/public/locales/{pt,en,es,fr}/translation.json`):
+Existing keys to reuse (verified in `frontend/public/locales/{pt,en,es,fr}/translation.json`):
 - `edit_account` → screen H1
 - `userPage.changeImage` → "Alterar Imagem" / avatar action label
 - `userPage.nameLabel` / `userPage.namePlaceholder`

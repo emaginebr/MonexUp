@@ -58,7 +58,7 @@ The selected payment option flips visual state via `aria-checked="true"` — no 
 
 ## Data binding (when this becomes React)
 
-The mockup uses placeholder values that map to existing types in `monexup-app/src/Pages/StorefrontPage/types.ts`:
+The mockup uses placeholder values that map to existing types in `frontend/src/Pages/StorefrontPage/types.ts`:
 
 | Mockup field | Source (existing model) |
 |---|---|

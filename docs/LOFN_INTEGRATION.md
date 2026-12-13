@@ -169,7 +169,7 @@ O Lofn já tem `POST /image/upload/{productId}` para upload de imagens de produt
 
 O `LofnProductRepository` implementa `IProductRepository<IProductModel, IProductDomainFactory>` e substitui o antigo `ProductRepository` que usava EF Core.
 
-**Localização:** `MonexUp.Infra/Repository/LofnProductRepository.cs`
+**Localização:** `backend/MonexUp.Infra/Repository/LofnProductRepository.cs`
 
 **Como funciona:**
 - Usa `IHttpClientFactory` para criar instâncias HttpClient

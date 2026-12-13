@@ -62,7 +62,7 @@ Ao criar a fatura no fluxo PIX, popular `DueDate` com uma regra consistente. Sug
 
 Alternativa mais leve: se PIX QR Code realmente não tem "vencimento" no sentido bancário, mudar o schema para permitir `DueDate` nullable (`DateTime?`) e ajustar mappers/DTO. Isso remove o valor mágico `0001-01-01` dos consumidores.
 
-**Workaround atual no MonexUp (não precisa reverter quando ProxyPay for corrigido):** frontend em `monexup-app/src/Pages/OrderDetailPage/index.tsx` já filtra datas anteriores a 1990 via helper `isValidDate` e mostra `—` no lugar.
+**Workaround atual no MonexUp (não precisa reverter quando ProxyPay for corrigido):** frontend em `frontend/src/Pages/OrderDetailPage/index.tsx` já filtra datas anteriores a 1990 via helper `isValidDate` e mostra `—` no lugar.
 
 ---
 

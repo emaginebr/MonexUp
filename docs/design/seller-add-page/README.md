@@ -1,7 +1,7 @@
 # SellerAddPage — Compact Redesign
 
 **Route:** `/new-seller` (+ network-scoped variants `/:networkSlug/new-seller`)
-**Source:** `monexup-app/src/Pages/SellerAddPage/index.tsx`
+**Source:** `frontend/src/Pages/SellerAddPage/index.tsx`
 **Mockup:** [`mockup.html`](./mockup.html) — both variants stacked (A = logged-in / edit, B = insert). Open in a browser.
 
 Design DNA: **editorial-brutalist**, dark hero + light form surface. This redesign **preserves** the visual identity (Space Grotesk display, orange eyebrow chip, mesh hero, numbered sections, glow CTA) but **compacts** vertical rhythm so the entire form clears one viewport on md+ desktops.

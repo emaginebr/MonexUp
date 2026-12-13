@@ -190,7 +190,7 @@ Ordem típica de tarefas:
 
 1. Criar Enums no MonexUp.DTO (ex: WithdrawalStatusEnum)
 2. Criar DTOs (ex: WithdrawalInfo, WithdrawalSearchParam)
-3. Criar Model no MonexUp.Domain/Entities (ex: WithdrawalModel)
+3. Criar Model no backend/MonexUp.Domain/Entities (ex: WithdrawalModel)
 4. Criar Interface do Model (ex: IWithdrawalModel)
 5. Criar Factory Interface e Implementação (ex: IWithdrawalDomainFactory)
 6. Criar Interface do Repository (ex: IWithdrawalRepository em Infra.Interfaces)

@@ -177,7 +177,7 @@ frontend **migrates to** `my-balance` (member) and `network-balance` (manager).
 If retained, their identity/scoping follows the same session-derived rules —
 no trusting a client `userId`.
 
-### DTO summary (`MonexUp.DTO/Invoice`)
+### DTO summary (`backend/MonexUp.DTO/Invoice`)
 
 | DTO | Fields |
 |-----|--------|

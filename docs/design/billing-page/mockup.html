@@ -9,8 +9,8 @@
          MOCKUP-ONLY CDN + TOKEN SHIMS
          ------------------------------------------------------------------
          The real app uses Tailwind + PostCSS with the tokens declared in
-         `monexup-app/tailwind.config.js` and the `mnx-*` / `auth-card`
-         utilities from `monexup-app/src/styles/globals.css`. This HTML
+         `frontend/tailwind.config.js` and the `mnx-*` / `auth-card`
+         utilities from `frontend/src/styles/globals.css`. This HTML
          file re-declares the SUBSET of those tokens the mockup uses so
          it renders standalone in a browser.
 
@@ -92,7 +92,7 @@
       .font-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
       .mnx-num, .tabular-nums { font-variant-numeric: tabular-nums; }
 
-      /* auth-card matches monexup-app/src/styles/globals.css */
+      /* auth-card matches frontend/src/styles/globals.css */
       .auth-card {
         background: #FFFFFF;
         border: 1px solid #E4DFD3;

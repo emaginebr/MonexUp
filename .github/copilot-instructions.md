@@ -6,29 +6,29 @@ MonexUp is a multi-level marketing (MMN) platform: donation/subscription managem
 
 ```bash
 # Backend
-dotnet restore MonexUp.sln
-dotnet build MonexUp.sln
-dotnet run --project MonexUp.API/MonexUp.API.csproj
-dotnet run --project MonexUp.BackgroundService/MonexUp.BackgroundService.csproj
+dotnet restore backend/MonexUp.sln
+dotnet build backend/MonexUp.sln
+dotnet run --project backend/MonexUp.API/MonexUp.API.csproj
+dotnet run --project backend/MonexUp.BackgroundService/MonexUp.BackgroundService.csproj
 
 # Unit tests (MonexUp.UnitTests) — filter to a single class/method with --filter
-dotnet test MonexUp.UnitTests/MonexUp.UnitTests.csproj
-dotnet test MonexUp.UnitTests/MonexUp.UnitTests.csproj --filter "FullyQualifiedName~OrderServiceTests"
-dotnet test MonexUp.UnitTests/MonexUp.UnitTests.csproj --filter "FullyQualifiedName~OrderServiceTests.SomeSpecificTest"
+dotnet test backend/MonexUp.UnitTests/MonexUp.UnitTests.csproj
+dotnet test backend/MonexUp.UnitTests/MonexUp.UnitTests.csproj --filter "FullyQualifiedName~OrderServiceTests"
+dotnet test backend/MonexUp.UnitTests/MonexUp.UnitTests.csproj --filter "FullyQualifiedName~OrderServiceTests.SomeSpecificTest"
 
 # API integration tests (MonexUp.ApiTests) — xUnit + Flurl.Http + FluentAssertions against a running API
-dotnet test MonexUp.ApiTests/MonexUp.ApiTests.csproj
+dotnet test backend/MonexUp.ApiTests/MonexUp.ApiTests.csproj
 
 # EF Core migrations (MonexUp DB)
-dotnet ef migrations add <Name> --project MonexUp.Infra --startup-project MonexUp.API
-dotnet ef database update --project MonexUp.Infra --startup-project MonexUp.API
+dotnet ef migrations add <Name> --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
+dotnet ef database update --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
 
 # NAuth submodule migrations need connection string via env var
 ConnectionStrings__NAuthContext="Host=localhost;Port=5432;Database=nauth_db;Username=monexup_user;Password=<password>" \
   dotnet ef database update --project submodules/NAuth/NAuth.Infra --startup-project submodules/NAuth/NAuth.API
 
 # Frontend
-cd monexup-app
+cd frontend
 npm install
 npm start                 # dev server on :3000
 npm run build              # production build
@@ -53,21 +53,21 @@ MonexUp.BackgroundService     → hosted service for scheduled jobs (NCrontab)
 MonexUp.UnitTests             → xUnit + Moq + EF Core InMemory, mirrors Domain/Infra structure (Services/, Factories/, Repository/, Utils/)
 MonexUp.ApiTests              → xUnit + Flurl.Http + FluentAssertions, hits a running API end-to-end (Controllers/, Fixtures/, Helpers/)
 
-monexup-app/                  → React 18 + TypeScript (CRA), see structure below
+frontend/                  → React 18 + TypeScript (CRA), see structure below
 
 submodules/NAuth               → authentication service (do not modify — see below)
 submodules/zTools               → utility microservice: email, AI (ChatGPT/DALL-E), S3-compatible upload (do not modify)
 ```
 
-**Factory pattern:** every domain entity has an `I<Entity>DomainFactory` interface (`MonexUp.Domain/Factory/`, e.g. `OrderDomainFactory`, `NetworkDomainFactory`). Models are created/updated by passing a factory into model methods rather than models calling repositories directly.
+**Factory pattern:** every domain entity has an `I<Entity>DomainFactory` interface (`backend/MonexUp.Domain/Factory/`, e.g. `OrderDomainFactory`, `NetworkDomainFactory`). Models are created/updated by passing a factory into model methods rather than models calling repositories directly.
 
-**DI registration:** all repositories, services, and factories are registered in `MonexUp.Application/Initializer.cs::Configure()`. `MonexUp.API` uses scoped lifetimes (`AddDbContext`); `MonexUp.BackgroundService` uses transient lifetimes with `AddDbContextFactory` — keep this scoped/transient distinction in mind when adding new registrations.
+**DI registration:** all repositories, services, and factories are registered in `backend/MonexUp.Application/Initializer.cs::Configure()`. `MonexUp.API` uses scoped lifetimes (`AddDbContext`); `MonexUp.BackgroundService` uses transient lifetimes with `AddDbContextFactory` — keep this scoped/transient distinction in mind when adding new registrations.
 
 **Auth:** custom "NAuth" scheme wired in `Initializer.cs`, JWT-based, configured via `NAuthSetting` in appsettings.
 
 **Configuration:** all secrets/config come through `IConfiguration` from `appsettings.{Environment}.json` (`Development` locally, `Docker` in containers) — never use `Environment.GetEnvironmentVariable()` directly in application code. In Docker, `docker-compose.yml` supplies env vars using `__` as the section separator, which ASP.NET Core maps into the configuration hierarchy.
 
-**Database:** PostgreSQL via EF Core 9.x/Npgsql, lazy-loading proxies enabled. Context: `MonexUp.Infra/Context/MonexUpContext.cs` (namespace `DB.Infra.Context`). Key entities: Users, Networks, UserNetworks (junction), Orders, OrderItems, Invoices, InvoiceFees, Withdrawals, UserProfiles.
+**Database:** PostgreSQL via EF Core 9.x/Npgsql, lazy-loading proxies enabled. Context: `backend/MonexUp.Infra/Context/MonexUpContext.cs` (namespace `DB.Infra.Context`). Key entities: Users, Networks, UserNetworks (junction), Orders, OrderItems, Invoices, InvoiceFees, Withdrawals, UserProfiles.
 
 ### Lofn integration (products/e-commerce)
 
@@ -83,7 +83,7 @@ Product CRUD lives entirely in the separate **Lofn** project — do not add prod
 
 Templates/CMS are owned by the separate **Dedalo** project — do not add template/CMS code here. Frontend `packages/template` calls Dedalo's REST API directly (`REACT_APP_DEDALO_API_URL`, header `X-Tenant-Id: monexup`). Details: `docs/DEDALO_INTEGRATION.md`.
 
-### Frontend structure (`monexup-app/src/`)
+### Frontend structure (`frontend/src/`)
 
 - `Business/` domain logic, `Contexts/` React contexts, `Services/` API clients, `DTO/` TypeScript types, `Infra/` HTTP infra, `Pages/`, `Components/`.
 - Auth via `nauth-react`; payments via `proxypay-react` (PIX QR code flow).
@@ -94,7 +94,7 @@ Templates/CMS are owned by the separate **Dedalo** project — do not add templa
 ## Conventions
 
 - **No empty catch blocks.** `catch { }` / `catch (Exception) { }` with no side effect is forbidden in any layer. If best-effort, catch the specific exception type and log via `ILogger` (e.g. `_logger.LogWarning(ex, "context...")`); otherwise let it bubble up.
-- **API response DTOs use Portuguese field names**, e.g. `sucesso` (bool success flag) and `mensagemErro` (error message) via `[JsonPropertyName(...)]` — see `MonexUp.DTO/Billing/BillingApiResult.cs`, `MonexUp.DTO/ProductLink/ProductLinkApiResult.cs`. Follow this naming for new API result DTOs. Domain code/comments frequently mix Portuguese and English.
+- **API response DTOs use Portuguese field names**, e.g. `sucesso` (bool success flag) and `mensagemErro` (error message) via `[JsonPropertyName(...)]` — see `backend/MonexUp.DTO/Billing/BillingApiResult.cs`, `backend/MonexUp.DTO/ProductLink/ProductLinkApiResult.cs`. Follow this naming for new API result DTOs. Domain code/comments frequently mix Portuguese and English.
 - **Submodules (`submodules/NAuth`, `submodules/zTools`) are read-only** from this repo — never edit their code. If a submodule needs a change, tell the user to make it upstream; here you may only bump the submodule pointer (`git submodule update`).
 - **Commit prefixes drive semantic versioning** (GitVersion, ContinuousDelivery mode): `major:`/`breaking:` → major, `feat:`/`feature:` → minor, `fix:`/`patch:` → patch. `version-tag.yml` tags `v{version}` on push to `main`; `create-release.yml` creates GitHub Releases for major/minor bumps only.
 - **Docker is not accessible from this CLI environment** — don't run `docker`/`docker-compose`/`docker exec`. For SQL/DB operations needing a live container, hand the exact commands to the user to run manually.

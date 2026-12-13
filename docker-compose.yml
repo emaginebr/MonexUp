@@ -71,7 +71,7 @@ services:
   # ===========================================
   # MonexUp Frontend - React app (static build served by nginx)
   # REACT_APP_* are baked in at build time: rebuild after changing them.
-  # Build args override monexup-app/.env.production (vite build loads it; process.env wins).
+  # Build args override frontend/.env.production (vite build loads it; process.env wins).
   # ===========================================
   monexup-app:
     build:
