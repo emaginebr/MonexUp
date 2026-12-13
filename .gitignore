@@ -11,7 +11,7 @@
 # .env.production is committed (URLs públicas, sem secrets sensíveis)
 
 # Frontend build output
-monexup-app/build/
+frontend/build/
 
 
 # Development settings stay local (may carry dev secrets)

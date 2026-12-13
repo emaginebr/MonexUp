@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Migration: invite visibility on /admin/teams (feature 012)
 -- Target:    PostgreSQL
--- EF equiv:  MonexUp.Infra/Migrations/20260803175210_NetworkInvites.cs
+-- EF equiv:  backend/MonexUp.Infra/Migrations/20260803175210_NetworkInvites.cs
 --
 -- Two additions, both required for pending invites to show up on /admin/teams:
 --

@@ -62,11 +62,11 @@ SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LI
 ## Rollback
 
 The full script's reverse is in
-`MonexUp.Infra/Migrations/20260504172626_LofnProductsMigration.cs::Down`. Easiest:
+`backend/MonexUp.Infra/Migrations/20260504172626_LofnProductsMigration.cs::Down`. Easiest:
 
 ```bash
 dotnet ef database update 20260223191527_InitialCreate \
-  --project MonexUp.Infra --startup-project MonexUp.API
+  --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
 ```
 
 For the minimal script:

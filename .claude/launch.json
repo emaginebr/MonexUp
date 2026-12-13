@@ -5,7 +5,7 @@
       "name": "monexup-app",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
-      "cwd": "monexup-app",
+      "cwd": "frontend",
       "port": 3000,
       "autoPort": true
     }

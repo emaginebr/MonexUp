@@ -64,3 +64,10 @@ rm -rf MonexUp.*/bin MonexUp.*/obj                    # restos de build na raiz,
 ```
 
 No Visual Studio / Rider, abrir `backend/MonexUp.sln` (a `.sln` da raiz não existe mais).
+
+## Baseline (antes da movimentação, 2026-12-12)
+
+- `dotnet build MonexUp.sln`: 0 erros
+- `dotnet test MonexUp.UnitTests`: 193 aprovados, 2 ignorados, 0 falhas (195 total)
+- `npm run build` (monexup-app): sucesso
+- `select count(*) from monexup_networks`: 218

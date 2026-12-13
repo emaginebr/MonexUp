@@ -28,7 +28,7 @@ services:
   # ===========================================
   monexup-api:
     build:
-      context: .
+      context: ./backend
       dockerfile: MonexUp.API/Dockerfile.dev
     container_name: monexup-api
     env_file: .env
@@ -75,7 +75,7 @@ services:
   # ===========================================
   monexup-app:
     build:
-      context: ./monexup-app
+      context: ./frontend
       dockerfile: Dockerfile.dev
       args:
         REACT_APP_API_URL: http://localhost:5000
@@ -99,7 +99,7 @@ services:
   # ===========================================
   # monexup-bg:
   #   build:
-  #     context: .
+  #     context: ./backend
   #     dockerfile: MonexUp.BackgroundService/Dockerfile
   #   container_name: monexup-bg
   #   env_file: .env

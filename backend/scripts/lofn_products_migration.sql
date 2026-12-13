@@ -23,7 +23,7 @@
 --       SELECT COUNT(*) FROM "Products";  -- expect 0
 --     If non-zero, STOP and migrate the rows to Lofn first.
 --
--- ROLLBACK: see C:\repos\MonexUp\MonexUp.Infra\Migrations\20260504172626_LofnProductsMigration.cs
+-- ROLLBACK: see C:\repos\MonexUp\backend\MonexUp.Infra\Migrations\20260504172626_LofnProductsMigration.cs
 --          method Down(MigrationBuilder), or run:
 --          dotnet ef database update 20260223191527_InitialCreate
 -- =============================================================================

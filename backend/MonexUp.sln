@@ -11,18 +11,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MonexUp.Infra.Interfaces", 
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MonexUp.Infra", "MonexUp.Infra\MonexUp.Infra.csproj", "{84C58D7E-C390-4AAF-98B3-F5CBB09C91BC}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Docker", "Docker", "{4CA0FD41-3A9C-40D1-99D3-240B1C82D7D9}"
-	ProjectSection(SolutionItems) = preProject
-		default-hml.conf = default-hml.conf
-		default.conf = default.conf
-		deployPodsAz.yml = deployPodsAz.yml
-		docker-compose-acr.yml = docker-compose-acr.yml
-		docker-compose.yml = docker-compose.yml
-		Dockerfile-nginx = Dockerfile-nginx
-		README.md = README.md
-		sql_server_compose.yml = sql_server_compose.yml
-	EndProjectSection
-EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MonexUp.API", "MonexUp.API\MonexUp.API.csproj", "{3B88C798-479A-4EB0-8F68-23B3EF1AFAE8}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MonexUp.Application", "MonexUp.Application\MonexUp.Application.csproj", "{5DE107B9-14A2-4A93-ACF8-E6F6BE632AC6}"
