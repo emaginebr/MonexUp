@@ -3,11 +3,20 @@ import Button from "react-bootstrap/esm/Button";
 import Card from 'react-bootstrap/Card';
 import InputGroup from 'react-bootstrap/InputGroup';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faEnvelope, faLock, faRightFromBracket, faUser } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faEnvelope, faIdCard, faLock, faPhone, faRightFromBracket, faUser } from "@fortawesome/free-solid-svg-icons";
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createSearchParams, useNavigate } from "react-router-dom";
 import UserContext from "../../Contexts/User/UserContext";
+import {
+    onlyDigits,
+    registerErrorKey,
+    validateEmail,
+    validateIdDocument,
+    validateName,
+    validatePassword,
+    validatePhone,
+} from "../../Infra/Validators/AccountValidators";
 
 interface IUserParam {
     url: string;
@@ -65,6 +74,38 @@ export default function UserForm(param: IUserParam) {
                             </InputGroup>
                         </Form.Group>
                         <Form.Group className="mb-1">
+                            <Form.Label sm="2">{t('auth.fields.phone')}:</Form.Label>
+                            <InputGroup>
+                                <InputGroup.Text><FontAwesomeIcon icon={faPhone} fixedWidth /></InputGroup.Text>
+                                <Form.Control type="tel"
+                                    inputMode="numeric"
+                                    placeholder={t('auth.fields.phone_placeholder')}
+                                    value={userContext.user?.phone ?? ""}
+                                    onChange={(e) => {
+                                        userContext.setUser({
+                                            ...userContext.user,
+                                            phone: onlyDigits(e.target.value)
+                                        });
+                                    }} />
+                            </InputGroup>
+                        </Form.Group>
+                        <Form.Group className="mb-1">
+                            <Form.Label sm="2">{t('auth.fields.id_document')}:</Form.Label>
+                            <InputGroup>
+                                <InputGroup.Text><FontAwesomeIcon icon={faIdCard} fixedWidth /></InputGroup.Text>
+                                <Form.Control type="text"
+                                    inputMode="numeric"
+                                    placeholder={t('auth.fields.id_document_placeholder')}
+                                    value={userContext.user?.idDocument ?? ""}
+                                    onChange={(e) => {
+                                        userContext.setUser({
+                                            ...userContext.user,
+                                            idDocument: onlyDigits(e.target.value)
+                                        });
+                                    }} />
+                            </InputGroup>
+                        </Form.Group>
+                        <Form.Group className="mb-1">
                             <Form.Label sm="2">{t('form_label_password')}:</Form.Label>
                             <InputGroup>
                                 <InputGroup.Text><FontAwesomeIcon icon={faLock} fixedWidth /></InputGroup.Text>
@@ -101,24 +142,34 @@ export default function UserForm(param: IUserParam) {
                                 });
                             }}><FontAwesomeIcon icon={faRightFromBracket} fixedWidth /> {t('sign_in_button')}</Button>
                             <Button variant="primary" onClick={async (e) => {
-                                if (!userContext.user?.name) {
-                                    param.onThrowError(t('error_name_empty'));
+                                const u = userContext.user;
+                                const validationKey =
+                                    validateName(u?.name) ||
+                                    validateEmail(u?.email) ||
+                                    validatePhone(u?.phone) ||
+                                    validateIdDocument(u?.idDocument) ||
+                                    validatePassword(u?.password);
+                                if (validationKey) {
+                                    param.onThrowError(t(validationKey));
                                     return;
                                 }
-                                if (!userContext.user?.email) {
-                                    param.onThrowError(t('error_email_empty'));
-                                    return;
-                                }
-                                if (userContext.user?.password !== confirmPassword) {
+                                if (u.password !== confirmPassword) {
                                     param.onThrowError(t('error_password_confirmation_different'));
                                     return;
                                 }
-                                let ret = await userContext.insert(userContext.user);
+                                // `/Auth/register` returns the session — the buyer is logged in.
+                                const ret = await userContext.insert({
+                                    name: u.name.trim(),
+                                    email: u.email.trim(),
+                                    phone: onlyDigits(u.phone),
+                                    idDocument: onlyDigits(u.idDocument),
+                                    password: u.password,
+                                });
                                 if (ret.sucesso) {
-                                    param.onSuccess(ret.mensagemSucesso);
+                                    param.onSuccess(t('auth.account_created'));
                                 }
                                 else {
-                                    param.onThrowError(ret.mensagemErro);
+                                    param.onThrowError(t(registerErrorKey(ret.httpStatus), { defaultValue: ret.mensagemErro }));
                                 }
                             }}
                                 disabled={userContext.loadingUpdate}

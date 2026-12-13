@@ -8,52 +8,15 @@ export default function ImageProvider(props: any) {
 
     const [loading, setLoading] = useState<boolean>(false);
 
-    const [userImage, setUserImage] = useState<string>("");
     const [networkImage, setNetworkImage] = useState<string>("");
     const [productImage, setProductImage] = useState<string>("");
 
     const imageProviderValue: IImageProvider = {
         loading: loading,
 
-        userImage: userImage,
         networkImage: networkImage,
         productImage: productImage,
 
-        uploadImageUser: async (file: Blob) => {
-            let ret: Promise<UrlProviderResult>;
-            setLoading(true);
-            //try {
-            let brt = await ImageFactory.ImageBusiness.uploadImageUser(file);
-            if (brt.sucesso) {
-                setLoading(false);
-                setUserImage(brt.dataResult);
-                return {
-                    ...ret,
-                    sucesso: true,
-                    url: brt.dataResult,
-                    mensagemSucesso: "Profile added"
-                };
-            }
-            else {
-                setLoading(false);
-                return {
-                    ...ret,
-                    sucesso: false,
-                    mensagemErro: brt.mensagem
-                };
-            }
-            /*
-            }
-            catch (err) {
-                setLoadingUpdate(false);
-                return {
-                    ...ret,
-                    sucesso: false,
-                    mensagemErro: JSON.stringify(err)
-                };
-            }
-            */
-        },
         uploadImageNetwork: async (networkId: number, file: Blob) => {
             let ret: Promise<UrlProviderResult>;
             setLoading(true);

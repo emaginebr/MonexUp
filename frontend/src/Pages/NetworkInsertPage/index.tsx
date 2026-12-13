@@ -23,6 +23,16 @@ import AuthContext from "../../Contexts/Auth/AuthContext";
 import UserContext from "../../Contexts/User/UserContext";
 import NetworkContext from "../../Contexts/Network/NetworkContext";
 import NetworkInsertInfo from "../../DTO/Domain/NetworkInsertInfo";
+import {
+    loginErrorKey,
+    onlyDigits,
+    registerErrorKey,
+    validateEmail,
+    validateIdDocument,
+    validateName,
+    validatePassword,
+    validatePhone,
+} from "../../Infra/Validators/AccountValidators";
 
 const WIZARD_STEPS = [
     { key: 1, Icon: UserIcon, labelKey: "network_insert_step_register_user" },
@@ -327,7 +337,11 @@ export default function NetworkInsertPage() {
                                                                     throwError(netRet.mensagemErro);
                                                                 }
                                                             } else {
-                                                                throwError(ret.mensagemErro);
+                                                                throwError(
+                                                                    t(loginErrorKey(ret.httpStatus), {
+                                                                        defaultValue: ret.mensagemErro,
+                                                                    }),
+                                                                );
                                                             }
                                                         }}
                                                         className="cta-primary inline-flex items-center justify-center gap-2 h-12 px-6 rounded-md bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-glow-md transition-colors duration-fast disabled:opacity-60 disabled:cursor-not-allowed"
@@ -401,6 +415,53 @@ export default function NetworkInsertPage() {
                                                         }
                                                     />
                                                 </div>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                    <div>
+                                                        <label
+                                                            htmlFor="reg-phone"
+                                                            className={authLabelClass}
+                                                        >
+                                                            {t("auth.fields.phone")}
+                                                        </label>
+                                                        <input
+                                                            id="reg-phone"
+                                                            type="tel"
+                                                            inputMode="numeric"
+                                                            autoComplete="tel"
+                                                            className={authInputClass}
+                                                            placeholder={t("auth.fields.phone_placeholder")}
+                                                            value={userContext.user?.phone ?? ""}
+                                                            onChange={(e) =>
+                                                                userContext.setUser({
+                                                                    ...userContext.user,
+                                                                    phone: onlyDigits(e.target.value),
+                                                                })
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <label
+                                                            htmlFor="reg-document"
+                                                            className={authLabelClass}
+                                                        >
+                                                            {t("auth.fields.id_document")}
+                                                        </label>
+                                                        <input
+                                                            id="reg-document"
+                                                            type="text"
+                                                            inputMode="numeric"
+                                                            className={authInputClass}
+                                                            placeholder={t("auth.fields.id_document_placeholder")}
+                                                            value={userContext.user?.idDocument ?? ""}
+                                                            onChange={(e) =>
+                                                                userContext.setUser({
+                                                                    ...userContext.user,
+                                                                    idDocument: onlyDigits(e.target.value),
+                                                                })
+                                                            }
+                                                        />
+                                                    </div>
+                                                </div>
                                                 <div>
                                                     <label
                                                         htmlFor="reg-password"
@@ -457,12 +518,15 @@ export default function NetworkInsertPage() {
                                                         type="button"
                                                         disabled={userContext.loadingUpdate}
                                                         onClick={async () => {
-                                                            if (!userContext.user?.name) {
-                                                                throwError(t("error_name_empty"));
-                                                                return;
-                                                            }
-                                                            if (!userContext.user?.email) {
-                                                                throwError(t("error_email_empty"));
+                                                            const u = userContext.user;
+                                                            const validationKey =
+                                                                validateName(u?.name) ||
+                                                                validateEmail(u?.email) ||
+                                                                validatePhone(u?.phone) ||
+                                                                validateIdDocument(u?.idDocument) ||
+                                                                validatePassword(u?.password);
+                                                            if (validationKey) {
+                                                                throwError(t(validationKey));
                                                                 return;
                                                             }
                                                             if (
@@ -476,30 +540,25 @@ export default function NetworkInsertPage() {
                                                                 );
                                                                 return;
                                                             }
-                                                            const email = userContext.user?.email || "";
-                                                            const password = userContext.user?.password || "";
-                                                            const ret = await userContext.insert(
-                                                                userContext.user,
-                                                            );
+                                                            // `/Auth/register` returns the session, so
+                                                            // step 2 (network insert, Authorize) already
+                                                            // has a valid bearer token.
+                                                            const ret = await userContext.insert({
+                                                                name: u.name.trim(),
+                                                                email: u.email.trim(),
+                                                                phone: onlyDigits(u.phone),
+                                                                idDocument: onlyDigits(u.idDocument),
+                                                                password: u.password,
+                                                            });
                                                             if (!ret.sucesso) {
-                                                                throwError(ret.mensagemErro);
-                                                                return;
-                                                            }
-                                                            // Auto-login so step 2 (network insert)
-                                                            // has a valid bearer token — the
-                                                            // network-create endpoint is Authorize.
-                                                            const retLogin = await authContext.loginWithEmail(
-                                                                email,
-                                                                password,
-                                                            );
-                                                            if (retLogin?.sucesso === false) {
                                                                 throwError(
-                                                                    retLogin.mensagemErro ||
-                                                                        t("storefront_action_error"),
+                                                                    t(registerErrorKey(ret.httpStatus), {
+                                                                        defaultValue: ret.mensagemErro,
+                                                                    }),
                                                                 );
                                                                 return;
                                                             }
-                                                            showSuccessMessage(ret.mensagemSucesso);
+                                                            showSuccessMessage(t("auth.account_created"));
                                                             setStep(2);
                                                         }}
                                                         className="cta-primary inline-flex items-center justify-center gap-2 h-12 px-6 rounded-md bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-glow-md transition-colors duration-fast disabled:opacity-60 disabled:cursor-not-allowed"

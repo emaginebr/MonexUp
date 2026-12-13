@@ -1,238 +1,155 @@
-import IHttpClient from "../Interface/IHttpClient";
-import axios, { AxiosInstance } from 'axios';
+import IHttpClient, { HttpClientOptions } from "../Interface/IHttpClient";
+import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import ApiResponse from "../../DTO/Services/ApiResponse";
+import AuthFactory from "../../Business/Factory/AuthFactory";
+import { getStoredToken } from "../../Business/Impl/AuthBusiness";
+// Same singleton configured in src/i18n.tsx (no init side effects here).
+import i18n from "i18next";
 
+/** Route the user is sent to after a 401 on an authenticated call. */
+export const LOGIN_ROUTE = "/login";
 
-let logoff : () => void; 
+const isDev = process.env.REACT_APP_PRODUCTION === "0";
 
-function getCatchValue<T>(error: any, path: string, requiresAuth: boolean = false) : ApiResponse<T> {
-  let ret : ApiResponse<T>;
-  if (error.response) {
-    console.error("ops! ocorreu um erro na solicitação do endpoint: " + path  + "\nHttp Status:" + error.response.status + "\n Descrição: " + JSON.stringify(error.response.data));
-    if(requiresAuth && error.response.status.toString() === "401") {
-      logoff();
-      window.location.href = "/account/login";
-    }
-    ret = {
-      httpStatus: error.response.status.toString(),
-      success: false,
-      messageError: typeof error.response.data === "string"
-        ? error.response.data
-        : (error.response.data?.title || error.response.data?.message || JSON.stringify(error.response.data)),
-      ...ret
-    }
-  } else if (error.request) {
-    console.error("Não foi possível receber nenhuma resposta na solicitação do endpoint: " + path  + "\n Descrição: " + error.request);
-    ret = {
-      httpStatus: "400",
-      success: false,
-      messageError: error.message || "Sem resposta do servidor",
-      ...ret
-    }
-  } else {
-    console.error("Erro desconhecido na solicitação do endpoint: " + path  + "\n Descrição: " + error.message);
-    ret = {
-      httpStatus: "400",
-      success: false,
-      messageError: error.message,
-      ...ret
-    }
-  }
-  return ret;
+function extractMessage(data: any): string {
+  if (data === null || data === undefined) return "";
+  if (typeof data === "string") return data;
+  return (
+    data.mensagem ||
+    data.mensagemErro ||
+    data.message ||
+    data.title ||
+    JSON.stringify(data)
+  );
 }
 
-const HttpClient  = () : IHttpClient => {
-  let axiosIntance : AxiosInstance;
+/** Clears the session and sends the user to the login page (keeps the return URL). */
+function forceLogin(logoff?: () => void): void {
+  AuthFactory.AuthBusiness.cleanSession();
+  if (logoff) {
+    logoff();
+  }
+  const { pathname, search } = window.location;
+  if (pathname === LOGIN_ROUTE || pathname.endsWith("/account/login")) return;
+  const returnUrl = encodeURIComponent(pathname + search);
+  window.location.href = `${LOGIN_ROUTE}?returnUrl=${returnUrl}`;
+}
+
+const HttpClient = (): IHttpClient => {
+  let axiosInstance: AxiosInstance;
+  let logoff: (() => void) | undefined;
+  let logoutOn401 = true;
+
+  const toError = <T,>(error: any, path: string, requiresAuth: boolean): ApiResponse<T> => {
+    if (error?.response) {
+      const status: number = error.response.status;
+      console.error(
+        "Erro na solicitação do endpoint: " + path +
+        "\nHttp Status: " + status +
+        "\nDescrição: " + JSON.stringify(error.response.data)
+      );
+      if (requiresAuth && logoutOn401 && status === 401) {
+        forceLogin(logoff);
+      }
+      // 503 = an integration (Lofn/ProxyPay) refused the user's token on the
+      // backend side. Every screen that shows `mensagemErro` gets the
+      // friendly, translated text instead of the raw API message.
+      const messageError = status === 503
+        ? i18n.t("integration_unavailable")
+        : extractMessage(error.response.data);
+      return {
+        httpStatus: status.toString(),
+        messageError,
+        success: false,
+        data: error.response.data,
+      };
+    }
+    if (error?.request) {
+      console.error("Sem resposta do endpoint: " + path);
+      return {
+        httpStatus: "",
+        messageError: error.message || "Sem resposta do servidor",
+        success: false,
+        data: null,
+      };
+    }
+    console.error("Erro desconhecido no endpoint: " + path + "\nDescrição: " + error?.message);
+    return {
+      httpStatus: "",
+      messageError: error?.message || "Erro desconhecido",
+      success: false,
+      data: null,
+    };
+  };
+
+  const authHeaders = (bearerToken?: string): Record<string, string> => {
+    const token = bearerToken || getStoredToken();
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) {
+      headers["Authorization"] = "Bearer " + token;
+    }
+    return headers;
+  };
+
+  const run = async <T,>(
+    method: "get" | "post" | "put" | "delete",
+    path: string,
+    body: any,
+    requiresAuth: boolean,
+    config?: AxiosRequestConfig
+  ): Promise<ApiResponse<T>> => {
+    if (isDev) {
+      console.info("Requisição: " + method.toUpperCase() + " " + path);
+    }
+    try {
+      const response =
+        method === "get" || method === "delete"
+          ? await axiosInstance[method](path, config)
+          : await axiosInstance[method](path, body, config);
+      return {
+        data: response.data,
+        httpStatus: response.status.toString(),
+        success: true,
+        messageError: "",
+      };
+    } catch (error) {
+      return toError<T>(error, path, requiresAuth);
+    }
+  };
+
   return {
-    init: (baseUrl: string, defaultHeaders?: Record<string, string>) => {
-      axiosIntance = axios.create({
+    init: (baseUrl: string, defaultHeaders?: Record<string, string>, options?: HttpClientOptions) => {
+      axiosInstance = axios.create({
         baseURL: baseUrl,
         headers: defaultHeaders,
       });
+      logoutOn401 = options?.logoutOn401 ?? true;
     },
     setLogoff: (logoffCallback: () => void) => {
-      logoff = logoffCallback
+      logoff = logoffCallback;
     },
-    doPost: async function <T>(path: string, parameters: any): Promise<ApiResponse<T>> {
-      let ret: ApiResponse<T>;
-      if(process.env.REACT_APP_PRODUCTION === "0")
-        console.info("Requisição realizada: \n\tURL:" + path + "\n\tParâmetros: " + JSON.stringify(parameters));
-      await axiosIntance.post(path, parameters)
-        .then((response) => {
-          ret = {
-            data: response.data,
-            httpStatus: response.status.toString(),
-            success: true,
-            ...ret
-          };
-        })
-        .catch((error) => {
-          console.log(`Erro no HTTPClient ${JSON.stringify(error)}`);
-          ret = getCatchValue<T>(error, path);
-        });
-      return ret;
+    doPost: <T,>(path: string, parameters: any) =>
+      run<T>("post", path, parameters, false),
+    doPostAuth: <T,>(path: string, parameters: any, bearerToken?: string) =>
+      run<T>("post", path, parameters, true, { headers: authHeaders(bearerToken) }),
+    doPutAuth: <T,>(path: string, parameters: any, bearerToken?: string) =>
+      run<T>("put", path, parameters, true, { headers: authHeaders(bearerToken) }),
+    doGetAuth: <T,>(path: string, bearerToken?: string) =>
+      run<T>("get", path, null, true, { headers: authHeaders(bearerToken) }),
+    doDeleteAuth: <T,>(path: string, bearerToken?: string) =>
+      run<T>("delete", path, null, true, { headers: authHeaders(bearerToken) }),
+    doGet: <T,>(path: string, parameters: any) =>
+      run<T>("get", path, null, false, parameters ? { params: parameters } : undefined),
+    doPostFormData: <T,>(path: string, parameters: FormData) =>
+      run<T>("post", path, parameters, false, {
+        headers: { "Content-Type": "multipart/form-data" },
+      }),
+    doPostFormDataAuth: <T,>(path: string, parameters: FormData, bearerToken?: string) => {
+      const headers = authHeaders(bearerToken);
+      headers["Content-Type"] = "multipart/form-data";
+      return run<T>("post", path, parameters, true, { headers });
     },
-    doPostAuth: async function <T>(path: string, parameters: any, tokenAuth: string): Promise<ApiResponse<T>> {
-      let ret: ApiResponse<T>;
-      if(process.env.REACT_APP_PRODUCTION === "0")
-        console.info("Requisição com token realizada: \n\tURL:" + path + "\n\tParâmetros: " + JSON.stringify(parameters) + "\n\tToken: " + tokenAuth);
-      await axiosIntance.post(path, parameters, {
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + tokenAuth
-        }
-      })
-        .then((response) => {
-          ret = {
-            data: response.data,
-            httpStatus: response.status.toString(),
-            success: true,
-            ...ret
-          };
-        })
-        .catch((error) => {
-          ret = getCatchValue<T>(error, path, true);
-        });
-      return ret;
-    },
-    doGetAuth: async function <T>(path: string, tokenAuth: string): Promise<ApiResponse<T>> {
-      let ret: ApiResponse<T>;
-      if(process.env.REACT_APP_PRODUCTION === "0")
-        console.info("Requisição com token realizada: \n\tURL:" + path + "\n\tToken: " + tokenAuth);
-      await axiosIntance.get(path, {
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + tokenAuth
-        }
-      })
-        .then((response) => {
-          ret = {
-            data: response.data,
-            httpStatus: response.status.toString(),
-            success: true,
-            ...ret
-          };
-        })
-        .catch((error) => {
-          ret = getCatchValue<T>(error, path, true);
-        });
-      return ret;
-    },
-    doDeleteAuth: async function <T>(path: string, tokenAuth: string): Promise<ApiResponse<T>> {
-      let ret: ApiResponse<T>;
-      await axiosIntance.delete(path, {
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + tokenAuth
-        }
-      })
-        .then((response) => {
-          ret = {
-            data: response.data,
-            httpStatus: response.status.toString(),
-            success: true,
-            ...ret
-          };
-        })
-        .catch((error) => {
-          ret = getCatchValue<T>(error, path, true);
-        });
-      return ret;
-    },
-    doGet: async function <T>(path: string, parameters: any): Promise<ApiResponse<T>> {
-      let ret: ApiResponse<T>;
-      if(process.env.REACT_APP_PRODUCTION === "0")
-        console.info("Doing Http Request: \n\tURL:" + path + "\nParameters: " + JSON.stringify(parameters));
-      await axiosIntance.get(path, parameters)
-        .then((response) => {
-          ret = {
-            data: response.data,
-            httpStatus: response.status.toString(),
-            success: true,
-            ...ret
-          };
-        })
-        .catch((error) => {
-          console.log(`Erro no HTTPClient ${JSON.stringify(error)}`);
-          ret = getCatchValue<T>(error, path);
-        });
-      return ret;
-    },
-    doPostFormData: async function <T>(path: string, parameters: FormData): Promise<ApiResponse<T>> {
-      let ret: ApiResponse<T>;
-      if(process.env.REACT_APP_PRODUCTION === "0")
-        console.info("Requisição com FormData: \n\tURL:" + path + "\n\tParâmetros: " + JSON.stringify(parameters));
-
-      await axiosIntance.post(path, parameters, {
-        headers: {
-          'Content-Type': 'multipart/form-data;'
-        }
-      })
-        .then((response) => {
-          console.info("Resposta requisição: \n\tURL:" + path + "\nResponse: " + JSON.stringify(response));
-          ret = {
-            data: response.data,
-            httpStatus: response.status.toString(),
-            success: true,
-            ...ret
-          };
-        })
-        .catch((error) => {
-          console.error("Erro na requisição requisição: \n\tURL:" + path + "\nError: " + JSON.stringify(error));
-          ret = getCatchValue<T>(error, path);
-        });
-      return ret;
-    },
-    doPostFormDataAuth: async function <T>(path: string, parameters: FormData, tokenAuth: string): Promise<ApiResponse<T>> {
-      let ret: ApiResponse<T>;
-      if(process.env.REACT_APP_PRODUCTION === "0")
-        console.info("Requisição com FormData: \n\tURL:" + path + "\n\tParâmetros: " + JSON.stringify(parameters));
-
-      await axiosIntance.post(path, parameters, {
-        headers: {
-          'Content-Type': 'multipart/form-data;',
-          "Authorization": "Bearer " + tokenAuth
-        }
-      })
-        .then((response) => {
-          console.info("Resposta requisição: \n\tURL:" + path + "\nResponse: " + JSON.stringify(response));
-          ret = {
-            data: response.data,
-            httpStatus: response.status.toString(),
-            success: true,
-            ...ret
-          };
-        })
-        .catch((error) => {
-          console.error("Erro na requisição requisição: \n\tURL:" + path + "\nError: " + JSON.stringify(error));
-          ret = getCatchValue<T>(error, path, true);
-        });
-      return ret;
-    },
-    doPutAuth: async function <T>(path: string, parameters: any, tokenAuth: string): Promise<ApiResponse<T>> {
-      let ret: ApiResponse<T>;
-      if(process.env.REACT_APP_PRODUCTION === "0")
-        console.info("Requisição com token realizada: \n\tURL:" + path + "\n\tParâmetros: " + JSON.stringify(parameters) + "\n\tToken: " + tokenAuth);
-      await axiosIntance.put(path, parameters, {
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + tokenAuth
-        }
-      })
-        .then((response) => {
-          ret = {
-            data: response.data,
-            httpStatus: response.status.toString(),
-            success: true,
-            ...ret
-          };
-        })
-        .catch((error) => {
-          ret = getCatchValue<T>(error, path, true);
-        });
-      return ret;
-    }
-  }
-}
+  };
+};
 
 export { HttpClient };

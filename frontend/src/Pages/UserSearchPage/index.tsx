@@ -17,7 +17,6 @@ import { UserRoleEnum } from "../../DTO/Enum/UserRoleEnum";
 import { UserRowKindEnum } from "../../DTO/Enum/UserRowKindEnum";
 import UserNetworkSearchInfo from "../../DTO/Domain/UserNetworkSearchInfo";
 import NetworkContext from "../../Contexts/Network/NetworkContext";
-import UserContext from "../../Contexts/User/UserContext";
 import AuthContext from "../../Contexts/Auth/AuthContext";
 import InviteContext from "../../Contexts/Invite/InviteContext";
 import FormField from "../NetworkEditPage/FormField";
@@ -38,12 +37,9 @@ import InviteSearchRow, { InviteRowHandlers } from "./InviteSearchRow";
  * render any header chrome.
  *
  * Behavior preserved 1:1 from the legacy Bootstrap version:
- *   - reads `userContext.searchResult` and `userContext.loadingSearch`
- *   - calls `userContext.search(networkId, keyword, pageNum, null)` exactly
- *     like the legacy code (same arguments, same response handling)
+ *   - lists the team via `networkContext.listByNetwork(slug)`
  *   - keeps every per-row promote / demote / changeStatus call; after a
- *     successful action it re-runs `searchUsers(searchResult.pageNum)` so
- *     the page state is unchanged
+ *     successful action it reloads the team so the page state is unchanged
  *   - uses MessageToast for success / error
  *   - translates roles + statuses via the existing `userSearchPage.*` keys
  *   - the legacy "Invite" button was disabled and routed nowhere, so the
@@ -53,7 +49,6 @@ import InviteSearchRow, { InviteRowHandlers } from "./InviteSearchRow";
 export default function UserSearchPage() {
   const { t } = useTranslation();
 
-  const userContext = useContext(UserContext);
   const networkContext = useContext(NetworkContext);
   const authContext = useContext(AuthContext);
   const inviteContext = useContext(InviteContext);
@@ -110,8 +105,7 @@ export default function UserSearchPage() {
   };
 
   // The team list on this page uses ONLY the MonexUp `/Network/listByNetwork`
-  // endpoint (authenticated). NAuth's `/User/search` was dropped because it
-  // is admin-only and returns 401 for regular Network Managers.
+  // endpoint (authenticated). There is no global user search endpoint.
   const searchUsers = (_page: number, _term?: string) => {
     // No-op — kept as a stable reference for `refreshCurrentPage` callers.
     // Refresh happens via `networkContext.listByNetwork` below.
@@ -288,7 +282,7 @@ export default function UserSearchPage() {
       })
       .map((t) => {
         const uid = t?.userId ?? t?.user?.userId ?? 0;
-        // If the backend couldn't hydrate NAuth user (missing bearer), fill
+        // If the backend couldn't hydrate the user (missing bearer), fill
         // name/email from the current session when the row is the caller.
         const selfMatch = uid === authContext.sessionInfo?.userId;
         return {
@@ -647,7 +641,7 @@ export default function UserSearchPage() {
                     roleText: showRole(user.role),
                     statusText: showStatus(user.status),
                   };
-                  // Enrich the NAuth-search user with the MonexUp profile name
+                  // Enrich the team member with the MonexUp profile name
                   // pulled from networkContext.teams (loaded above).
                   const enriched = {
                     ...user,

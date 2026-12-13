@@ -30,6 +30,7 @@ Cada etapa alimenta a próxima. A `constitution` é criada **uma vez** e reutili
 Backend:
 - .NET 8.0, ASP.NET Core Web API
 - Entity Framework Core 9.x com PostgreSQL (Npgsql)
+- Autenticação própria com JWT Bearer HS256 (skill dotnet-auth), usuários em monexup_users
 
 Frontend:
 - React 18 + TypeScript (CRA)
@@ -37,9 +38,6 @@ Frontend:
 - i18next (pt, en, es, fr)
 
 Integrações externas:
-- NAuth (autenticação JWT possui um pacote nuget NAuth, dentro dele o ACL e DTOs)
-    - use a skill nauth-guide
-    - Se preciso consulte o diretório c:/repos/NAuth/NAuth para o backend e c:/repos/NAuth/nauth-react para o frontend
 - zTools (email, upload S3, slugs via pacote NuGet)
     - use a skill ztools-guide
     - Se preciso consulte o diretório c:/repos/zTools
@@ -64,7 +62,7 @@ Frontend:
 
 ### Regras Inegociáveis
 ```
-- Use o projeto NAuth para cuidar de tudo referente a autenticação e criação de usuários
+- Autenticação e cadastro de usuários são do próprio MonexUp (skill dotnet-auth); o usuário logado vem da claim sub do JWT, nunca do body/query
 - Produtos: gerenciados pelo Lofn — não criar CRUD de produto neste backend
 - Templates: gerenciados pelo Dedalo — não criar CMS neste backend
 - Secrets: sempre via appsettings.{Environment}.json ou .env, nunca Environment.GetEnvironmentVariable()

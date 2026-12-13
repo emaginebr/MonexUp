@@ -1,7 +1,5 @@
 import { Routes, Route, Outlet } from "react-router-dom";
-import { NAuthProvider } from 'nauth-react';
-import 'nauth-react/styles';
-import './styles/nauth-overrides.scss';
+import { getStoredToken } from './Business/Impl/AuthBusiness';
 import Menu from "./Components/Menu";
 import AdminLayout from "./Components/AdminLayout";
 import ContextBuilder from './Contexts/Utils/ContextBuilder';
@@ -153,27 +151,13 @@ const lofnConfig = {
   apiUrl: process.env.REACT_APP_LOFN_API_URL || '',
   tenantId,
   headers: { 'X-Tenant-Id': tenantId },
-  getToken: () => {
-    try {
-      const raw = window.localStorage.getItem('nauth.token');
-      return raw || null;
-    } catch {
-      return null;
-    }
-  },
+  getToken: () => getStoredToken(),
 };
 
 const proxyPayConfig = {
   baseUrl: process.env.REACT_APP_PROXYPAY_API_URL || '',
   clientId: process.env.REACT_APP_PROXYPAY_CLIENT_ID || '',
   tenantId: process.env.REACT_APP_PROXYPAY_TENANT_ID || tenantId,
-};
-
-const nauthConfig = {
-  apiUrl: process.env.REACT_APP_NAUTH_API_URL || process.env.REACT_APP_API_URL || '',
-  enableFingerprinting: true,
-  language: 'pt',
-  headers: { 'X-Tenant-Id': tenantId },
 };
 
 function App() {
@@ -190,7 +174,6 @@ function App() {
 
   return (
     <ProxyPayProvider config={proxyPayConfig}>
-    <NAuthProvider config={nauthConfig}>
     <LofnProvider config={lofnConfig}>
     <LofnStoreProvider>
     <LofnCategoryProvider>
@@ -217,6 +200,8 @@ function App() {
         <Route path="checkout/success" element={<CheckoutSuccessPage />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />} />
+          {/* Target of the 401 redirect done by HttpClient. */}
+          <Route path="login" element={<LoginPage />} />
           <Route path="billing/payment-completed" element={<BillingPaymentCompletedPage />} />
           <Route path="network">
             <Route index element={<NetworkInsertPage />} />
@@ -315,7 +300,6 @@ function App() {
     </LofnCategoryProvider>
     </LofnStoreProvider>
     </LofnProvider>
-    </NAuthProvider>
     </ProxyPayProvider>
   );
 }

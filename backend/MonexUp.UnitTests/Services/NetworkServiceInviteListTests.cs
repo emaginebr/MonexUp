@@ -6,7 +6,6 @@ using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Network;
 using MonexUp.DTO.User;
-using NAuth.ACL.Interfaces;
 using zTools.ACL.Interfaces;
 
 namespace MonexUp.UnitTests.Services
@@ -23,7 +22,7 @@ namespace MonexUp.UnitTests.Services
         private const long ManagerId = 100;
         private const string Token = "bearer-token";
 
-        private readonly Mock<IUserClient> _userClient = new();
+        private readonly Mock<IUserService> _userService = new();
         private readonly Mock<INetworkDomainFactory> _networkFactory = new();
         private readonly Mock<IUserNetworkDomainFactory> _userNetworkFactory = new();
         private readonly Mock<IUserProfileDomainFactory> _userProfileFactory = new();
@@ -36,7 +35,7 @@ namespace MonexUp.UnitTests.Services
         public NetworkServiceInviteListTests()
         {
             _service = new NetworkService(
-                _userClient.Object,
+                _userService.Object,
                 _networkFactory.Object,
                 _userNetworkFactory.Object,
                 _userProfileFactory.Object,
@@ -126,8 +125,8 @@ namespace MonexUp.UnitTests.Services
                 .Returns(new List<INetworkInviteModel> { Invite(77, "new@x.com", ManagerId) });
 
             _inviteTokenSigner.Setup(s => s.Sign(NetworkId, ManagerId, 0, false, 77)).Returns("signed-77");
-            _userClient.Setup(c => c.GetByIdAsync(ManagerId, Token))
-                .ReturnsAsync(new NAuth.DTO.User.UserInfo { UserId = ManagerId, Name = "Gestor" });
+            _userService.Setup(c => c.GetByIdAsync(ManagerId))
+                .ReturnsAsync(new UserInfo { UserId = ManagerId, Name = "Gestor" });
 
             // Act
             var result = await _service.ListPendingInvites(NetworkId, ManagerId, Token);
@@ -145,7 +144,7 @@ namespace MonexUp.UnitTests.Services
         [Fact]
         public async Task ListPendingInvites_ShouldResolveEachInviterNameOnlyOnce()
         {
-            // Arrange — three invites from the same inviter must cost one NAuth call.
+            // Arrange — three invites from the same inviter must cost one IUserService call.
             var builder = SetupUserNetworkBuilder();
             SetupManagerAccess(builder);
             SetupNetwork();
@@ -158,8 +157,8 @@ namespace MonexUp.UnitTests.Services
                     Invite(2, "b@x.com", ManagerId),
                     Invite(3, "c@x.com", ManagerId)
                 });
-            _userClient.Setup(c => c.GetByIdAsync(ManagerId, Token))
-                .ReturnsAsync(new NAuth.DTO.User.UserInfo { UserId = ManagerId, Name = "Gestor" });
+            _userService.Setup(c => c.GetByIdAsync(ManagerId))
+                .ReturnsAsync(new UserInfo { UserId = ManagerId, Name = "Gestor" });
 
             // Act
             var result = await _service.ListPendingInvites(NetworkId, ManagerId, Token);
@@ -168,7 +167,7 @@ namespace MonexUp.UnitTests.Services
             Assert.Equal(3, result.Count);
             // One call for ValidateManager is not made (the caller IS a NetworkManager),
             // so every remaining call comes from name resolution — exactly one.
-            _userClient.Verify(c => c.GetByIdAsync(ManagerId, Token), Times.Once);
+            _userService.Verify(c => c.GetByIdAsync(ManagerId), Times.Once);
         }
 
         // ---- CancelInvite ----------------------------------------------------

@@ -27,10 +27,12 @@
 	- Também renderizada via templates do Dedalo;
 
 4. Cadastro de Usuário
-	- O cadastro é feito via pacote nauth-react (NAuth);
+	- O cadastro é feito pela autenticação própria do MonexUp (página `/account/new-account` → `POST /Auth/register`);
 	- Campos do cadastro básico (doador):
 		* Nome completo (obrigatório);
 		* Email (obrigatório);
+		* Telefone (obrigatório);
+		* CPF (obrigatório);
 		* Senha (obrigatório);
 	- Não é possível criar mais de um cadastro por email;
 	- Após o cadastro, o usuário é redirecionado para a tela de login;
@@ -59,7 +61,7 @@
 		* Blocked: "Acesso bloqueado";
 
 7. Administração
-	- Todos os usuários autenticados podem editar seus dados via nauth-react (UserEditForm);
+	- Todos os usuários autenticados podem editar seus dados (`/account/edit-account` → `PUT /User/update`) e trocar a senha (`/account/change-password` → `POST /User/changePassword`);
 	- Usuários não podem ser excluídos, apenas ter situação alterada;
 	- Usuários podem fazer parte de uma ou mais redes. Há um seletor de rede no menu;
 
@@ -138,7 +140,8 @@
 	- Métodos futuros (não implementados): cartão de crédito, assinatura recorrente;
 
 10. Integrações Externas
-	- **NAuth**: Autenticação JWT, cadastro de usuários, recuperação de senha (pacote NuGet + nauth-react);
+	- **Autenticação**: própria do MonexUp (não é integração externa) — usuários em `monexup_users`, JWT Bearer HS256 de 90 dias (`/Auth/register`, `/Auth/login`, `/Auth/me`); sessão do frontend no `localStorage` (`mnx.auth`);
+	- **Lofn/ProxyPay e o token do usuário**: as operações que repassavam o token do usuário (admin de produtos no Lofn, criação de loja no Lofn/ProxyPay, chave AbacatePay) respondem 503 até `TODO(auth-integracoes)` da constitution;
 	- **zTools**: Upload de imagens para S3 (DigitalOcean Spaces), envio de email (MailerSend) — cliente de email existe mas não é utilizado ativamente;
 	- **Lofn**: Gerenciamento de produtos via API externa (LofnProductRepository no backend, lofn-react no frontend);
 	- **Dedalo**: Templates de páginas via API externa (frontend consome diretamente);
@@ -149,6 +152,7 @@
 	- ❌ Background Service: infraestrutura existe mas toda lógica está comentada/desabilitada;
 	- ❌ Upload de documentos do usuário: entidade UserDocument existe mas sem service/endpoint;
 	- ❌ Envio de emails transacionais: MailClient registrado mas não utilizado nos fluxos (confirmação de cadastro, confirmação de pagamento, aprovação de representante);
+	- ❌ Recuperação de senha por email (não existe nesta versão da autenticação própria);
 	- ❌ Etapa de pagamento na criação de rede (step 3 do wizard pula direto para confirmação);
 	- ❌ Busca/filtro na lista de redes e na lista de usuários (campo de busca existe mas não é funcional);
 	- ❌ Botão de convite de representante (existe mas está desabilitado);

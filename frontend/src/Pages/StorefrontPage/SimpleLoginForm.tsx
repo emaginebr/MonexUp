@@ -15,6 +15,11 @@ import {
 import UserContext from "../../Contexts/User/UserContext";
 import AuthContext from "../../Contexts/Auth/AuthContext";
 import { isValidCpf } from "../../Infra/Validators/CpfValidator";
+import {
+    loginErrorKey,
+    registerErrorKey,
+    validatePhone,
+} from "../../Infra/Validators/AccountValidators";
 
 export interface SimpleLoginResult {
     name: string;
@@ -130,29 +135,28 @@ export default function SimpleLoginForm({
             return;
         }
 
-        setSubmitting(true);
-        const password = randomPassword();
-        const payload: any = {
-            name: result.name,
-            email: result.email,
-            idDocument: cpfDigits,
-            password,
-            phones: phoneDigits ? [{ phone: phoneDigits }] : [],
-            addresses: [],
-        };
-        const insertRet = await userContext.insert(payload);
-        if (!insertRet.sucesso) {
-            setSubmitting(false);
-            const msg = insertRet.mensagemErro || t("storefront_action_error");
-            setError(msg);
-            onError(msg);
+        // `/Auth/register` requires a phone (10–11 digits).
+        const phoneError = validatePhone(phoneDigits);
+        if (phoneError) {
+            setError(t(phoneError));
             return;
         }
 
-        const loginRet = await userContext.loginWithEmail(result.email, password);
+        setSubmitting(true);
+        // `/Auth/register` returns the session, so the buyer is logged in
+        // right away (no separate login call).
+        const insertRet = await userContext.insert({
+            name: result.name,
+            email: result.email,
+            phone: phoneDigits,
+            idDocument: cpfDigits,
+            password: randomPassword(),
+        });
         setSubmitting(false);
-        if (!loginRet.sucesso) {
-            const msg = loginRet.mensagemErro || t("storefront_action_error");
+        if (!insertRet.sucesso) {
+            const msg = t(registerErrorKey(insertRet.httpStatus), {
+                defaultValue: insertRet.mensagemErro || t("storefront_action_error"),
+            });
             setError(msg);
             onError(msg);
             return;
@@ -176,7 +180,9 @@ export default function SimpleLoginForm({
         const ret = await authContext.loginWithEmail(loginEmail.trim(), loginPassword);
         setLoginSubmitting(false);
         if (!ret.sucesso) {
-            setLoginError(ret.mensagemErro || t("storefront_action_error"));
+            setLoginError(t(loginErrorKey(ret.httpStatus), {
+                defaultValue: ret.mensagemErro || t("storefront_action_error"),
+            }));
             return;
         }
         // Session effect (useEffect above) syncs name/email. Close subview.

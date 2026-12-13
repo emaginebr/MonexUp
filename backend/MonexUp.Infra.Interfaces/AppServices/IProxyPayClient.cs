@@ -57,7 +57,7 @@ namespace MonexUp.Infra.Interfaces.AppServices
     {
         /// <summary>
         /// Provisions a new ProxyPay store under the calling user's account.
-        /// Authenticated with NAuth bearer (server-side only).
+        /// Authenticated with the user bearer token (server-side only; see TODO(auth-integracoes)).
         /// </summary>
         Task<ProxyPayStoreCreatedInfo> InsertStoreAsync(string storeName, string email, string bearerToken, CancellationToken ct = default);
 
@@ -87,7 +87,7 @@ namespace MonexUp.Infra.Interfaces.AppServices
 
         /// <summary>
         /// Sets (write-only) the AbacatePay API key on the given ProxyPay store.
-        /// Authenticated with NAuth bearer (server-side only). Throws on non-success.
+        /// Authenticated with the user bearer token (server-side only; see TODO(auth-integracoes)). Throws on non-success.
         /// </summary>
         Task SetAbacatePayApiKeyAsync(long storeId, string apiKey, string bearerToken, CancellationToken ct = default);
 

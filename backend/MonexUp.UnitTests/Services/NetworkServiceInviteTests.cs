@@ -6,7 +6,6 @@ using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Network;
 using MonexUp.DTO.User;
-using NAuth.ACL.Interfaces;
 using zTools.ACL.Interfaces;
 
 namespace MonexUp.UnitTests.Services
@@ -24,7 +23,7 @@ namespace MonexUp.UnitTests.Services
         private const string Token = "bearer-token";
         private const string InviteToken = "invite-token";
 
-        private readonly Mock<IUserClient> _userClient = new();
+        private readonly Mock<IUserService> _userService = new();
         private readonly Mock<INetworkDomainFactory> _networkFactory = new();
         private readonly Mock<IUserNetworkDomainFactory> _userNetworkFactory = new();
         private readonly Mock<IUserProfileDomainFactory> _userProfileFactory = new();
@@ -37,7 +36,7 @@ namespace MonexUp.UnitTests.Services
         public NetworkServiceInviteTests()
         {
             _service = new NetworkService(
-                _userClient.Object,
+                _userService.Object,
                 _networkFactory.Object,
                 _userNetworkFactory.Object,
                 _userProfileFactory.Object,
@@ -99,8 +98,8 @@ namespace MonexUp.UnitTests.Services
             _userProfileFactory.Setup(f => f.BuildUserProfileModel()).Returns(builder.Object);
         }
 
-        private static NAuth.DTO.User.UserInfo Invitee(long userId)
-            => new NAuth.DTO.User.UserInfo { UserId = userId, Name = "Invitee", Email = "invitee@x.com" };
+        private static UserInfo Invitee(long userId)
+            => new UserInfo { UserId = userId, Name = "Invitee", Email = "invitee@x.com" };
 
         private void SetupVerify(InviteTokenPayload payload, bool result = true)
         {
@@ -139,8 +138,8 @@ namespace MonexUp.UnitTests.Services
             SetupProfiles();
             var inviteBuilder = SetupInviteBuilder(inviteId: 77);
 
-            // NAuth throws when the email has no account.
-            _userClient.Setup(c => c.GetByEmailAsync("New@X.com")).ThrowsAsync(new Exception("404"));
+            // IUserService returns null when the email has no account.
+            _userService.Setup(c => c.GetByEmailAsync("New@X.com")).ReturnsAsync((UserInfo)null!);
             _inviteTokenSigner.Setup(s => s.Sign(NetworkId, InviterId, 0, false, 77)).Returns("no-account-token");
 
             // Act
@@ -178,7 +177,7 @@ namespace MonexUp.UnitTests.Services
             inviteBuilder.Setup(m => m.GetPending(NetworkId, "new@x.com", It.IsAny<INetworkInviteDomainFactory>()))
                 .Returns(pending.Object);
 
-            _userClient.Setup(c => c.GetByEmailAsync("new@x.com")).ThrowsAsync(new Exception("404"));
+            _userService.Setup(c => c.GetByEmailAsync("new@x.com")).ReturnsAsync((UserInfo)null!);
             _inviteTokenSigner.Setup(s => s.Sign(NetworkId, InviterId, 0, false, 91)).Returns("reused-token");
 
             // Act
@@ -199,7 +198,7 @@ namespace MonexUp.UnitTests.Services
             SetupNetwork();
             SetupProfiles();
 
-            _userClient.Setup(c => c.GetByEmailAsync("invitee@x.com")).ReturnsAsync(Invitee(InviteeId));
+            _userService.Setup(c => c.GetByEmailAsync("invitee@x.com")).ReturnsAsync(Invitee(InviteeId));
             // No existing membership for the invitee.
             builder.Setup(m => m.Get(NetworkId, InviteeId, It.IsAny<IUserNetworkDomainFactory>()))
                 .Returns((IUserNetworkModel)null!);
@@ -235,7 +234,7 @@ namespace MonexUp.UnitTests.Services
             builder.Setup(m => m.Get(NetworkId, InviteeId, It.IsAny<IUserNetworkDomainFactory>()))
                 .Returns(existing.Object);
 
-            _userClient.Setup(c => c.GetByEmailAsync("invitee@x.com")).ReturnsAsync(Invitee(InviteeId));
+            _userService.Setup(c => c.GetByEmailAsync("invitee@x.com")).ReturnsAsync(Invitee(InviteeId));
             _inviteTokenSigner.Setup(s => s.Sign(NetworkId, InviterId, InviteeId, true, 0)).Returns("existing-token");
 
             // Act
@@ -284,7 +283,7 @@ namespace MonexUp.UnitTests.Services
             SetupProfiles();
 
             // Invitee resolves to the inviter itself.
-            _userClient.Setup(c => c.GetByEmailAsync("self@x.com")).ReturnsAsync(Invitee(InviterId));
+            _userService.Setup(c => c.GetByEmailAsync("self@x.com")).ReturnsAsync(Invitee(InviterId));
 
             // Act
             var result = await _service.InviteByEmail(NetworkId, "self@x.com", InviterId, Token);

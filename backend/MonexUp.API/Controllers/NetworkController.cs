@@ -1,3 +1,4 @@
+﻿using MonexUp.Domain.Impl.Services;
 using FluentValidation;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Services;
@@ -10,7 +11,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using NAuth.ACL.Interfaces;
 using System.Threading.Tasks;
 using MonexUp.API.Extensions;
 
@@ -22,7 +22,7 @@ namespace MonexUp.API.Controllers
     {
         private readonly INetworkDomainFactory _networkFactory;
         private readonly IUserNetworkDomainFactory _userNetworkFactory;
-        private readonly IUserClient _userClient;
+        private readonly IUserService _userService;
         private readonly INetworkService _networkService;
         private readonly IProfileService _profileService;
         private readonly ILofnStoreProvisioningService _lofnStoreProvisioning;
@@ -33,7 +33,7 @@ namespace MonexUp.API.Controllers
         public NetworkController(
             INetworkDomainFactory networkFactory,
             IUserNetworkDomainFactory userNetworkFactory,
-            IUserClient userClient,
+            IUserService userService,
             INetworkService networkService,
             IProfileService profileService,
             ILofnStoreProvisioningService lofnStoreProvisioning,
@@ -44,7 +44,7 @@ namespace MonexUp.API.Controllers
         {
             _networkFactory = networkFactory;
             _userNetworkFactory = userNetworkFactory;
-            _userClient = userClient;
+            _userService = userService;
             _networkService = networkService;
             _profileService = profileService;
             _lofnStoreProvisioning = lofnStoreProvisioning;
@@ -57,7 +57,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("insert")]
         public async Task<IActionResult> Insert([FromBody] NetworkInsertInfo network, CancellationToken ct)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -65,14 +65,16 @@ namespace MonexUp.API.Controllers
 
             var newNetwork = _networkService.Insert(network, userSession.UserId);
 
-            // Transparent ProxyPay store provisioning at network creation —
-            // the manager bearer token signs the ProxyPay /Store call.
-            // Failure breaks the request: the network must not be exposed
-            // without a usable billing store.
-            var ensure = await _billingService.EnsureStoreAsync(newNetwork.NetworkId, userSession.UserId, token, ct);
-            if (ensure.StatusCode < 200 || ensure.StatusCode >= 300)
+            // Provisionamento transparente da loja ProxyPay na criação da rede: o token do
+            // gestor assina a chamada. Enquanto o ProxyPay não aceitar o JWT do MonexUp
+            // (spec 013, FR-015) a rede é criada sem loja e a loja fica indisponível.
+            if (ProxyPayService.UserTokenIntegrationEnabled)
             {
-                return StatusCode(ensure.StatusCode, ensure.Body);
+                var ensure = await _billingService.EnsureStoreAsync(newNetwork.NetworkId, userSession.UserId, token, ct);
+                if (ensure.StatusCode < 200 || ensure.StatusCode >= 300)
+                {
+                    return StatusCode(ensure.StatusCode, ensure.Body);
+                }
             }
 
             return Ok(await _networkService.GetNetworkInfo(_networkService.GetById(newNetwork.NetworkId)));
@@ -82,7 +84,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("update")]
         public async Task<IActionResult> Update([FromBody] NetworkInfo network, CancellationToken ct)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -90,10 +92,11 @@ namespace MonexUp.API.Controllers
 
             var newNetwork = await _networkService.Update(network, userSession.UserId, token);
 
-            // Lazy ProxyPay store provisioning for pre-existing networks
-            // created before the auto-provisioning at insert was added.
-            // Failure breaks the request.
-            if (!newNetwork.ProxyPayStoreId.HasValue || string.IsNullOrEmpty(newNetwork.ProxyPayClientId))
+            // Lazy ProxyPay store provisioning for networks without a store. Disabled while
+            // the ProxyPay does not accept the MonexUp JWT (spec 013, FR-015): editing the network
+            // must keep working.
+            if (ProxyPayService.UserTokenIntegrationEnabled
+                && (!newNetwork.ProxyPayStoreId.HasValue || string.IsNullOrEmpty(newNetwork.ProxyPayClientId)))
             {
                 var ensure = await _billingService.EnsureStoreAsync(newNetwork.NetworkId, userSession.UserId, token, ct);
                 if (ensure.StatusCode < 200 || ensure.StatusCode >= 300)
@@ -123,7 +126,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("listByUser")]
         public async Task<IActionResult> ListByUser()
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var userNetworks = _networkService
@@ -142,7 +145,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("hierarchy/{networkId}")]
         public async Task<IActionResult> Hierarchy(long networkId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -181,7 +184,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("ensure-store")]
         public async Task<IActionResult> EnsureStore([FromBody] EnsureStoreRequest request, CancellationToken ct)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -205,7 +208,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("ensure-lofn-store/{networkId}")]
         public async Task<IActionResult> EnsureLofnStore(long networkId, CancellationToken ct)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -214,6 +217,10 @@ namespace MonexUp.API.Controllers
             try
             {
                 await _lofnStoreProvisioning.EnsureStoreAsync(networkId, token, ct);
+            }
+            catch (MonexUp.Domain.Exceptions.ExternalAuthUnavailableException)
+            {
+                throw;
             }
             catch (System.Exception ex)
             {
@@ -228,7 +235,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("getById/{networkId}")]
         public async Task<IActionResult> GetById(long networkId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var network = _networkService.GetById(networkId);
@@ -239,7 +246,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("getUserNetwork/{networkId}")]
         public async Task<IActionResult> GetUserNetwork(long networkId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -251,7 +258,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("getUserNetworkBySlug/{networkSlug}")]
         public async Task<IActionResult> GetUserNetworkBySlug(string networkSlug)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -275,7 +282,7 @@ namespace MonexUp.API.Controllers
             var token = HttpContext.GetBearerToken();
             var network = _networkService.GetBySlug(networkSlug);
             if (network == null) throw new Exception("Network not found");
-            var user = await _userClient.GetBySlugAsync(sellerSlug);
+            var user = await _userService.GetBySlugAsync(sellerSlug);
             if (user == null) throw new Exception("User not found");
 
             var userNetwork = _networkService.GetUserNetwork(network.NetworkId, user.UserId);
@@ -286,7 +293,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("requestAccess")]
         public IActionResult RequestAccess([FromBody] NetworkRequestInfo request)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             _networkService.RequestAccess(request.NetworkId, userSession.UserId, request.ReferrerId);
@@ -297,7 +304,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("invite")]
         public async Task<IActionResult> Invite([FromBody] InviteRequestInfo request)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -310,7 +317,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("invite/join")]
         public async Task<IActionResult> InviteJoin([FromBody] InviteActionInfo request)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             await _networkService.JoinFromInvite(userSession.UserId, request.Token);
@@ -321,7 +328,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("invite/detail")]
         public async Task<IActionResult> InviteDetail([FromQuery] string token)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var bearer = HttpContext.GetBearerToken();
@@ -334,7 +341,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("invite/accept")]
         public async Task<IActionResult> InviteAccept([FromBody] InviteActionInfo request)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             try
@@ -352,7 +359,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("invite/decline")]
         public async Task<IActionResult> InviteDecline([FromBody] InviteActionInfo request)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             try
@@ -375,7 +382,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("invite/list/{networkId}")]
         public async Task<IActionResult> InviteList(long networkId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -394,7 +401,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("invite/cancel")]
         public async Task<IActionResult> InviteCancel([FromBody] InviteCancelInfo request)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -413,7 +420,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("changeStatus")]
         public async Task<IActionResult> ChangeStatus([FromBody] NetworkChangeStatusInfo changeStatus)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -428,7 +435,7 @@ namespace MonexUp.API.Controllers
         [HttpPut("{networkId}/abacatepay-apikey")]
         public async Task<IActionResult> SetAbacatePayApiKey(long networkId, [FromBody] AbacatePayApiKeyRequest request, CancellationToken ct)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -460,7 +467,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("{networkId}/abacatepay-apikey/status")]
         public async Task<IActionResult> GetAbacatePayApiKeyStatus(long networkId, CancellationToken ct)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -474,7 +481,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("promote/{networkId}/{userId}")]
         public async Task<IActionResult> Promote(long networkId, long userId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -490,7 +497,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("demote/{networkId}/{userId}")]
         public async Task<IActionResult> Demote(long networkId, long userId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();

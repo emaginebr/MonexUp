@@ -14,7 +14,6 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./docker/init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME:-monexup_db}"]
       interval: 10s
@@ -37,10 +36,8 @@ services:
       ConnectionStrings__MonexUpContext: "Host=postgres;Port=5432;Database=${DB_NAME:-monexup_db};Username=${DB_USER};Password=${DB_PASSWORD}"
       # zTools
       zTools__ApiURL: ${ZTOOLS_API_URL}
-      # NAuth
-      NAuth__ApiUrl: ${NAUTH_API_URL}
-      NAuth__JwtSecret: ${NAUTH_JWT_SECRET}
-      NAuth__BucketName: ${NAUTH_BUCKET:-monexup}
+      # Auth (JWT próprio do MonexUp)
+      Jwt__Secret: ${JWT_SECRET}
       # ProxyPay
       ProxyPay__ApiUrl: ${PROXYPAY_API_URL:-http://localhost:5100}
       ProxyPay__ClientId: ${PROXYPAY_CLIENT_ID}
@@ -79,7 +76,6 @@ services:
       dockerfile: Dockerfile.dev
       args:
         REACT_APP_API_URL: http://localhost:5000
-        REACT_APP_NAUTH_API_URL: ${NAUTH_API_URL}
         REACT_APP_PROXYPAY_API_URL: ${PROXYPAY_API_URL}
         REACT_APP_PROXYPAY_CLIENT_ID: ${PROXYPAY_CLIENT_ID}
         REACT_APP_PROXYPAY_TENANT_ID: ${PROXYPAY_TENANT_ID:-monexup}

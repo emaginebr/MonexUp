@@ -1,10 +1,10 @@
+﻿using MonexUp.DTO.User;
 using Microsoft.Extensions.Logging;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Order;
 using MonexUp.Infra.Interfaces.AppServices;
-using NAuth.ACL.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,20 +17,20 @@ namespace MonexUp.Domain.Impl.Services
         private readonly IOrderDomainFactory _orderFactory;
         private readonly IOrderItemDomainFactory _itemFactory;
         private readonly ILofnProductClient _lofnProductClient;
-        private readonly IUserClient _userClient;
+        private readonly IUserService _userService;
         private readonly ILogger<OrderService> _logger;
 
         public OrderService(
             IOrderDomainFactory orderFactory,
             IOrderItemDomainFactory itemFactory,
             ILofnProductClient lofnProductClient,
-            IUserClient userClient,
+            IUserService userService,
             ILogger<OrderService> logger)
         {
             _orderFactory = orderFactory;
             _itemFactory = itemFactory;
             _lofnProductClient = lofnProductClient;
-            _userClient = userClient;
+            _userService = userService;
             _logger = logger;
         }
 
@@ -146,22 +146,10 @@ namespace MonexUp.Domain.Impl.Services
         }
 
         /// <summary>
-        /// Resolves a NAuth user for display. NAuth throws (EnsureSuccessStatusCode)
-        /// when the account no longer exists — an order outliving its user must not
-        /// take down the whole listing, so degrade to a null user instead.
+        /// Resolves a user for display; null when the account no longer exists
+        /// (an order outliving its user must not take down the whole listing).
         /// </summary>
-        private async Task<NAuth.DTO.User.UserInfo> ResolveUser(long userId, string token)
-        {
-            try
-            {
-                return await _userClient.GetByIdAsync(userId, token);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "NAuth GetByIdAsync failed for userId={UserId} — returning OrderInfo without user details.", userId);
-                return null;
-            }
-        }
+        private Task<UserInfo> ResolveUser(long userId, string token) => _userService.GetByIdAsync(userId);
 
         public IList<IOrderModel> List(long networkId, long userId, OrderStatusEnum? status)
         {

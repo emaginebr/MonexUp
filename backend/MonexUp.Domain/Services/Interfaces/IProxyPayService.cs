@@ -1,7 +1,8 @@
+using MonexUp.Domain.Interfaces.Services;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.DTO.Lofn;
 using MonexUp.Infra.Interfaces.AppServices;
-using NAuth.DTO.User;
+using MonexUp.DTO.User;
 using System.Threading;
 using System.Threading.Tasks;
 

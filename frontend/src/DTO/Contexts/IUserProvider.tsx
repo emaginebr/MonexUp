@@ -1,37 +1,26 @@
+import RegisterInfo from "../Domain/RegisterInfo";
 import UserInfo from "../Domain/UserInfo";
-import UserListPagedInfo from "../Domain/UserListPagedInfo";
+import UserUpdateInfo from "../Domain/UserUpdateInfo";
 import ProviderResult from "./ProviderResult";
 import UserProviderResult from "./UserProviderResult";
 
-
 interface IUserProvider {
     loading: boolean;
-    loadingList: boolean;
-    loadingPassword: boolean;
     loadingUpdate: boolean;
-    loadingSearch: boolean;
-    
-    userHasPassword: boolean;
+    loadingPassword: boolean;
+
+    /** Account being viewed/edited (also used as form state by signup wizards). */
     user: UserInfo;
-    users: UserInfo[];
-
-    searchResult: UserListPagedInfo;
-
     setUser: (user: UserInfo) => void;
+
     getMe: () => Promise<UserProviderResult>;
-    getUserByEmail: (email: string) => Promise<ProviderResult>;
-    getBySlug: (slug: string) => Promise<ProviderResult>;
-    insert: (user: UserInfo) => Promise<ProviderResult>;
-    update: (user: UserInfo) => Promise<ProviderResult>;
-    loginWithEmail: (email: string, password: string) => Promise<ProviderResult>;
-
-    hasPassword: () => Promise<ProviderResult>;
-    changePassword: (oldPassword: string, newPassword: string) => Promise<ProviderResult>;
-    sendRecoveryEmail: (email: string) => Promise<ProviderResult>;
-    changePasswordUsingHash: (recoveryHash: string, newPassword: string) => Promise<ProviderResult>; 
-
-    list: (take: number) => Promise<ProviderResult>;
-    search: (networkId: number, keyword: string, pageNum: number, profileId?: number) => Promise<ProviderResult>;
+    getBySlug: (slug: string) => Promise<UserProviderResult>;
+    /** Creates the account (`POST /Auth/register`); the returned session is stored, so the user is logged in. */
+    insert: (info: RegisterInfo) => Promise<UserProviderResult>;
+    update: (info: UserUpdateInfo) => Promise<UserProviderResult>;
+    /** Logs in (`POST /Auth/login`) and stores the session. */
+    loginWithEmail: (email: string, password: string) => Promise<UserProviderResult>;
+    changePassword: (currentPassword: string, newPassword: string) => Promise<ProviderResult>;
 }
 
 export default IUserProvider;

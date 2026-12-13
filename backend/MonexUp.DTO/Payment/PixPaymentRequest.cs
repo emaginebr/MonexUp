@@ -17,8 +17,8 @@ namespace MonexUp.DTO.Payment
         public string DocumentId { get; set; }
 
         /// <summary>
-        /// Optional. When provided, replaces the buyer's first NAuth phone
-        /// before the PIX is created. Empty preserves the NAuth value.
+        /// Optional. When provided, replaces the buyer's phone
+        /// before the PIX is created. Empty preserves the stored value.
         /// </summary>
         [JsonPropertyName("cellphone")]
         public string Cellphone { get; set; }

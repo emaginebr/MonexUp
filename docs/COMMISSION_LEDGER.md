@@ -6,7 +6,7 @@
 > out of scope.
 
 **Created:** 2026-07-06
-**Last Updated:** 2026-07-06
+**Last Updated:** 2026-12-13
 
 ---
 
@@ -120,7 +120,7 @@ flowchart TD
 
 ## Ownership Scoping (Security)
 
-Identity is **server-derived from the session** (`GetUserInSession`). The
+Identity is **server-derived from the session** (`HttpContext.GetUserSession()`, `sub` claim of the JWT). The
 balance and `searchStatement` reads **never trust a client-supplied `userId`**.
 
 - **Member (Seller)** — every read is forced to `userId = session.UserId` and a
@@ -136,7 +136,7 @@ balance and `searchStatement` reads **never trust a client-supplied `userId`**.
 
 ## Endpoints
 
-Changes on `BillingController` (MonexUp API, base `/Billing`, `NAuth` scheme,
+Changes on `BillingController` (MonexUp API, base `/Billing`, JWT Bearer,
 JSON camelCase). Generation / payment endpoints are unchanged.
 
 | Method | Path | Auth | Purpose |

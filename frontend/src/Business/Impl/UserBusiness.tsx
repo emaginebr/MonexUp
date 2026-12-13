@@ -1,331 +1,91 @@
 import BusinessResult from "../../DTO/Business/BusinessResult";
-import AuthSession from "../../DTO/Domain/AuthSession";
+import AuthResult from "../../DTO/Domain/AuthResult";
+import RegisterInfo from "../../DTO/Domain/RegisterInfo";
 import UserInfo from "../../DTO/Domain/UserInfo";
-import UserListPagedInfo from "../../DTO/Domain/UserListPagedInfo";
+import UserUpdateInfo from "../../DTO/Domain/UserUpdateInfo";
+import ApiResponse from "../../DTO/Services/ApiResponse";
 import IUserService from "../../Services/Interfaces/IUserService";
 import AuthFactory from "../Factory/AuthFactory";
 import IUserBusiness from "../Interfaces/IUserBusiness";
 
 let _userService: IUserService;
 
+function ok<T>(data: T): BusinessResult<T> {
+  return { sucesso: true, mensagem: "", erros: null, dataResult: data };
+}
+
+function fail<T>(resp: ApiResponse<unknown> | null, fallback: string): BusinessResult<T> {
+  return {
+    sucesso: false,
+    mensagem: resp?.messageError || fallback,
+    erros: null,
+    dataResult: null,
+    httpStatus: resp?.httpStatus,
+  };
+}
+
 const UserBusiness: IUserBusiness = {
   init: function (userService: IUserService): void {
     _userService = userService;
   },
-  getMe: async () => {
-    try {
-      let ret: BusinessResult<UserInfo>;
-      let session: AuthSession = AuthFactory.AuthBusiness.getSession();
-      if (!session) {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: "Not logged"
-        };
-      }
-      let retServ = await _userService.getMe(session.token);
-      if (retServ.sucesso) {
-        return {
-          ...ret,
-          dataResult: retServ.user,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.mensagem
-        };
-      }
-    } catch {
-      throw new Error("Failed to get user by address");
+  register: async (info: RegisterInfo) => {
+    const resp = await _userService.register(info);
+    if (!resp.success || !resp.data?.token) {
+      return fail<AuthResult>(resp, "Falha ao criar conta");
     }
+    AuthFactory.AuthBusiness.setSession(resp.data);
+    return ok(resp.data);
   },
-  getUserByEmail: async (email: string) => {
-    try {
-      let ret: BusinessResult<UserInfo>;
-      let retServ = await _userService.getUserByEmail(email);
-      if (retServ.sucesso) {
-        return {
-          ...ret,
-          dataResult: retServ.user,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.mensagem
-        };
-      }
-    } catch {
-      throw new Error("Failed to get user by email");
+  login: async (email: string, password: string) => {
+    const resp = await _userService.login(email, password);
+    if (!resp.success || !resp.data?.token) {
+      return fail<AuthResult>(resp, "Falha no login");
     }
+    AuthFactory.AuthBusiness.setSession(resp.data);
+    return ok(resp.data);
+  },
+  getMe: async () => {
+    const session = AuthFactory.AuthBusiness.getSession();
+    if (!session) {
+      return fail<UserInfo>({ httpStatus: "401", messageError: "Not logged", success: false, data: null }, "Not logged");
+    }
+    const resp = await _userService.getMe(session.token);
+    if (!resp.success || !resp.data) {
+      return fail<UserInfo>(resp, "Falha ao carregar a conta");
+    }
+    AuthFactory.AuthBusiness.updateUser(resp.data);
+    return ok(resp.data);
+  },
+  update: async (info: UserUpdateInfo) => {
+    const session = AuthFactory.AuthBusiness.getSession();
+    if (!session) {
+      return fail<UserInfo>({ httpStatus: "401", messageError: "Not logged", success: false, data: null }, "Not logged");
+    }
+    const resp = await _userService.update(info, session.token);
+    if (!resp.success || !resp.data) {
+      return fail<UserInfo>(resp, "Falha ao atualizar a conta");
+    }
+    AuthFactory.AuthBusiness.updateUser(resp.data);
+    return ok(resp.data);
+  },
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const session = AuthFactory.AuthBusiness.getSession();
+    if (!session) {
+      return fail<boolean>({ httpStatus: "401", messageError: "Not logged", success: false, data: null }, "Not logged");
+    }
+    const resp = await _userService.changePassword(currentPassword, newPassword, session.token);
+    if (!resp.success) {
+      return fail<boolean>(resp, "Falha ao trocar a senha");
+    }
+    return ok(true);
   },
   getBySlug: async (slug: string) => {
-    try {
-      let ret: BusinessResult<UserInfo>;
-      let retServ = await _userService.getBySlug(slug);
-      if (retServ.sucesso) {
-        return {
-          ...ret,
-          dataResult: retServ.user,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.mensagem
-        };
-      }
-    } catch {
-      throw new Error("Failed to get user by email");
+    const resp = await _userService.getBySlug(slug);
+    if (!resp.success || !resp.data) {
+      return fail<UserInfo>(resp, "Usuário não encontrado");
     }
+    return ok(resp.data);
   },
-  getTokenAuthorized: async (email: string, password: string) => {
-    let ret: BusinessResult<string>;
-    let retServ = await _userService.getTokenAuthorized(email, password);
-    if (retServ.sucesso) {
-      return {
-        ...ret,
-        dataResult: retServ.token,
-        sucesso: true
-      };
-    } else {
-      return {
-        ...ret,
-        sucesso: false,
-        mensagem: retServ.mensagem
-      };
-    }
-  },
-  insert: async (user: UserInfo) => {
-    try {
-      let ret: BusinessResult<UserInfo>;
-      let retServ = await _userService.insert(user);
-      if (retServ.sucesso) {
-        return {
-          ...ret,
-          dataResult: retServ.user,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.mensagem
-        };
-      }
-    } catch {
-      throw new Error("Failed to insert");
-    }
-  },
-  update: async (user: UserInfo) => {
-    try {
-      let ret: BusinessResult<UserInfo>;
-      let session: AuthSession = AuthFactory.AuthBusiness.getSession();
-      if (!session) {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: "Not logged"
-        };
-      }
-      let retServ = await _userService.update(user, session.token);
-      if (retServ.sucesso) {
-        return {
-          ...ret,
-          dataResult: retServ.user,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.mensagem
-        };
-      }
-    } catch {
-      throw new Error("Failed to update");
-    }
-  },
-  loginWithEmail: async (email: string, password: string) => {
-    try {
-      let ret: BusinessResult<UserInfo>;
-      let retServ = await _userService.loginWithEmail(email, password);
-      if (retServ.sucesso) {
-        return {
-          ...ret,
-          dataResult: retServ.user,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.mensagem
-        };
-      }
-    } catch {
-      throw new Error("Failed to login with email");
-    }
-  },
-  hasPassword: async () => {
-    try {
-      let ret: BusinessResult<boolean>;
-      let session: AuthSession = AuthFactory.AuthBusiness.getSession();
-      if (!session) {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: "Not logged"
-        };
-      }
-      let retServ = await _userService.hasPassword(session.token);
-      if (retServ.sucesso) {
-        return {
-          ...ret,
-          dataResult: true,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.mensagem
-        };
-      }
-    } catch {
-      throw new Error("Failed to change password");
-    }
-  },
-  changePassword: async (oldPassword: string, newPassword: string) => {
-    let ret: BusinessResult<boolean>;
-    let session: AuthSession = AuthFactory.AuthBusiness.getSession();
-    if (!session) {
-      return {
-        ...ret,
-        sucesso: false,
-        mensagem: "Not logged"
-      };
-    }
-    let retServ = await _userService.changePassword(oldPassword, newPassword, session.token);
-    if (retServ.sucesso) {
-      return {
-        ...ret,
-        dataResult: true,
-        sucesso: true,
-        mensagem: retServ.mensagem
-      };
-    } else {
-      return {
-        ...ret,
-        sucesso: false,
-        mensagem: retServ.mensagem
-      };
-    }
-  },
-  sendRecoveryEmail: async (email: string) => {
-    try {
-      let ret: BusinessResult<boolean>;
-      let retServ = await _userService.sendRecoveryEmail(email);
-      if (retServ.sucesso) {
-        return {
-          ...ret,
-          dataResult: ret.sucesso,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.mensagem
-        };
-      }
-    } catch {
-      throw new Error("Failed to send recovery email");
-    }
-  },
-  changePasswordUsingHash: async (recoveryHash: string, newPassword: string) => {
-    try {
-      let ret: BusinessResult<boolean>;
-      let retServ = await _userService.changePasswordUsingHash(recoveryHash, newPassword);
-      if (retServ.sucesso) {
-        return {
-          ...ret,
-          dataResult: ret.sucesso,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.mensagem
-        };
-      }
-    } catch {
-      throw new Error("Failed to change password using hash");
-    }
-  },
-  list: async (take: number) => {
-    try {
-      let ret: BusinessResult<UserInfo[]>;
-      let retServ = await _userService.list(take);
-      if (retServ.sucesso) {
-        return {
-          ...ret,
-          dataResult: retServ.users,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.mensagem
-        };
-      }
-    } catch {
-      throw new Error("Failed to get user by email");
-    }
-  },
-  search: async (networkId: number, keyword: string, pageNum: number, profileId?: number) => {
-    //try {
-      let ret: BusinessResult<UserListPagedInfo>;
-      let session: AuthSession = AuthFactory.AuthBusiness.getSession();
-      if (!session) {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: "Not logged"
-        };
-      }
-      let retServ = await _userService.search(networkId, keyword, pageNum, session.token, profileId);
-      if (retServ.success) {
-        let dataResult: UserListPagedInfo;
-        return {
-          ...ret,
-          dataResult: {
-            ...dataResult,
-            users: retServ.data.users,
-            pageNum: retServ.data.pageNum,
-            pageCount: retServ.data.pageCount
-          },
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.messageError
-        };
-      }
-    /*
-    } catch {
-      throw new Error("Failed to update");
-    }
-    */
-  }
-}
+};
 
 export default UserBusiness;

@@ -1,5 +1,10 @@
 <!--
 Sync Impact Report
+- Version change: 2.1.1 → 2.1.2 (PATCH — 2026-12-13)
+- Resolved: TODO(auth) — NAuth substituído pela autenticação JWT própria (`dotnet-auth`, spec 013)
+- Added: TODO(auth-integracoes) — Lofn/ProxyPay ainda dependem do token do NAuth
+- Templates: ✅ sem mudança
+- Previous amendment:
 - Version change: 2.1.0 → 2.1.1 (PATCH — 2026-12-13)
 - Resolved: TODO(estrutura) — backend em `backend/` e frontend em `frontend/` (spec 012)
 - Templates: ✅ sem mudança
@@ -340,8 +345,10 @@ Em 2026-12-12 o código **não está em conformidade** com as regras abaixo. Có
 constitution; o legado é migrado nas tarefas listadas. Até a migração, alterações no legado não
 podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, nenhum uso novo de NAuth).
 
-- TODO(auth): substituir NAuth (pacote NuGet no backend) e `nauth-react` (frontend) pela
-  autenticação JWT própria da skill `dotnet-auth`, incluindo migração dos usuários existentes.
+- TODO(auth-integracoes): Lofn e ProxyPay ainda validam o token do usuário pelo NAuth. Enquanto
+  isso, as operações que repassavam o token do usuário (administração de produtos no Lofn, criação
+  de loja no Lofn e no ProxyPay, chave AbacatePay) respondem 503 e a cobrança PIX fica sem loja
+  provisionada por rede (spec 013, FR-015). Definir a credencial de serviço do MonexUp nessas APIs.
 - TODO(ztools): remover a dependência do zTools (legado) — email, S3 e slugs pelas skills
   `dotnet-mailersend` e `dotnet-s3`.
 - TODO(frontend-ui): migrar Bootstrap 5, React-Bootstrap e Material UI 6 para Tailwind CSS 4
@@ -363,4 +370,4 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
 
-**Version**: 2.1.1 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-13
+**Version**: 2.1.2 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-13

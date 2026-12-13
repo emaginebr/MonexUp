@@ -6,7 +6,6 @@ using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.Infra.Interfaces.AppServices;
-using NAuth.ACL.Interfaces;
 
 namespace MonexUp.UnitTests.Services
 {
@@ -47,7 +46,7 @@ namespace MonexUp.UnitTests.Services
                 _proxyPayClient.Object,
                 Mock.Of<IProxyPayService>(),
                 _billingFeeService.Object,
-                Mock.Of<IUserClient>(),
+                Mock.Of<IUserService>(),
                 Mock.Of<ILofnProductClient>(),
                 Mock.Of<IConfiguration>(),
                 NullLogger<BillingService>.Instance);

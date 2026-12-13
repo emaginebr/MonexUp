@@ -4,26 +4,25 @@ using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.DTO.Profile;
 using MonexUp.DTO.User;
-using NAuth.ACL.Interfaces;
-using NAuth.DTO.User;
+using MonexUp.Domain.Interfaces.Services;
 
 namespace MonexUp.UnitTests.Services
 {
     public class ProfileServiceTests
     {
-        private readonly Mock<IUserClient> _userClient;
+        private readonly Mock<IUserService> _userService;
         private readonly Mock<IUserNetworkDomainFactory> _userNetworkFactory;
         private readonly Mock<IUserProfileDomainFactory> _profileFactory;
         private readonly ProfileService _service;
 
         public ProfileServiceTests()
         {
-            _userClient = new Mock<IUserClient>();
+            _userService = new Mock<IUserService>();
             _userNetworkFactory = new Mock<IUserNetworkDomainFactory>();
             _profileFactory = new Mock<IUserProfileDomainFactory>();
 
             _service = new ProfileService(
-                _userClient.Object,
+                _userService.Object,
                 _userNetworkFactory.Object,
                 _profileFactory.Object
             );

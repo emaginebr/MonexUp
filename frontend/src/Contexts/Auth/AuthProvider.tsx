@@ -1,127 +1,75 @@
-import React, { useContext, useEffect, useState } from 'react';
-import { useAuth } from 'nauth-react';
+import { useCallback, useEffect, useState } from 'react';
 import ProviderResult from '../../DTO/Contexts/ProviderResult';
 import IAuthProvider from '../../DTO/Contexts/IAuthProvider';
 import AuthContext from './AuthContext';
-import NetworkContext from '../Network/NetworkContext';
 import AuthSession from '../../DTO/Domain/AuthSession';
 import { LanguageEnum } from '../../DTO/Enum/LanguageEnum';
 import AuthFactory from '../../Business/Factory/AuthFactory';
+import UserFactory from '../../Business/Factory/UserFactory';
+import { AUTH_CHANGED_EVENT, AUTH_STORAGE_KEY } from '../../Business/Impl/AuthBusiness';
 
+/**
+ * AuthProvider — session state backed by the `mnx.auth` localStorage entry.
+ * An expired session is discarded on load (AuthBusiness.getSession). The
+ * session is re-read whenever it changes in this tab (custom event) or in
+ * another tab (`storage` event), e.g. after HttpClient clears it on a 401.
+ */
 export default function AuthProvider(props: any) {
+  const [loading, setLoading] = useState<boolean>(false);
+  const [language, setLanguage] = useState<LanguageEnum>(LanguageEnum.Portuguese);
+  const [session, setSession] = useState<AuthSession>(() => AuthFactory.AuthBusiness.getSession());
 
-  const { user, token, isLoading, login, logout: nauthLogout } = useAuth();
-  const networkCtx = useContext(NetworkContext);
-  const [language, setLanguage] = useState<LanguageEnum>(LanguageEnum.English);
-  const [localSession, setLocalSession] = useState<AuthSession>(null);
-
-  // Business layer reads session directly from localStorage via AuthBusiness.
-  // nauth-react persists its own token under `nauth_token` but never writes
-  // the `login-with-metamask:auth` legacy blob AuthBusiness expects for
-  // userId/email/hash. Mirror the session over whenever nauth updates it.
   useEffect(() => {
-    // Only sync when we actually have a fresh session — do NOT wipe on the
-    // first (loading) tick or we race the app into 401s while nauth is still
-    // rehydrating from storage.
-    if (isLoading) return;
-    if (user && token) {
-      AuthFactory.AuthBusiness.setSession({
-        userId: user.userId,
-        email: user.email,
-        name: user.name,
-        hash: user.hash,
-        token,
-        isAdmin: user.isAdmin,
-        language,
-      } as AuthSession);
-    }
-  }, [user, token, language, isLoading]);
+    const refresh = () => setSession(AuthFactory.AuthBusiness.getSession());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === AUTH_STORAGE_KEY) refresh();
+    };
+    window.addEventListener(AUTH_CHANGED_EVENT, refresh);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(AUTH_CHANGED_EVENT, refresh);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
 
-  const buildSession = (): AuthSession => {
-    if (user && token) {
+  const loginWithEmail = useCallback(async (email: string, password: string): Promise<ProviderResult> => {
+    setLoading(true);
+    try {
+      const ret = await UserFactory.UserBusiness.login(email, password);
+      setSession(AuthFactory.AuthBusiness.getSession());
       return {
-        userId: user.userId,
-        email: user.email,
-        name: user.name,
-        hash: user.hash,
-        token: token,
-        isAdmin: user.isAdmin,
-        language: language
+        sucesso: ret.sucesso,
+        mensagemErro: ret.sucesso ? "" : ret.mensagem,
+        mensagemSucesso: ret.sucesso ? "User Logged" : "",
+        httpStatus: ret.httpStatus,
       };
+    } finally {
+      setLoading(false);
     }
-    return localSession;
-  };
+  }, []);
+
+  const logout = useCallback((): ProviderResult => {
+    AuthFactory.AuthBusiness.cleanSession();
+    setSession(null);
+    return { sucesso: true, mensagemErro: "", mensagemSucesso: "User logged out" };
+  }, []);
+
+  const loadUserSession = useCallback(async (): Promise<ProviderResult> => {
+    const current = AuthFactory.AuthBusiness.getSession();
+    setSession(current);
+    return current
+      ? { sucesso: true, mensagemErro: "", mensagemSucesso: "Session loaded" }
+      : { sucesso: false, mensagemErro: "Session not loaded", mensagemSucesso: "" };
+  }, []);
 
   const authProviderValue: IAuthProvider = {
-    loading: isLoading,
-    language: language,
-    sessionInfo: buildSession(),
-
-    setSession: (session: AuthSession) => {
-      setLocalSession(session);
-    },
-    setLanguage: (value: LanguageEnum) => {
-      setLanguage(value);
-    },
-    loginWithEmail: async (email: string, password: string) => {
-      let ret: Promise<ProviderResult>;
-      try {
-        const loggedUser = await login({ email, password });
-        if (loggedUser) {
-          return {
-            ...ret,
-            sucesso: true,
-            mensagemSucesso: "User Logged"
-          };
-        }
-        return {
-          ...ret,
-          sucesso: false,
-          mensagemErro: "Login failed"
-        };
-      }
-      catch (err: any) {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagemErro: err?.message || JSON.stringify(err)
-        };
-      }
-    },
-    logout: function (): ProviderResult {
-      try {
-        networkCtx?.clear?.();
-        nauthLogout();
-        setLocalSession(null);
-        AuthFactory.AuthBusiness.cleanSession();
-        return {
-          sucesso: true,
-          mensagemErro: "",
-          mensagemSucesso: ""
-        };
-      } catch (err) {
-        return {
-          sucesso: false,
-          mensagemErro: "Falha ao tenta executar o logout",
-          mensagemSucesso: ""
-        };
-      }
-    },
-    loadUserSession: async () => {
-      let ret: Promise<ProviderResult>;
-      const session = buildSession();
-      if (session) {
-        return {
-          ...ret,
-          sucesso: true
-        };
-      }
-      return {
-        ...ret,
-        sucesso: false,
-        mensagemErro: "Session not load"
-      };
-    }
+    loading,
+    sessionInfo: session,
+    language,
+    setLanguage,
+    loginWithEmail,
+    logout,
+    loadUserSession,
   };
 
   return (

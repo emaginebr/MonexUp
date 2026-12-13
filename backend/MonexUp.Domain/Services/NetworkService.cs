@@ -1,11 +1,10 @@
-using Core.Domain;
+﻿using Core.Domain;
 using Microsoft.Extensions.Logging;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Network;
 using MonexUp.DTO.User;
-using NAuth.ACL.Interfaces;
 using zTools.ACL.Interfaces;
 using System;
 using System.Collections.Generic;
@@ -22,7 +21,7 @@ namespace MonexUp.Domain.Impl.Services
     {
 
         private readonly INetworkDomainFactory _networkFactory;
-        private readonly IUserClient _userClient;
+        private readonly IUserService _userService;
         private readonly IUserNetworkDomainFactory _userNetworkFactory;
         private readonly IUserProfileDomainFactory _userProfileFactory;
         private readonly IProfileService _profileService;
@@ -32,7 +31,7 @@ namespace MonexUp.Domain.Impl.Services
         private readonly ILogger<NetworkService> _logger;
 
         public NetworkService(
-            IUserClient userClient,
+            IUserService userService,
             INetworkDomainFactory networkFactory,
             IUserNetworkDomainFactory userNetworkFactory,
             IUserProfileDomainFactory userProfileFactory,
@@ -43,7 +42,7 @@ namespace MonexUp.Domain.Impl.Services
             ILogger<NetworkService> logger
         )
         {
-            _userClient = userClient;
+            _userService = userService;
             _networkFactory = networkFactory;
             _userNetworkFactory = userNetworkFactory;
             _userProfileFactory = userProfileFactory;
@@ -152,7 +151,7 @@ namespace MonexUp.Domain.Impl.Services
 
             if (networkAccess.Role != DTO.User.UserRoleEnum.NetworkManager)
             {
-                var user = await _userClient.GetByIdAsync(userId, token);
+                var user = await _userService.GetByIdAsync(userId);
                 if (user == null)
                 {
                     throw new Exception("User not found");
@@ -256,21 +255,12 @@ namespace MonexUp.Domain.Impl.Services
             }
 
             // Public surfaces (storefront, seller landing) hit this without a
-            // bearer token. NAuth refuses unauthenticated calls, so we guard
-            // the User fetch and degrade gracefully instead of 500'ing the
-            // whole request.
-            NAuth.DTO.User.UserInfo userInfo = null;
+            // bearer token: user details (email, phone, document) are only
+            // returned to authenticated callers.
+            UserInfo userInfo = null;
             if (!string.IsNullOrWhiteSpace(token))
             {
-                try
-                {
-                    userInfo = await _userClient.GetByIdAsync(model.UserId, token);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "NAuth GetByIdAsync failed for userId={UserId} — returning UserNetworkInfo without user details.", model.UserId);
-                    userInfo = null;
-                }
+                userInfo = await _userService.GetByIdAsync(model.UserId);
             }
 
             return new UserNetworkInfo
@@ -398,7 +388,7 @@ namespace MonexUp.Domain.Impl.Services
 
             if (networkAccess.Role != DTO.User.UserRoleEnum.NetworkManager)
             {
-                var user = await _userClient.GetByIdAsync(managerId, token);
+                var user = await _userService.GetByIdAsync(managerId);
                 if (user == null || !user.IsAdmin)
                 {
                     throw new UnauthorizedAccessException("Your dont have access to this network");
@@ -421,18 +411,8 @@ namespace MonexUp.Domain.Impl.Services
                 return new InviteResultInfo { Sucesso = false, MensagemErro = "Rede não encontrada." };
             }
 
-            // NAuth GetByEmailAsync throws (EnsureSuccessStatusCode) when the
-            // email has no account — treat any failure as "no account" and log.
-            NAuth.DTO.User.UserInfo invitee = null;
-            try
-            {
-                invitee = await _userClient.GetByEmailAsync(email);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogInformation(ex, "NAuth GetByEmailAsync found no account for {Email} — treating as no-account invite.", email);
-                invitee = null;
-            }
+            // null = email without an account → no-account invite.
+            var invitee = await _userService.GetByEmailAsync(email);
 
             if (invitee == null)
             {
@@ -573,16 +553,8 @@ namespace MonexUp.Domain.Impl.Services
 
             var network = _networkFactory.BuildNetworkModel().GetById(payload.NetworkId, _networkFactory);
 
-            string inviterName = null;
-            try
-            {
-                var inviter = await _userClient.GetByIdAsync(payload.InviterUserId, token);
-                inviterName = inviter?.Name;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "NAuth GetByIdAsync failed for inviter {InviterId} — returning invite detail without inviter name.", payload.InviterUserId);
-            }
+            var inviter = await _userService.GetByIdAsync(payload.InviterUserId);
+            var inviterName = inviter?.Name;
 
             var existing = _userNetworkFactory.BuildUserNetworkModel().Get(payload.NetworkId, callerUserId, _userNetworkFactory);
 
@@ -805,15 +777,8 @@ namespace MonexUp.Domain.Impl.Services
             string name = null;
             if (!string.IsNullOrWhiteSpace(token))
             {
-                try
-                {
-                    var user = await _userClient.GetByIdAsync(userId, token);
-                    name = user?.Name;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "NAuth GetByIdAsync failed for userId={UserId} — row rendered without name.", userId);
-                }
+                var user = await _userService.GetByIdAsync(userId);
+                name = user?.Name;
             }
 
             nameCache[userId] = name;
@@ -837,7 +802,7 @@ namespace MonexUp.Domain.Impl.Services
 
             if (networkAccess.Role != DTO.User.UserRoleEnum.NetworkManager)
             {
-                var user = await _userClient.GetByIdAsync(userId, token);
+                var user = await _userService.GetByIdAsync(userId);
                 if (user == null)
                 {
                     throw new Exception("User not found");

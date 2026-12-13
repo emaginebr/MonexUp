@@ -789,7 +789,79 @@
   "billing_ensure_store_error": "Échec du provisionnement du magasin.",
   "billing_completion_loading": "Confirmation du paiement...",
   "billing_completion_missing_params": "Paramètres invalides.",
-  "billing_completion_unauthorized": "Signature invalide.",
+  "billing_completion_invalid_signature": "Signature invalide.",
+  "integration_unavailable": "Intégration temporairement indisponible. Réessayez dans quelques minutes.",
+  "auth": {
+    "account_created": "Compte créé avec succès !",
+    "common": { "loading": "Veuillez patienter..." },
+    "fields": {
+      "name": "Nom",
+      "email": "Email",
+      "phone": "Téléphone",
+      "phone_placeholder": "Indicatif + numéro, chiffres uniquement",
+      "id_document": "CPF/CNPJ",
+      "id_document_placeholder": "Chiffres uniquement",
+      "password": "Mot de passe",
+      "slug": "Pseudonyme public",
+      "current_password": "Mot de passe actuel",
+      "new_password": "Nouveau mot de passe"
+    },
+    "validation": {
+      "name_required": "Indiquez le nom.",
+      "email_required": "Indiquez l'email.",
+      "email_invalid": "Email invalide.",
+      "phone_required": "Indiquez le téléphone.",
+      "phone_invalid": "Téléphone invalide : chiffres uniquement, avec indicatif (10 ou 11 chiffres).",
+      "id_document_required": "Indiquez le CPF ou le CNPJ.",
+      "id_document_invalid": "CPF/CNPJ invalide.",
+      "password_required": "Indiquez le mot de passe.",
+      "password_policy": "Le mot de passe doit contenir au moins 8 caractères, avec des lettres et des chiffres.",
+      "current_password_required": "Indiquez le mot de passe actuel.",
+      "slug_required": "Indiquez le pseudonyme.",
+      "slug_invalid": "Pseudonyme invalide : utilisez de 3 à 64 caractères parmi lettres minuscules, chiffres et tiret."
+    },
+    "errors": {
+      "invalid_credentials": "Email ou mot de passe invalide.",
+      "too_many_attempts": "Trop de tentatives. Patientez quelques minutes puis réessayez.",
+      "email_in_use": "Cet email est déjà utilisé.",
+      "slug_in_use": "Ce pseudonyme est déjà utilisé. Choisissez-en un autre.",
+      "validation": "Vérifiez les informations saisies.",
+      "change_password_rejected": "Mot de passe actuel incorrect ou nouveau mot de passe hors politique (au moins 8 caractères, avec lettres et chiffres).",
+      "generic": "Impossible de terminer l'opération. Veuillez réessayer."
+    },
+    "login": {
+      "eyebrow": "Accès",
+      "title": "Connectez-vous à votre compte",
+      "subtitle": "Utilisez votre email et votre mot de passe pour accéder à MonexUp.",
+      "no_account": "Pas encore de compte ?",
+      "create_account": "Créer un compte",
+      "forgot_password": "Mot de passe oublié ?",
+      "submit": "Se connecter"
+    },
+    "register": {
+      "eyebrow": "Nouveau compte",
+      "title": "Créez votre compte",
+      "subtitle": "Renseignez vos informations pour commencer à utiliser MonexUp.",
+      "has_account": "Vous avez déjà un compte ?",
+      "sign_in": "Se connecter",
+      "submit": "Créer un compte"
+    },
+    "account": {
+      "updated": "Compte mis à jour avec succès.",
+      "email_readonly": "L'email ne peut pas être modifié.",
+      "slug_hint": "Utilisé dans vos liens publics. Lettres minuscules, chiffres et tiret."
+    },
+    "password": {
+      "changed": "Mot de passe modifié avec succès."
+    },
+    "unavailable": {
+      "eyebrow": "Fonction indisponible",
+      "recovery_title": "Récupération du mot de passe",
+      "reset_title": "Réinitialisation du mot de passe",
+      "message": "La récupération du mot de passe par email n'est pas disponible pour le moment. Si vous vous souvenez de votre mot de passe, connectez-vous normalement ; sinon, contactez le support.",
+      "back_to_login": "Retour à la connexion"
+    }
+  },
   "billing_completion_ok": "Paiement confirmé.",
   "billing_completion_error": "Échec de l'enregistrement de la commission.",
   "billingPage": {

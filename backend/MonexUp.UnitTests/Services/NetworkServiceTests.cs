@@ -6,14 +6,13 @@ using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Network;
 using MonexUp.DTO.User;
-using NAuth.ACL.Interfaces;
 using zTools.ACL.Interfaces;
 
 namespace MonexUp.UnitTests.Services
 {
     public class NetworkServiceTests
     {
-        private readonly Mock<IUserClient> _userClient;
+        private readonly Mock<IUserService> _userService;
         private readonly Mock<INetworkDomainFactory> _networkFactory;
         private readonly Mock<IUserNetworkDomainFactory> _userNetworkFactory;
         private readonly Mock<IUserProfileDomainFactory> _userProfileFactory;
@@ -24,7 +23,7 @@ namespace MonexUp.UnitTests.Services
 
         public NetworkServiceTests()
         {
-            _userClient = new Mock<IUserClient>();
+            _userService = new Mock<IUserService>();
             _networkFactory = new Mock<INetworkDomainFactory>();
             _userNetworkFactory = new Mock<IUserNetworkDomainFactory>();
             _userProfileFactory = new Mock<IUserProfileDomainFactory>();
@@ -33,7 +32,7 @@ namespace MonexUp.UnitTests.Services
             _inviteTokenSigner = new Mock<IInviteTokenSigner>();
 
             _service = new NetworkService(
-                _userClient.Object,
+                _userService.Object,
                 _networkFactory.Object,
                 _userNetworkFactory.Object,
                 _userProfileFactory.Object,

@@ -1,3 +1,4 @@
+﻿using MonexUp.Domain.Exceptions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,7 +9,7 @@ using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Lofn;
 using MonexUp.Infra.Interfaces.AppServices;
-using NAuth.DTO.User;
+using MonexUp.DTO.User;
 
 namespace MonexUp.Domain.Impl.Services
 {
@@ -28,6 +29,12 @@ namespace MonexUp.Domain.Impl.Services
             _networkFactory = networkFactory;
         }
 
+        /// <summary>
+        /// Operações que repassam o token do usuário ao ProxyPay. Desligadas enquanto o ProxyPay
+        /// não aceitar o JWT próprio do MonexUp (spec 013, FR-015 / TODO(auth-integracoes)).
+        /// </summary>
+        public const bool UserTokenIntegrationEnabled = false;
+
         public async Task<INetworkModel> EnsureStoreAsync(INetworkModel network, string bearerToken, CancellationToken ct = default)
         {
             if (network == null)
@@ -41,6 +48,11 @@ namespace MonexUp.Domain.Impl.Services
             {
                 return network;
             }
+
+            // O ProxyPay ainda não aceita o JWT próprio do MonexUp (TODO(auth-integracoes)):
+            // a criação de loja fica indisponível até a spec de integração (FR-015).
+            if (!UserTokenIntegrationEnabled)
+                throw new ExternalAuthUnavailableException();
 
             ProxyPayStoreCreatedInfo created;
             try
@@ -86,9 +98,9 @@ namespace MonexUp.Domain.Impl.Services
                 ? (double)unitPriceOverride.Value
                 : product.Price;
 
-            // Buyer identity is sourced from the NAuth UserInfo (already
+            // Buyer identity is sourced from the MonexUp UserInfo (already
             // merged with any body-supplied values upstream).
-            var customerCellphone = user.Phones?.FirstOrDefault()?.Phone ?? string.Empty;
+            var customerCellphone = user.Phone ?? string.Empty;
 
             var request = new ProxyPayQRCodeRequest
             {
@@ -119,17 +131,21 @@ namespace MonexUp.Domain.Impl.Services
 
         public async Task SetAbacatePayApiKey(long networkId, string apiKey, string bearerToken, CancellationToken ct = default)
         {
+            if (!UserTokenIntegrationEnabled)
+                throw new ExternalAuthUnavailableException();
+
             var network = _networkFactory.BuildNetworkModel().GetById(networkId, _networkFactory);
             if (network == null)
                 throw new InvalidOperationException("Network not found.");
             if (!network.ProxyPayStoreId.HasValue || network.ProxyPayStoreId.Value <= 0)
                 throw new InvalidOperationException("Network has no ProxyPay store provisioned.");
-
             await _proxyPayClient.SetAbacatePayApiKeyAsync(network.ProxyPayStoreId.Value, apiKey, bearerToken, ct);
         }
 
         public async Task<bool> GetHasAbacatePayApiKey(string bearerToken, CancellationToken ct = default)
         {
+            if (!UserTokenIntegrationEnabled)
+                throw new ExternalAuthUnavailableException();
             return await _proxyPayClient.GetHasAbacatePayApiKeyAsync(bearerToken, ct);
         }
 

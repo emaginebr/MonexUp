@@ -1,11 +1,10 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MonexUp.API.Extensions;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Billing;
 using MonexUp.DTO.Invoice;
 using MonexUp.DTO.User;
-using NAuth.ACL.Interfaces;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -17,23 +16,20 @@ namespace MonexUp.API.Controllers
     {
         private readonly IBillingService _service;
         private readonly INetworkService _networkService;
-        private readonly IUserClient _userClient;
 
         public BillingController(
             IBillingService service,
-            INetworkService networkService,
-            IUserClient userClient)
+            INetworkService networkService)
         {
             _service = service;
             _networkService = networkService;
-            _userClient = userClient;
         }
 
         [Authorize]
         [HttpGet("list")]
         public IActionResult List([FromQuery] long networkId, [FromQuery] int pageNum = 1, [FromQuery] int pageSize = 20)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
 
             var result = _service.List(networkId, session.UserId, pageNum, pageSize);
@@ -50,7 +46,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("searchInvoices")]
         public async Task<IActionResult> SearchInvoices([FromBody] InvoiceSearchParam param, CancellationToken ct)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
             if (param == null || param.NetworkId <= 0) return BadRequest();
 
@@ -93,7 +89,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("my-balance/{networkId}")]
         public IActionResult MyBalance(long networkId)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
             return Ok(_service.GetMemberBalance(networkId, session.UserId));
         }
@@ -107,7 +103,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("network-balance/{networkId}")]
         public IActionResult NetworkBalance(long networkId)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
 
             var un = _networkService.GetUserNetwork(networkId, session.UserId);
@@ -123,7 +119,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("searchStatement")]
         public async Task<IActionResult> SearchStatement([FromBody] StatementSearchParam param)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
             if (param == null) return BadRequest();
 
@@ -150,7 +146,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("getBalance")]
         public IActionResult GetBalance([FromQuery] long networkId)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
             // Session-derived scoping: the member's own non-reversed paid balance,
             // in the given network when provided, else across all their networks.
@@ -162,7 +158,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("getAvailableBalance")]
         public IActionResult GetAvailableBalance()
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
             return Ok(_service.GetAvailableBalance(session.UserId));
         }
@@ -171,7 +167,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("getInvoice/{networkId}/{proxypayInvoiceId}")]
         public async Task<IActionResult> GetInvoice(long networkId, long proxypayInvoiceId, CancellationToken ct)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
             var inv = await _service.GetInvoice(networkId, proxypayInvoiceId, ct);
             if (inv == null) return NotFound();

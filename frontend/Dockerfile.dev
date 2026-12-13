@@ -6,7 +6,6 @@ COPY package*.json .npmrc ./
 RUN npm install
 
 ARG REACT_APP_API_URL=http://localhost:5000
-ARG REACT_APP_NAUTH_API_URL=http://localhost:5000
 ARG REACT_APP_PROXYPAY_API_URL=http://localhost:5100
 ARG REACT_APP_PROXYPAY_CLIENT_ID
 ARG REACT_APP_PROXYPAY_TENANT_ID=monexup

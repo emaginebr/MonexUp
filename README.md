@@ -8,16 +8,16 @@
 
 ## Overview
 
-**MonexUp** é uma plataforma de marketing multinível (MMN) com gerenciamento de doações/assinaturas, processamento de pagamentos via Stripe e rastreamento de comissões multi-nível. Construída com **ASP.NET Core 8.0** no backend e **React 18 + TypeScript** no frontend, seguindo o padrão **Domain-Driven Design (DDD)** com arquitetura em camadas.
+**MonexUp** é uma plataforma de marketing multinível (MMN) com gerenciamento de doações/assinaturas, processamento de pagamentos PIX via ProxyPay e rastreamento de comissões multi-nível. Construída com **ASP.NET Core 8.0** no backend e **React 18 + TypeScript** no frontend, seguindo o padrão **Domain-Driven Design (DDD)** com arquitetura em camadas.
 
-O projeto é um monorepo que inclui dois submodules: **NAuth** (serviço de autenticação) e **zTools** (microserviço utilitário para emails, IA e upload de arquivos).
+O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Produtos ficam no **Lofn**, templates no **Dedalo**, pagamentos PIX no **ProxyPay** e utilidades (email, upload) no **zTools** — todos serviços externos, sem submodules.
 
 ---
 
 ## 🚀 Features
 
-- 🔐 **Autenticação JWT** - Autenticação segura via NAuth com esquema customizado
-- 💳 **Pagamentos Stripe** - Processamento de pagamentos com checkout embarcado
+- 🔐 **Autenticação própria** - Cadastro, login e conta do usuário no próprio MonexUp (JWT Bearer HS256 de 90 dias, rate limit em login/cadastro e bloqueio após senhas erradas)
+- 💳 **Pagamentos PIX** - QR Code PIX via ProxyPay (sempre intermediado pelo backend do MonexUp)
 - 🌐 **Multi-idioma** - Suporte a Português, Inglês, Espanhol e Francês (i18next)
 - 📱 **Mobile-ready** - Build Android via Capacitor 7
 - 🏗️ **Templates dinâmicos** - Sistema de templates customizáveis para redes
@@ -35,8 +35,8 @@ O projeto é um monorepo que inclui dois submodules: **NAuth** (serviço de aute
 ### Backend
 - **ASP.NET Core 8.0** - Web API com controllers REST
 - **Entity Framework Core 9.x** - ORM com PostgreSQL (Npgsql)
-- **NAuth** - Autenticação JWT customizada
-- **Stripe.NET** - Processamento de pagamentos
+- **JWT Bearer (HS256)** - Autenticação própria (`/Auth`, `/User`), senhas com hash PBKDF2
+- **ProxyPay** - Pagamentos PIX (API externa)
 - **Swashbuckle** - Documentação Swagger/OpenAPI
 
 ### Frontend
@@ -46,7 +46,8 @@ O projeto é um monorepo que inclui dois submodules: **NAuth** (serviço de aute
 - **React Router 6** - Roteamento SPA
 - **i18next** - Internacionalização (pt, en, es, fr)
 - **Axios** - Cliente HTTP
-- **Stripe.js** - Checkout embarcado
+- **proxypay-react** - Componente de pagamento PIX
+- **lofn-react** - Administração de produtos (Lofn)
 - **Capacitor 7** - Build mobile (Android)
 - **Quill** - Editor de texto rich
 
@@ -88,7 +89,6 @@ MonexUp/
 │   │   ├── Pages/                   # Páginas da aplicação
 │   │   └── Services/                # Serviços de comunicação com API
 │   └── public/locales/              # Arquivos de tradução (pt, en, es, fr)
-├── docker/                          # Scripts de inicialização do Postgres local
 ├── docs/                            # Documentação
 ├── specs/                           # Especificações (Spec Kit)
 ├── .github/workflows/               # GitHub Actions (version-tag, create-release, deploy-prod)
@@ -109,19 +109,15 @@ Esta é a forma mais rápida de subir todo o ambiente (banco de dados, APIs e fr
 
 - [Docker](https://docs.docker.com/get-docker/) instalado
 - [Docker Compose](https://docs.docker.com/compose/install/) instalado
-- [Git](https://git-scm.com/) (com suporte a submodules)
+- [Git](https://git-scm.com/)
 
-#### 2. Clonar o repositório com submodules
+> Neste ambiente de desenvolvimento o Docker roda dentro do WSL2: prefixe os comandos com `wsl`, por exemplo `wsl --cd /mnt/c/repos/MonexUp -e docker compose up -d --build`.
+
+#### 2. Clonar o repositório
 
 ```bash
-git clone --recurse-submodules https://github.com/emaginebr/MonexUp.git
+git clone https://github.com/emaginebr/MonexUp.git
 cd MonexUp
-```
-
-Se já clonou sem submodules:
-
-```bash
-git submodule update --init --recursive
 ```
 
 #### 3. Configurar variáveis de ambiente
@@ -133,18 +129,23 @@ cp .env.example .env
 Edite o arquivo `.env` e preencha as variáveis obrigatórias:
 
 ```bash
-# --- PostgreSQL ---
-POSTGRES_PASSWORD=sua_senha_segura_aqui
+# --- Database (PostgreSQL) ---
+DB_USER=monexup_user
+DB_PASSWORD=sua_senha_segura_aqui
+DB_NAME=monexup_db
 
-# --- NAuth ---
-NAUTH_JWT_SECRET=seu_jwt_secret_aqui
+# --- Auth (JWT próprio do MonexUp, mín. 32 bytes: openssl rand -base64 48) ---
+JWT_SECRET=seu_jwt_secret_aqui
 
-# --- Stripe ---
-STRIPE_SECRET_KEY=sk_test_...
+# --- ProxyPay ---
+PROXYPAY_CLIENT_ID=...
+PROXYPAY_WEBHOOK_CALLBACK_SECRET=...
 
-# --- Frontend ---
-REACT_APP_STRIPE_PUBLISHABLE_KEY=pk_test_...
+# --- Invite (assinatura dos links de convite) ---
+INVITE_SECRET=...
 ```
+
+O `docker-compose.yml` mapeia `JWT_SECRET` para `Jwt__Secret` (seção `Jwt` do appsettings). Sem um segredo de pelo menos 32 bytes a API não sobe (fail-fast).
 
 > Consulte o arquivo `.env.example` para a lista completa de variáveis.
 
@@ -158,14 +159,27 @@ Este comando irá criar e iniciar os seguintes containers:
 
 | Container | Descrição | Porta |
 |-----------|-----------|-------|
-| `monexup-postgres` | PostgreSQL 16 (bancos `monexup_db` e `nauth_db`) | 5432 |
-| `nauth-api` | API de autenticação | 5004 |
-| `ztools-api` | Microserviço utilitário (email, IA, upload) | 5001 |
-| `monexup-api` | API principal MonexUp | 5000 |
-| `monexup-bg` | Background service (tarefas agendadas) | — |
+| `monexup-postgres` | PostgreSQL 16 (banco `monexup_db`) | 5432 |
+| `monexup-api` | API principal MonexUp (inclui autenticação) | 5000 |
 | `monexup-app` | Frontend React (Nginx) | 3000 |
 
-#### 5. Verificar o deploy
+> O `monexup-bg` (BackgroundService) está comentado no `docker-compose.yml`. Lofn, Dedalo, ProxyPay e zTools são APIs externas, configuradas pelas variáveis `LOFN_API_URL`, `DEDALO_API_URL`, `PROXYPAY_API_URL` e `ZTOOLS_API_URL`.
+
+#### 5. Criar o schema do banco
+
+O banco é criado do zero pela migration única `InitialCreate` (executada do host, usando a connection string `ConnectionStrings:MonexUpContext` de `appsettings.Development.json` apontando para `localhost:5432`):
+
+```bash
+dotnet ef database update --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
+```
+
+Para promover um usuário a administrador:
+
+```sql
+UPDATE monexup_users SET is_admin = true WHERE email = 'usuario@exemplo.com';
+```
+
+#### 6. Verificar o deploy
 
 ```bash
 # Ver status dos containers
@@ -184,8 +198,7 @@ docker-compose logs -f monexup-api
 |---------|-----|
 | **Frontend** | http://localhost:3000 |
 | **API Principal** | http://localhost:5000 |
-| **NAuth API** | http://localhost:5004 |
-| **zTools API** | http://localhost:5001 |
+| **Swagger da API** | http://localhost:5000/swagger |
 
 ### Comandos Docker Compose
 
@@ -211,7 +224,7 @@ docker-compose logs -f monexup-api
 
 ### 1. Configurar o banco de dados
 
-Crie dois bancos PostgreSQL: `monexup_db` e `nauth_db`.
+Crie um único banco PostgreSQL: `monexup_db` (os usuários ficam na tabela `monexup_users` desse mesmo banco).
 
 ### 2. Configurar variáveis de ambiente
 
@@ -227,13 +240,11 @@ cp .env.example .env
 dotnet restore backend/MonexUp.sln
 dotnet build backend/MonexUp.sln
 
-# Aplicar migrations MonexUp
+# Criar o schema (migration única InitialCreate — o banco é criado do zero)
 dotnet ef database update --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
-
-# Aplicar migrations NAuth
-ConnectionStrings__NAuthContext="Host=localhost;Port=5432;Database=nauth_db;Username=monexup_user;Password=SUA_SENHA" \
-  dotnet ef database update --project submodules/NAuth/NAuth.Infra --startup-project submodules/NAuth/NAuth.API
 ```
+
+Para rodar sem Docker, preencha em `backend/MonexUp.API/appsettings.Development.json` a connection string `ConnectionStrings:MonexUpContext` e a seção `Jwt` (`Secret` com pelo menos 32 bytes; `Issuer`/`Audience` = `monexup`; `ExpirationDays` = 90).
 
 ### 4. Backend - Executar a API
 
@@ -261,18 +272,22 @@ cp .env.example .env
 
 | Variável | Descrição | Obrigatória |
 |----------|-----------|:-----------:|
-| `POSTGRES_PASSWORD` | Senha do PostgreSQL | ✅ |
-| `POSTGRES_DB` | Nome do banco (padrão: `monexup_db`) | — |
-| `POSTGRES_USER` | Usuário do banco (padrão: `monexup_user`) | — |
-| `NAUTH_JWT_SECRET` | Secret para tokens JWT | ✅ |
-| `STRIPE_SECRET_KEY` | Chave secreta Stripe (backend) | ✅ |
-| `REACT_APP_STRIPE_PUBLISHABLE_KEY` | Chave pública Stripe (frontend) | ✅ |
-| `MAILERSEND_API_TOKEN` | Token API MailerSend | — |
-| `MAILERSEND_SENDER` | Email remetente MailerSend | — |
-| `S3_ACCESS_KEY` | Access key DigitalOcean Spaces | — |
-| `S3_SECRET_KEY` | Secret key DigitalOcean Spaces | — |
-| `S3_ENDPOINT` | Endpoint do S3 | — |
-| `CHATGPT_APIKEY` | API key OpenAI (usado por zTools) | — |
+| `DB_USER` | Usuário do PostgreSQL (padrão: `monexup_user`) | ✅ |
+| `DB_PASSWORD` | Senha do PostgreSQL | ✅ |
+| `DB_NAME` | Nome do banco (padrão: `monexup_db`) | — |
+| `JWT_SECRET` | Segredo do JWT próprio do MonexUp (mín. 32 bytes) → `Jwt__Secret` | ✅ |
+| `ZTOOLS_API_URL` | URL da API do zTools → `zTools__ApiURL` | — |
+| `PROXYPAY_API_URL` | URL da API do ProxyPay | — |
+| `PROXYPAY_CLIENT_ID` | Client ID do ProxyPay | ✅ |
+| `PROXYPAY_TENANT_ID` | Tenant do ProxyPay (padrão: `monexup`) | — |
+| `PROXYPAY_WEBHOOK_CALLBACK_SECRET` | Segredo HMAC do `/Billing/payment-completed` | ✅ |
+| `PROXYPAY_COMPLETION_URL_BASE` | URL pública após pagamento concluído | — |
+| `PROXYPAY_RETURN_URL_BASE` | URL pública se o pagamento for cancelado | — |
+| `LOFN_API_URL` | URL da API do Lofn (produtos) | — |
+| `DEDALO_API_URL` | URL da API do Dedalo (templates) | — |
+| `INVITE_SECRET` | Segredo HMAC dos links de convite | ✅ |
+
+Em produção, o segredo do JWT vem do secret `MONEXUP_JWT_SECRET` do GitHub (mapeado para `Jwt__Secret`); veja `.env.prod.example`.
 
 ⚠️ **IMPORTANTE**: Nunca commite o arquivo `.env` com credenciais reais. Apenas o `.env.example` deve estar no controle de versão.
 
@@ -302,18 +317,11 @@ O projeto utiliza dois workflows automatizados:
 
 **Create Release** (`create-release.yml`)
 - **Trigger:** Após o workflow "Version and Tag" completar
-- Cria GitHub Releases para mudanças de major/minor
-- Pula releases para mudanças patch-only
+- Cria uma GitHub Release para cada nova tag de versão (major, minor ou patch); pula se a release já existir
 
 ### Versionamento Semântico
 
-O versionamento é controlado por prefixos nos commits:
-
-| Prefixo | Tipo de Bump | Exemplo |
-|---------|:------------:|---------|
-| `major:` ou `breaking:` | Major | `major: nova arquitetura de pagamentos` |
-| `feat:` ou `feature:` | Minor | `feat: adicionado suporte a PIX` |
-| `fix:` ou `patch:` | Patch | `fix: correção no cálculo de comissões` |
+Todo commit usa o prefixo `fix:` (escopo opcional, ex.: `fix(api): correção no cálculo de comissões`), o que gera bump de patch. Bump minor/major nunca vem da mensagem de commit — só por tag manual `vX.Y.0`.
 
 ---
 
@@ -322,20 +330,29 @@ O versionamento é controlado por prefixos nos commits:
 | Projeto | Tipo | Descrição |
 |---------|------|-----------|
 | **[MonexUp](https://github.com/emaginebr/MonexUp)** | Monorepo | Aplicação principal (API + Frontend) |
-| **[NAuth](https://github.com/emaginebr/NAuth)** | Submodule | Serviço de autenticação JWT |
-| **[zTools](https://github.com/emaginebr/zTools)** | Submodule | Microserviço utilitário (email, IA, S3) |
+| **Lofn** | API externa | Produtos / e-commerce |
+| **Dedalo** | API externa | Templates / CMS |
+| **ProxyPay** | API externa | Pagamentos PIX |
+| **[zTools](https://github.com/emaginebr/zTools)** | API externa (legado) | Utilitários (email, IA, S3) |
 
 ### Grafo de Dependências
 
+```mermaid
+flowchart LR
+    app["monexup-app (React)"] --> api["monexup-api<br/>(inclui /Auth e /User)"]
+    api --> db[("PostgreSQL<br/>monexup_db")]
+    api --> lofn["Lofn API"]
+    api --> proxypay["ProxyPay API"]
+    api --> ztools["zTools API"]
+    app --> dedalo["Dedalo API"]
+    app --> lofn
 ```
-monexup-app (React) ──→ monexup-api ──→ PostgreSQL
-                              │
-                              ├──→ nauth-api ──→ PostgreSQL (nauth_db)
-                              │         │
-                              │         └──→ ztools-api
-                              │
-                              └──→ ztools-api (email, IA, upload)
-```
+
+### Autenticação e integrações
+
+A autenticação é própria do MonexUp: `POST /Auth/register` (201), `POST /Auth/login`, `GET /Auth/me`, `PUT /User/update`, `POST /User/changePassword` (204) e `GET /User/getBySlug/{slug}` (público). JWT Bearer HS256 com validade de 90 dias; cadastro e login têm rate limit de 10 req/min por IP e a conta é bloqueada por 15 min após 5 senhas erradas. Recuperação de senha por email não existe nesta versão. No frontend, a sessão fica no `localStorage` (chave `mnx.auth`); um 401 limpa a sessão e redireciona para `/login`.
+
+Lofn e ProxyPay ainda não aceitam o token do MonexUp. Até a resolução do `TODO(auth-integracoes)` da constitution, as operações que repassavam o token do usuário (administração de produtos no Lofn, criação de loja no Lofn/ProxyPay e chave AbacatePay) respondem **503** "Integração temporariamente indisponível.". Leitura de produtos e geração de PIX com as credenciais do cliente continuam funcionando.
 
 ---
 
@@ -426,10 +443,10 @@ Contribuições são bem-vindas! Sinta-se à vontade para abrir um Pull Request.
 ### Setup de Desenvolvimento
 
 1. Fork o repositório
-2. Clone com submodules: `git clone --recurse-submodules <seu-fork>`
+2. Clone o fork: `git clone <seu-fork>`
 3. Crie uma branch de feature (`git checkout -b feature/MinhaFeature`)
 4. Faça suas alterações
-5. Commit suas mudanças (`git commit -m 'feat: minha nova feature'`)
+5. Commit suas mudanças (`git commit -m 'fix: minha alteração'`)
 6. Push para a branch (`git push origin feature/MinhaFeature`)
 7. Abra um Pull Request
 
@@ -437,7 +454,7 @@ Contribuições são bem-vindas! Sinta-se à vontade para abrir um Pull Request.
 
 - **Backend:** DDD com Factory/Repository pattern
 - **Frontend:** Componentes funcionais React com TypeScript
-- **Commits:** Prefixos semânticos (`feat:`, `fix:`, `major:`)
+- **Commits:** sempre com prefixo `fix:` (escopo opcional, ex.: `fix(api): ...`); bump minor/major só por tag manual `vX.Y.0`
 
 ---
 
@@ -457,7 +474,6 @@ Este projeto está licenciado sob a **MIT License** - veja o arquivo [LICENSE](L
 
 - [ASP.NET Core](https://dotnet.microsoft.com/apps/aspnet)
 - [React](https://react.dev)
-- [Stripe](https://stripe.com)
 - [PostgreSQL](https://www.postgresql.org)
 - [Bootstrap](https://getbootstrap.com)
 - [Material-UI](https://mui.com)

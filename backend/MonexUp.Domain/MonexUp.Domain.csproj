@@ -25,6 +25,5 @@
     <None Remove="SixLabors.ImageSharp" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="NAuth" Version="0.5.8" />
   </ItemGroup>
 </Project>

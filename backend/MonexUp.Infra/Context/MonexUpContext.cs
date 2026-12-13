@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,6 +32,8 @@ public partial class MonexUpContext : DbContext
     public virtual DbSet<UserProfile> UserProfiles { get; set; }
 
     public virtual DbSet<Withdrawal> Withdrawals { get; set; }
+
+    public virtual DbSet<User> Users { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -321,6 +323,62 @@ public partial class MonexUpContext : DbContext
         modelBuilder.HasSequence("monexup_network_id_seq");
         modelBuilder.HasSequence("monexup_profile_id_seq");
         modelBuilder.HasSequence("monexup_invoice_commission_id_seq");
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(e => e.UserId).HasName("monexup_users_pkey");
+
+            entity.ToTable("monexup_users");
+
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.Name)
+                .HasMaxLength(120)
+                .IsRequired()
+                .HasColumnName("name");
+            entity.Property(e => e.Slug)
+                .HasMaxLength(60)
+                .IsRequired()
+                .HasColumnName("slug");
+            entity.Property(e => e.Email)
+                .HasMaxLength(180)
+                .IsRequired()
+                .HasColumnName("email");
+            entity.Property(e => e.Phone)
+                .HasMaxLength(20)
+                .IsRequired()
+                .HasColumnName("phone");
+            entity.Property(e => e.IdDocument)
+                .HasMaxLength(18)
+                .IsRequired()
+                .HasColumnName("id_document");
+            entity.Property(e => e.PasswordHash)
+                .HasMaxLength(260)
+                .HasColumnName("password_hash");
+            entity.Property(e => e.IsAdmin)
+                .HasDefaultValue(false)
+                .HasColumnName("is_admin");
+            entity.Property(e => e.FailedLoginCount)
+                .HasDefaultValue(0)
+                .HasColumnName("failed_login_count");
+            entity.Property(e => e.LockoutUntil)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("lockout_until");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasDefaultValueSql("(now() at time zone 'utc')")
+                .HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasDefaultValueSql("(now() at time zone 'utc')")
+                .HasColumnName("updated_at");
+
+            entity.HasIndex(e => e.Email)
+                .IsUnique()
+                .HasDatabaseName("ux_monexup_users_email");
+            entity.HasIndex(e => e.Slug)
+                .IsUnique()
+                .HasDatabaseName("ux_monexup_users_slug");
+        });
 
         OnModelCreatingPartial(modelBuilder);
     }

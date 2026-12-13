@@ -5,7 +5,6 @@ using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.User;
-using NAuth.ACL.Interfaces;
 using zTools.ACL.Interfaces;
 
 namespace MonexUp.UnitTests.Services
@@ -20,7 +19,7 @@ namespace MonexUp.UnitTests.Services
         private const long NetworkId = 1;
         private const string Token = "bearer-token";
 
-        private readonly Mock<IUserClient> _userClient = new();
+        private readonly Mock<IUserService> _userService = new();
         private readonly Mock<INetworkDomainFactory> _networkFactory = new();
         private readonly Mock<IUserNetworkDomainFactory> _userNetworkFactory = new();
         private readonly Mock<IUserProfileDomainFactory> _userProfileFactory = new();
@@ -39,7 +38,7 @@ namespace MonexUp.UnitTests.Services
         public NetworkServiceHierarchyTests()
         {
             _service = new NetworkService(
-                _userClient.Object,
+                _userService.Object,
                 _networkFactory.Object,
                 _userNetworkFactory.Object,
                 _userProfileFactory.Object,
@@ -71,10 +70,10 @@ namespace MonexUp.UnitTests.Services
                     _profiles.TryGetValue(profileId, out var profile) ? profile : null!);
             _userProfileFactory.Setup(f => f.BuildUserProfileModel()).Returns(profileBuilder.Object);
 
-            // Default: NAuth resolves no user — awaiting must not NRE. Overridden per test.
-            _userClient
-                .Setup(c => c.GetByIdAsync(It.IsAny<long>(), It.IsAny<string>()))
-                .ReturnsAsync((NAuth.DTO.User.UserInfo)null!);
+            // Default: IUserService resolves no user — awaiting must not NRE. Overridden per test.
+            _userService
+                .Setup(c => c.GetByIdAsync(It.IsAny<long>()))
+                .ReturnsAsync((UserInfo)null!);
         }
 
         // ---- setup helpers --------------------------------------------------------
@@ -112,9 +111,9 @@ namespace MonexUp.UnitTests.Services
 
         private void ResolvesName(long userId, string name)
         {
-            _userClient
-                .Setup(c => c.GetByIdAsync(userId, Token))
-                .ReturnsAsync(new NAuth.DTO.User.UserInfo { UserId = userId, Name = name });
+            _userService
+                .Setup(c => c.GetByIdAsync(userId))
+                .ReturnsAsync(new UserInfo { UserId = userId, Name = name });
         }
 
         /// <summary>Flattens a node and all its nested descendants (self included).</summary>
@@ -277,7 +276,7 @@ namespace MonexUp.UnitTests.Services
             ProfileName(500, "Gerente");
             ResolvesName(10, "Alice");
 
-            // Descendant: NAuth returns null (name) and profile lookup returns null (profile name).
+            // Descendant: IUserService returns null (name) and profile lookup returns null (profile name).
             Member(101, referrerId: 10, role: UserRoleEnum.Seller,
                 status: UserNetworkStatusEnum.WaitForApproval, profileId: 999);
             Referrals(10, 101);
@@ -300,9 +299,9 @@ namespace MonexUp.UnitTests.Services
             Assert.Null(child.Name);
             Assert.Null(child.ProfileName);
 
-            // Name resolution was invoked through the NAuth client for both distinct members.
-            _userClient.Verify(c => c.GetByIdAsync(10, Token), Times.AtLeastOnce);
-            _userClient.Verify(c => c.GetByIdAsync(101, Token), Times.AtLeastOnce);
+            // Name resolution was invoked through IUserService for both distinct members.
+            _userService.Verify(c => c.GetByIdAsync(10), Times.AtLeastOnce);
+            _userService.Verify(c => c.GetByIdAsync(101), Times.AtLeastOnce);
         }
     }
 }

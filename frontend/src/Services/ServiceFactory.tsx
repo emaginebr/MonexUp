@@ -29,11 +29,9 @@ const TENANT_HEADERS = { 'X-Tenant-Id': process.env.REACT_APP_TENANT_ID || 'mone
 const httpClientAuth : IHttpClient = HttpClient();
 httpClientAuth.init(process.env.REACT_APP_API_URL, TENANT_HEADERS);
 
-const httpClientNAuth : IHttpClient = HttpClient();
-httpClientNAuth.init(process.env.REACT_APP_NAUTH_API_URL, TENANT_HEADERS);
-
+// Accounts/auth (`/Auth/*`, `/User/*`) live in the MonexUp API itself.
 const userServiceImpl : IUserService = UserService;
-userServiceImpl.init(httpClientNAuth);
+userServiceImpl.init(httpClientAuth);
 
 const networkServiceImpl : INetworkService = NetworkService;
 networkServiceImpl.init(httpClientAuth);
@@ -45,7 +43,9 @@ profileServiceImpl.init(httpClientAuth);
 const httpClientLofn: IHttpClient = HttpClient();
 httpClientLofn.init(
   process.env.REACT_APP_LOFN_API_URL || process.env.REACT_APP_API_URL,
-  TENANT_HEADERS
+  TENANT_HEADERS,
+  // A 401 from Lofn does not mean the MonexUp session is invalid.
+  { logoutOn401: false }
 );
 const productServiceImpl : IProductService = ProductService;
 productServiceImpl.init(httpClientLofn);
@@ -60,7 +60,8 @@ const PROXYPAY_TENANT_HEADERS = {
 const httpClientProxyPay: IHttpClient = HttpClient();
 httpClientProxyPay.init(
   process.env.REACT_APP_PROXYPAY_API_URL || '',
-  PROXYPAY_TENANT_HEADERS
+  PROXYPAY_TENANT_HEADERS,
+  { logoutOn401: false }
 );
 
 const orderServiceImpl : IOrderService = OrderService;
@@ -84,7 +85,7 @@ const proxyPayStoreServiceImpl: IProxyPayStoreService = ProxyPayStoreService;
 proxyPayStoreServiceImpl.init(httpClientAuth);
 
 // Invite flows go through the MonexUp API (/Network/invite*) — reuse the
-// authenticated MonexUp client. Never talk to ProxyPay/NAuth directly.
+// authenticated MonexUp client. Never talk to ProxyPay directly.
 const inviteServiceImpl: IInviteService = InviteService;
 inviteServiceImpl.init(httpClientAuth);
 
@@ -92,7 +93,8 @@ inviteServiceImpl.init(httpClientAuth);
 const httpClientDedalo: IHttpClient = HttpClient();
 httpClientDedalo.init(
   process.env.REACT_APP_DEDALO_API_URL || process.env.REACT_APP_API_URL,
-  TENANT_HEADERS
+  TENANT_HEADERS,
+  { logoutOn401: false }
 );
 TemplateFactory.init(httpClientDedalo);
 

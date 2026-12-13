@@ -789,7 +789,79 @@
   "billing_ensure_store_error": "Error al provisionar la tienda.",
   "billing_completion_loading": "Confirmando pago...",
   "billing_completion_missing_params": "Parámetros inválidos.",
-  "billing_completion_unauthorized": "Firma inválida.",
+  "billing_completion_invalid_signature": "Firma inválida.",
+  "integration_unavailable": "Integración temporalmente no disponible. Inténtalo de nuevo en unos minutos.",
+  "auth": {
+    "account_created": "¡Cuenta creada con éxito!",
+    "common": { "loading": "Espera..." },
+    "fields": {
+      "name": "Nombre",
+      "email": "Email",
+      "phone": "Teléfono",
+      "phone_placeholder": "Código de área + número, solo dígitos",
+      "id_document": "CPF/CNPJ",
+      "id_document_placeholder": "Solo dígitos",
+      "password": "Contraseña",
+      "slug": "Apodo público",
+      "current_password": "Contraseña actual",
+      "new_password": "Nueva contraseña"
+    },
+    "validation": {
+      "name_required": "Ingresa el nombre.",
+      "email_required": "Ingresa el email.",
+      "email_invalid": "Email inválido.",
+      "phone_required": "Ingresa el teléfono.",
+      "phone_invalid": "Teléfono inválido: usa solo dígitos, con código de área (10 u 11 números).",
+      "id_document_required": "Ingresa el CPF o CNPJ.",
+      "id_document_invalid": "CPF/CNPJ inválido.",
+      "password_required": "Ingresa la contraseña.",
+      "password_policy": "La contraseña debe tener al menos 8 caracteres, con letras y números.",
+      "current_password_required": "Ingresa la contraseña actual.",
+      "slug_required": "Ingresa el apodo.",
+      "slug_invalid": "Apodo inválido: usa de 3 a 64 caracteres entre letras minúsculas, números y guion."
+    },
+    "errors": {
+      "invalid_credentials": "Email o contraseña inválidos.",
+      "too_many_attempts": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+      "email_in_use": "Este email ya está en uso.",
+      "slug_in_use": "Este apodo ya está en uso. Elige otro.",
+      "validation": "Revisa los datos ingresados.",
+      "change_password_rejected": "Contraseña actual incorrecta o nueva contraseña fuera de la política (mínimo 8 caracteres, con letras y números).",
+      "generic": "No fue posible completar la operación. Inténtalo de nuevo."
+    },
+    "login": {
+      "eyebrow": "Acceso",
+      "title": "Inicia sesión en tu cuenta",
+      "subtitle": "Usa tu email y contraseña para acceder a MonexUp.",
+      "no_account": "¿Aún no tienes cuenta?",
+      "create_account": "Crear cuenta",
+      "forgot_password": "¿Olvidaste tu contraseña?",
+      "submit": "Entrar"
+    },
+    "register": {
+      "eyebrow": "Nueva cuenta",
+      "title": "Crea tu cuenta",
+      "subtitle": "Completa tus datos para empezar a usar MonexUp.",
+      "has_account": "¿Ya tienes cuenta?",
+      "sign_in": "Entrar",
+      "submit": "Crear cuenta"
+    },
+    "account": {
+      "updated": "Cuenta actualizada con éxito.",
+      "email_readonly": "El email no se puede cambiar.",
+      "slug_hint": "Se usa en tus enlaces públicos. Letras minúsculas, números y guion."
+    },
+    "password": {
+      "changed": "Contraseña cambiada con éxito."
+    },
+    "unavailable": {
+      "eyebrow": "Recurso no disponible",
+      "recovery_title": "Recuperación de contraseña",
+      "reset_title": "Restablecimiento de contraseña",
+      "message": "La recuperación de contraseña por email no está disponible en este momento. Si recuerdas tu contraseña, inicia sesión normalmente; de lo contrario, contacta con soporte.",
+      "back_to_login": "Volver al inicio de sesión"
+    }
+  },
   "billing_completion_ok": "Pago confirmado.",
   "billing_completion_error": "Error al registrar comisión.",
   "billingPage": {

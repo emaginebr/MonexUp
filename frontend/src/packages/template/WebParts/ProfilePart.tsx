@@ -30,9 +30,9 @@ export default function ProfilePart(param: IProfilePartParam) {
                             {param.loading ?
                                 <Skeleton width={400} />
                                 :
-                                param.user?.phones &&
+                                param.user?.phone &&
                                 <>
-                                    <FontAwesomeIcon icon={faWhatsapp} /> &nbsp;{formatPhoneNumber(param.user?.phones[0].phone)}
+                                    <FontAwesomeIcon icon={faWhatsapp} /> &nbsp;{formatPhoneNumber(param.user.phone)}
                                 </>
                             }
                         </h1>
