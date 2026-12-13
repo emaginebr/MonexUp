@@ -38,9 +38,8 @@ Frontend:
 - i18next (pt, en, es, fr)
 
 Integrações externas:
-- zTools (email, upload S3, slugs via pacote NuGet)
-    - use a skill ztools-guide
-    - Se preciso consulte o diretório c:/repos/zTools
+- Storage S3 (DigitalOcean Spaces / MinIO local) — use a skill dotnet-s3
+- Email via MailerSend — use a skill dotnet-mailersend
 - ProxyPay (pagamentos, use o pacote npm proxypay-react)
     - Se preciso consulte o diretório c:/repos/ProxyPay/ProxyPay para o backend e c:/repos/ProxyPay/proxypay-react para o frontend
 - Lofn (produtos — API externa, use o pacote npm lofn-react)
@@ -156,7 +155,7 @@ Forneça a descrição em linguagem natural. O agente vai estruturar em uma spec
 ### Integrações
 ```
 - Stripe: novos métodos no StripeService?
-- Email: novos templates via zTools?
+- Email: novos emails via MailerSend (`IMailerSendAppService`)?
 - Lofn/Dedalo: novas chamadas necessárias?
 ```
 

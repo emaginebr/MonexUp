@@ -5,7 +5,8 @@ using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Network;
 using MonexUp.DTO.User;
-using zTools.ACL.Interfaces;
+using MonexUp.DTO.Storage;
+using MonexUp.Infra.Interfaces.AppServices;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,9 +26,10 @@ namespace MonexUp.Domain.Impl.Services
         private readonly IUserNetworkDomainFactory _userNetworkFactory;
         private readonly IUserProfileDomainFactory _userProfileFactory;
         private readonly IProfileService _profileService;
-        private readonly IFileClient _fileClient;
+        private readonly IS3AppService _s3;
         private readonly IInviteTokenSigner _inviteTokenSigner;
         private readonly INetworkInviteDomainFactory _networkInviteFactory;
+        private readonly IInviteEmailService _inviteEmailService;
         private readonly ILogger<NetworkService> _logger;
 
         public NetworkService(
@@ -36,9 +38,10 @@ namespace MonexUp.Domain.Impl.Services
             IUserNetworkDomainFactory userNetworkFactory,
             IUserProfileDomainFactory userProfileFactory,
             IProfileService profileService,
-            IFileClient fileClient,
+            IS3AppService s3,
             IInviteTokenSigner inviteTokenSigner,
             INetworkInviteDomainFactory networkInviteFactory,
+            IInviteEmailService inviteEmailService,
             ILogger<NetworkService> logger
         )
         {
@@ -47,9 +50,10 @@ namespace MonexUp.Domain.Impl.Services
             _userNetworkFactory = userNetworkFactory;
             _userProfileFactory = userProfileFactory;
             _profileService = profileService;
-            _fileClient = fileClient;
+            _s3 = s3;
             _inviteTokenSigner = inviteTokenSigner;
             _networkInviteFactory = networkInviteFactory;
+            _inviteEmailService = inviteEmailService;
             _logger = logger;
         }
 
@@ -323,11 +327,11 @@ namespace MonexUp.Domain.Impl.Services
 
             try
             {
-                return await _fileClient.GetFileUrlAsync("monexup", model.Image);
+                return await _s3.GetUrlAsync(model.Image);
             }
-            catch (HttpRequestException ex)
+            catch (Exception ex) when (ex is S3StorageException or ArgumentException)
             {
-                _logger.LogWarning(ex, "FileClient GetFileUrlAsync failed for networkId={NetworkId}, image={Image} — returning NetworkInfo without ImageUrl.", model.NetworkId, model.Image);
+                _logger.LogWarning(ex, "S3 GetUrlAsync failed for networkId={NetworkId}, image={Image} — returning NetworkInfo without ImageUrl.", model.NetworkId, model.Image);
                 return null;
             }
         }
@@ -434,6 +438,7 @@ namespace MonexUp.Domain.Impl.Services
                 }
 
                 var newToken = _inviteTokenSigner.Sign(networkId, inviterUserId, 0, false, invite.InviteId);
+                await SendInviteEmail(email, network, inviterUserId, newToken, false);
                 return new InviteResultInfo
                 {
                     Sucesso = true,
@@ -474,6 +479,7 @@ namespace MonexUp.Domain.Impl.Services
             }
 
             var token2 = _inviteTokenSigner.Sign(networkId, inviterUserId, invitee.UserId, true);
+            await SendInviteEmail(email, network, inviterUserId, token2, true);
             return new InviteResultInfo
             {
                 Sucesso = true,
@@ -482,6 +488,24 @@ namespace MonexUp.Domain.Impl.Services
                 Token = token2,
                 NetworkSlug = network.Slug
             };
+        }
+
+        /// <summary>
+        /// Dispara o email do convite (best-effort): qualquer falha é registrada e nunca derruba o convite.
+        /// </summary>
+        private async Task SendInviteEmail(string email, INetworkModel network, long inviterUserId, string inviteToken, bool hasAccount)
+        {
+            string inviterName = null;
+            try
+            {
+                inviterName = (await _userService.GetByIdAsync(inviterUserId))?.Name;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not resolve inviter name for userId={UserId}; sending invite email without it.", inviterUserId);
+            }
+
+            await _inviteEmailService.SendInviteAsync(email.Trim(), network.Name, network.Slug, inviterName, inviteToken, hasAccount);
         }
 
         public Task JoinFromInvite(long joinerUserId, string inviteToken)

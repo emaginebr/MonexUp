@@ -1,5 +1,12 @@
 <!--
 Sync Impact Report
+- Version change: 2.1.2 → 2.1.3 (PATCH — 2026-12-13)
+- Resolved: TODO(ztools) — zTools removido do backend (spec 014): storage pela skill `dotnet-s3`
+  (DigitalOcean Spaces em produção, MinIO local), email pela skill `dotnet-mailersend`; slugs e
+  validação de documento são helpers locais
+- Modified: V. Integrações Externas — regra explícita de zTools legado/proibido
+- Templates: ✅ sem mudança
+- Previous amendment:
 - Version change: 2.1.1 → 2.1.2 (PATCH — 2026-12-13)
 - Resolved: TODO(auth) — NAuth substituído pela autenticação JWT própria (`dotnet-auth`, spec 013)
 - Added: TODO(auth-integracoes) — Lofn/ProxyPay ainda dependem do token do NAuth
@@ -35,7 +42,7 @@ Sync Impact Report
   - ✅ .specify/templates/spec-template.md — sem referência a princípios; sem mudança
   - ✅ .specify/templates/tasks-template.md — já prevê layout backend/ + frontend/; sem mudança
   - ⚠ CLAUDE.md — referenciar a constitution e alinhar stack (via /generate-constitution)
-- Deferred TODOs: estrutura, auth, ztools, frontend-ui, frontend-env, vite, deploy
+- Deferred TODOs: estrutura, auth, frontend-ui, frontend-env, vite, deploy
   (ver seção "Estado Atual e Migração")
 -->
 # MonexUp Constitution
@@ -134,6 +141,9 @@ Domínios abaixo pertencem a projetos externos e **NUNCA** são implementados ne
 
 - Todas as requisições para APIs externas enviam o header `X-Tenant-Id: monexup`.
 - Detalhes em `docs/LOFN_INTEGRATION.md` e `docs/DEDALO_INTEGRATION.md`.
+- zTools é legado e **NÃO** pode ser usado: armazenamento de arquivos pela skill `dotnet-s3`
+  (`IS3AppService`; DigitalOcean Spaces em produção, MinIO no Docker local) e email pela skill
+  `dotnet-mailersend` (`IMailerSendAppService`). Slugs e validação de documento são helpers locais.
 
 ## Backend (`backend/`)
 
@@ -335,7 +345,7 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   de admin.
 - Sem TLS no Ingress (HTTPS termina na Cloudflare); a aplicação confia em forwarded headers.
 - Toda alteração no cluster ou nos secrets exige confirmação explícita do usuário.
-- Ambiente local: `docker-compose.yml` (API, PostgreSQL e frontend) via WSL2, conforme `dotnet-env`.
+- Ambiente local: `docker-compose.yml` (API, PostgreSQL, MinIO e frontend) via WSL2, conforme `dotnet-env`.
 
 ---
 
@@ -349,8 +359,6 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
   isso, as operações que repassavam o token do usuário (administração de produtos no Lofn, criação
   de loja no Lofn e no ProxyPay, chave AbacatePay) respondem 503 e a cobrança PIX fica sem loja
   provisionada por rede (spec 013, FR-015). Definir a credencial de serviço do MonexUp nessas APIs.
-- TODO(ztools): remover a dependência do zTools (legado) — email, S3 e slugs pelas skills
-  `dotnet-mailersend` e `dotnet-s3`.
 - TODO(frontend-ui): migrar Bootstrap 5, React-Bootstrap e Material UI 6 para Tailwind CSS 4
   (hoje o projeto usa Tailwind 3.x junto com Bootstrap/MUI).
 - TODO(frontend-env): renomear as variáveis `REACT_APP_*` para `VITE_*` e remover o mapeamento de
@@ -370,4 +378,4 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
 
-**Version**: 2.1.2 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-13
+**Version**: 2.1.3 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-13

@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Moq;
 using MonexUp.Domain.Impl.Services;
 using MonexUp.Domain.Interfaces.Factory;
@@ -6,7 +6,7 @@ using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Network;
 using MonexUp.DTO.User;
-using zTools.ACL.Interfaces;
+using MonexUp.Infra.Interfaces.AppServices;
 
 namespace MonexUp.UnitTests.Services
 {
@@ -17,7 +17,8 @@ namespace MonexUp.UnitTests.Services
         private readonly Mock<IUserNetworkDomainFactory> _userNetworkFactory;
         private readonly Mock<IUserProfileDomainFactory> _userProfileFactory;
         private readonly Mock<IProfileService> _profileService;
-        private readonly Mock<IFileClient> _fileClient;
+        private readonly Mock<IInviteEmailService> _inviteEmail = new();
+        private readonly Mock<IS3AppService> _s3;
         private readonly Mock<IInviteTokenSigner> _inviteTokenSigner;
         private readonly NetworkService _service;
 
@@ -28,7 +29,7 @@ namespace MonexUp.UnitTests.Services
             _userNetworkFactory = new Mock<IUserNetworkDomainFactory>();
             _userProfileFactory = new Mock<IUserProfileDomainFactory>();
             _profileService = new Mock<IProfileService>();
-            _fileClient = new Mock<IFileClient>();
+            _s3 = new Mock<IS3AppService>();
             _inviteTokenSigner = new Mock<IInviteTokenSigner>();
 
             _service = new NetworkService(
@@ -37,9 +38,10 @@ namespace MonexUp.UnitTests.Services
                 _userNetworkFactory.Object,
                 _userProfileFactory.Object,
                 _profileService.Object,
-                _fileClient.Object,
+                _s3.Object,
                 _inviteTokenSigner.Object,
                 new Mock<INetworkInviteDomainFactory>().Object,
+                _inviteEmail.Object,
                 new Mock<ILogger<NetworkService>>().Object
             );
         }
@@ -272,6 +274,34 @@ namespace MonexUp.UnitTests.Services
 
             // Assert
             Assert.Null(result);
+        }
+
+        [Fact]
+        public async Task GetNetworkInfo_WithImageKey_BuildsUrlFromS3()
+        {
+            var model = new Mock<INetworkModel>();
+            model.SetupGet(m => m.Image).Returns("networks/a.png");
+            _userNetworkFactory.Setup(f => f.BuildUserNetworkModel()).Returns(new Mock<IUserNetworkModel>().Object);
+            _s3.Setup(s => s.GetUrlAsync("networks/a.png", It.IsAny<CancellationToken>())).ReturnsAsync("http://cdn/networks/a.png");
+
+            var info = await _service.GetNetworkInfo(model.Object);
+
+            Assert.Equal("http://cdn/networks/a.png", info.ImageUrl);
+        }
+
+        [Fact]
+        public async Task GetNetworkInfo_WhenStorageFails_ReturnsInfoWithoutImageUrl()
+        {
+            var model = new Mock<INetworkModel>();
+            model.SetupGet(m => m.Image).Returns("networks/a.png");
+            _userNetworkFactory.Setup(f => f.BuildUserNetworkModel()).Returns(new Mock<IUserNetworkModel>().Object);
+            _s3.Setup(s => s.GetUrlAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new MonexUp.DTO.Storage.S3StorageException("down"));
+
+            var info = await _service.GetNetworkInfo(model.Object);
+
+            Assert.NotNull(info);
+            Assert.Null(info.ImageUrl);
         }
 
         [Fact]

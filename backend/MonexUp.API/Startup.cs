@@ -153,6 +153,20 @@ namespace MonexUp.API
                         erros = ex.Errors
                     }));
                 }
+                catch (MonexUp.DTO.Storage.S3StorageException ex) when (!context.Response.HasStarted)
+                {
+                    var logger = context.RequestServices.GetRequiredService<ILogger<Startup>>();
+                    logger.LogError(ex, "Storage failure on {Method} {Path}", context.Request.Method, context.Request.Path);
+
+                    context.Response.Clear();
+                    context.Response.StatusCode = 503;
+                    context.Response.ContentType = MediaTypeNames.Application.Json;
+                    await context.Response.WriteAsync(JsonSerializer.Serialize(new
+                    {
+                        sucesso = false,
+                        mensagem = "Armazenamento de arquivos indisponível."
+                    }));
+                }
                 catch (Exception ex)
                 {
                     var logger = context.RequestServices.GetRequiredService<ILogger<Startup>>();

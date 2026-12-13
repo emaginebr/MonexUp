@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Moq;
 using MonexUp.Domain.Impl.Services;
 using MonexUp.Domain.Interfaces.Factory;
@@ -6,7 +6,7 @@ using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Network;
 using MonexUp.DTO.User;
-using zTools.ACL.Interfaces;
+using MonexUp.Infra.Interfaces.AppServices;
 
 namespace MonexUp.UnitTests.Services
 {
@@ -27,7 +27,8 @@ namespace MonexUp.UnitTests.Services
         private readonly Mock<IUserNetworkDomainFactory> _userNetworkFactory = new();
         private readonly Mock<IUserProfileDomainFactory> _userProfileFactory = new();
         private readonly Mock<IProfileService> _profileService = new();
-        private readonly Mock<IFileClient> _fileClient = new();
+        private readonly Mock<IInviteEmailService> _inviteEmail = new();
+        private readonly Mock<IS3AppService> _s3 = new();
         private readonly Mock<IInviteTokenSigner> _inviteTokenSigner = new();
         private readonly Mock<INetworkInviteDomainFactory> _networkInviteFactory = new();
         private readonly NetworkService _service;
@@ -40,9 +41,10 @@ namespace MonexUp.UnitTests.Services
                 _userNetworkFactory.Object,
                 _userProfileFactory.Object,
                 _profileService.Object,
-                _fileClient.Object,
+                _s3.Object,
                 _inviteTokenSigner.Object,
                 _networkInviteFactory.Object,
+                _inviteEmail.Object,
                 new Mock<ILogger<NetworkService>>().Object
             );
         }

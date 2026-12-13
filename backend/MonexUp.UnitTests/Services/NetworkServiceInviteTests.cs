@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Moq;
 using MonexUp.Domain.Impl.Services;
 using MonexUp.Domain.Interfaces.Factory;
@@ -6,7 +6,7 @@ using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Network;
 using MonexUp.DTO.User;
-using zTools.ACL.Interfaces;
+using MonexUp.Infra.Interfaces.AppServices;
 
 namespace MonexUp.UnitTests.Services
 {
@@ -28,7 +28,8 @@ namespace MonexUp.UnitTests.Services
         private readonly Mock<IUserNetworkDomainFactory> _userNetworkFactory = new();
         private readonly Mock<IUserProfileDomainFactory> _userProfileFactory = new();
         private readonly Mock<IProfileService> _profileService = new();
-        private readonly Mock<IFileClient> _fileClient = new();
+        private readonly Mock<IInviteEmailService> _inviteEmail = new();
+        private readonly Mock<IS3AppService> _s3 = new();
         private readonly Mock<IInviteTokenSigner> _inviteTokenSigner = new();
         private readonly Mock<INetworkInviteDomainFactory> _networkInviteFactory = new();
         private readonly NetworkService _service;
@@ -41,9 +42,10 @@ namespace MonexUp.UnitTests.Services
                 _userNetworkFactory.Object,
                 _userProfileFactory.Object,
                 _profileService.Object,
-                _fileClient.Object,
+                _s3.Object,
                 _inviteTokenSigner.Object,
                 _networkInviteFactory.Object,
+                _inviteEmail.Object,
                 new Mock<ILogger<NetworkService>>().Object
             );
         }
@@ -160,6 +162,9 @@ namespace MonexUp.UnitTests.Services
             inviteBuilder.VerifySet(m => m.Status = NetworkInviteStatusEnum.Pending);
             // ...and NO membership row is created (there is no user id yet).
             builder.Verify(m => m.Insert(It.IsAny<IUserNetworkDomainFactory>()), Times.Never);
+            // The invitee receives the link by e-mail (no account -> registration link).
+            _inviteEmail.Verify(e => e.SendInviteAsync("New@X.com", It.IsAny<string>(), "acme", It.IsAny<string>(),
+                "no-account-token", false, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -218,6 +223,8 @@ namespace MonexUp.UnitTests.Services
             builder.VerifySet(m => m.ReferrerId = InviterId);
             // Provenance marker — this is what renders the "Convidado" badge.
             builder.VerifySet(m => m.InvitedAt = It.IsAny<DateTime?>(), Times.Once);
+            _inviteEmail.Verify(e => e.SendInviteAsync("invitee@x.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                "existing-token", true, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]

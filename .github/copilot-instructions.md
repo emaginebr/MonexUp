@@ -52,7 +52,7 @@ MonexUp.ApiTests              → xUnit + Flurl.Http + FluentAssertions, hits a 
 frontend/                  → React 18 + TypeScript (CRA), see structure below
 ```
 
-zTools (email, S3-compatible upload, slugs) is consumed as a NuGet package/external API (`zTools:ApiURL`) and is legacy (constitution `TODO(ztools)`).
+File storage uses S3 (`IS3AppService`, `S3` section; DigitalOcean Spaces in production, MinIO in local Docker) and email uses MailerSend (`IMailerSendAppService`, `MailerSend` section). Slugs and document validation are local helpers. zTools was removed (spec 014).
 
 **Factory pattern:** every domain entity has an `I<Entity>DomainFactory` interface (`backend/MonexUp.Domain/Factory/`, e.g. `OrderDomainFactory`, `NetworkDomainFactory`). Models are created/updated by passing a factory into model methods rather than models calling repositories directly.
 
@@ -92,6 +92,6 @@ Templates/CMS are owned by the separate **Dedalo** project — do not add templa
 
 - **No empty catch blocks.** `catch { }` / `catch (Exception) { }` with no side effect is forbidden in any layer. If best-effort, catch the specific exception type and log via `ILogger` (e.g. `_logger.LogWarning(ex, "context...")`); otherwise let it bubble up.
 - **API response DTOs use Portuguese field names**, e.g. `sucesso` (bool success flag) and `mensagemErro` (error message) via `[JsonPropertyName(...)]` — see `backend/MonexUp.DTO/Billing/BillingApiResult.cs`, `backend/MonexUp.DTO/ProductLink/ProductLinkApiResult.cs`. Follow this naming for new API result DTOs. Domain code/comments frequently mix Portuguese and English.
-- **External projects (Lofn, Dedalo, ProxyPay, zTools) are not edited from this repo.** If one needs a change, tell the user to make it upstream.
+- **External projects (Lofn, Dedalo, ProxyPay) are not edited from this repo.** If one needs a change, tell the user to make it upstream.
 - **Every commit uses the `fix:` prefix** (optional scope, e.g. `fix(api): ...`), even if another prefix is requested (GitVersion, ContinuousDelivery mode). Minor/major bumps only come from a manual `vX.Y.0` tag. `version-tag.yml` tags `v{version}` on push to `main`; `create-release.yml` creates a GitHub Release for every new version tag.
 - **Docker runs inside WSL2** (no Docker Desktop): prefix with `wsl`, e.g. `wsl --cd /mnt/c/repos/MonexUp -e docker compose up -d --build`. Never run `docker compose down -v` or remove volumes without asking. Local containers: `monexup-postgres` (5432, `monexup_db` only), `monexup-api` (5000), `monexup-app` (3000).

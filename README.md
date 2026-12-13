@@ -10,7 +10,7 @@
 
 **MonexUp** é uma plataforma de marketing multinível (MMN) com gerenciamento de doações/assinaturas, processamento de pagamentos PIX via ProxyPay e rastreamento de comissões multi-nível. Construída com **ASP.NET Core 8.0** no backend e **React 18 + TypeScript** no frontend, seguindo o padrão **Domain-Driven Design (DDD)** com arquitetura em camadas.
 
-O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Produtos ficam no **Lofn**, templates no **Dedalo**, pagamentos PIX no **ProxyPay** e utilidades (email, upload) no **zTools** — todos serviços externos, sem submodules.
+O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Produtos ficam no **Lofn**, templates no **Dedalo**, pagamentos PIX no **ProxyPay** — serviços externos, sem submodules. Imagens ficam em storage S3 (DigitalOcean Spaces em produção, MinIO local) e emails saem pela MailerSend.
 
 ---
 
@@ -23,8 +23,7 @@ O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própri
 - 🏗️ **Templates dinâmicos** - Sistema de templates customizáveis para redes
 - 📊 **Gestão de redes** - Gerenciamento de redes, produtos, pedidos e faturas
 - 💰 **Comissões multi-nível** - Rastreamento e cálculo de comissões em cascata
-- 📧 **Envio de emails** - Integração com MailerSend via zTools
-- 🤖 **Integração com IA** - ChatGPT e DALL-E via zTools
+- 📧 **Envio de emails** - Convites de rede via MailerSend
 - ☁️ **Upload de arquivos** - Armazenamento S3-compatible (DigitalOcean Spaces)
 - ⏰ **Tarefas agendadas** - Background service com NCrontab
 
@@ -162,8 +161,10 @@ Este comando irá criar e iniciar os seguintes containers:
 | `monexup-postgres` | PostgreSQL 16 (banco `monexup_db`) | 5432 |
 | `monexup-api` | API principal MonexUp (inclui autenticação) | 5000 |
 | `monexup-app` | Frontend React (Nginx) | 3000 |
+| `monexup-minio` | Storage S3 local (MinIO; console em 9001) | 9000 |
+| `monexup-minio-init` | Cria o bucket `monexup` com leitura pública (roda e sai) | — |
 
-> O `monexup-bg` (BackgroundService) está comentado no `docker-compose.yml`. Lofn, Dedalo, ProxyPay e zTools são APIs externas, configuradas pelas variáveis `LOFN_API_URL`, `DEDALO_API_URL`, `PROXYPAY_API_URL` e `ZTOOLS_API_URL`.
+> O `monexup-bg` (BackgroundService) está comentado no `docker-compose.yml`. Lofn, Dedalo e ProxyPay são APIs externas, configuradas pelas variáveis `LOFN_API_URL`, `DEDALO_API_URL` e `PROXYPAY_API_URL`.
 
 #### 5. Criar o schema do banco
 
@@ -276,7 +277,12 @@ cp .env.example .env
 | `DB_PASSWORD` | Senha do PostgreSQL | ✅ |
 | `DB_NAME` | Nome do banco (padrão: `monexup_db`) | — |
 | `JWT_SECRET` | Segredo do JWT próprio do MonexUp (mín. 32 bytes) → `Jwt__Secret` | ✅ |
-| `ZTOOLS_API_URL` | URL da API do zTools → `zTools__ApiURL` | — |
+| `MONEXUP_S3_ACCESS_KEY` / `MONEXUP_S3_SECRET_KEY` | Credenciais do storage S3 (no Docker local também são usuário/senha do MinIO) → `S3__AccessKey` / `S3__SecretKey` | ✅ |
+| `S3_BUCKET_NAME` | Bucket das imagens (padrão: `monexup`) | — |
+| `S3_PUBLIC_URL` | URL pública base das imagens (padrão: `http://localhost:9000/monexup`) | — |
+| `MONEXUP_MAILERSEND_API_TOKEN` | Token da MailerSend; vazio = convite criado sem email | — |
+| `MAILERSEND_FROM_EMAIL` / `MAILERSEND_FROM_NAME` | Remetente dos emails | — |
+| `INVITE_LINK_BASE_URL` | URL do frontend usada nos links dos emails de convite | — |
 | `PROXYPAY_API_URL` | URL da API do ProxyPay | — |
 | `PROXYPAY_CLIENT_ID` | Client ID do ProxyPay | ✅ |
 | `PROXYPAY_TENANT_ID` | Tenant do ProxyPay (padrão: `monexup`) | — |
@@ -333,7 +339,6 @@ Todo commit usa o prefixo `fix:` (escopo opcional, ex.: `fix(api): correção no
 | **Lofn** | API externa | Produtos / e-commerce |
 | **Dedalo** | API externa | Templates / CMS |
 | **ProxyPay** | API externa | Pagamentos PIX |
-| **[zTools](https://github.com/emaginebr/zTools)** | API externa (legado) | Utilitários (email, IA, S3) |
 
 ### Grafo de Dependências
 
@@ -343,7 +348,8 @@ flowchart LR
     api --> db[("PostgreSQL<br/>monexup_db")]
     api --> lofn["Lofn API"]
     api --> proxypay["ProxyPay API"]
-    api --> ztools["zTools API"]
+    api --> s3[("S3 / MinIO")]
+    api --> mailersend["MailerSend"]
     app --> dedalo["Dedalo API"]
     app --> lofn
 ```
