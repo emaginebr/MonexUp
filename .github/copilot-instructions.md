@@ -1,6 +1,6 @@
 # MonexUp — Copilot Instructions
 
-MonexUp is a multi-level marketing (MMN) platform: donation/subscription management, PIX payments via **ProxyPay** (not Stripe, despite older docs), and multi-level commission tracking. Monorepo: **.NET 8.0** backend + **React 18/TypeScript** frontend, with **NAuth** and **zTools** as git submodules.
+MonexUp is a multi-level marketing (MMN) platform: donation/subscription management, PIX payments via **ProxyPay** (not Stripe, despite older docs), and multi-level commission tracking. Monorepo: **.NET 8.0** backend + **React 18/TypeScript** frontend. Authentication is MonexUp's own (JWT Bearer, users in `monexup_users`); there are no git submodules.
 
 ## Build, test, run
 
@@ -19,13 +19,9 @@ dotnet test backend/MonexUp.UnitTests/MonexUp.UnitTests.csproj --filter "FullyQu
 # API integration tests (MonexUp.ApiTests) — xUnit + Flurl.Http + FluentAssertions against a running API
 dotnet test backend/MonexUp.ApiTests/MonexUp.ApiTests.csproj
 
-# EF Core migrations (MonexUp DB)
+# EF Core migrations (single database monexup_db; chain collapsed into one InitialCreate — DB is created from scratch)
 dotnet ef migrations add <Name> --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
 dotnet ef database update --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
-
-# NAuth submodule migrations need connection string via env var
-ConnectionStrings__NAuthContext="Host=localhost;Port=5432;Database=nauth_db;Username=monexup_user;Password=<password>" \
-  dotnet ef database update --project submodules/NAuth/NAuth.Infra --startup-project submodules/NAuth/NAuth.API
 
 # Frontend
 cd frontend
@@ -42,7 +38,7 @@ Note: `dotnet` CLI commands may be blocked in some sandboxed shells ("Permission
 DDD layered architecture with Factory/Repository pattern:
 
 ```
-MonexUp.API                  → ASP.NET Core Web API (controllers, NAuth middleware)
+MonexUp.API                  → ASP.NET Core Web API (controllers, JWT Bearer auth)
   └─ MonexUp.Application      → DI/IoC wiring (Initializer.cs), ConfigurationParam
        ├─ MonexUp.Domain       → business logic: Services, Entities, Factory (domain factories), Core
        │    └─ MonexUp.DTO     → DTOs, enums (referenced by Domain and API)
@@ -54,20 +50,21 @@ MonexUp.UnitTests             → xUnit + Moq + EF Core InMemory, mirrors Domain
 MonexUp.ApiTests              → xUnit + Flurl.Http + FluentAssertions, hits a running API end-to-end (Controllers/, Fixtures/, Helpers/)
 
 frontend/                  → React 18 + TypeScript (CRA), see structure below
-
-submodules/NAuth               → authentication service (do not modify — see below)
-submodules/zTools               → utility microservice: email, AI (ChatGPT/DALL-E), S3-compatible upload (do not modify)
 ```
+
+zTools (email, S3-compatible upload, slugs) is consumed as a NuGet package/external API (`zTools:ApiURL`) and is legacy (constitution `TODO(ztools)`).
 
 **Factory pattern:** every domain entity has an `I<Entity>DomainFactory` interface (`backend/MonexUp.Domain/Factory/`, e.g. `OrderDomainFactory`, `NetworkDomainFactory`). Models are created/updated by passing a factory into model methods rather than models calling repositories directly.
 
 **DI registration:** all repositories, services, and factories are registered in `backend/MonexUp.Application/Initializer.cs::Configure()`. `MonexUp.API` uses scoped lifetimes (`AddDbContext`); `MonexUp.BackgroundService` uses transient lifetimes with `AddDbContextFactory` — keep this scoped/transient distinction in mind when adding new registrations.
 
-**Auth:** custom "NAuth" scheme wired in `Initializer.cs`, JWT-based, configured via `NAuthSetting` in appsettings.
+**Auth:** MonexUp's own JWT (skill `dotnet-auth`). Endpoints: `POST /Auth/register` (201), `POST /Auth/login`, `GET /Auth/me`, `PUT /User/update`, `POST /User/changePassword` (204), `GET /User/getBySlug/{slug}` (public). JWT Bearer HS256 valid for 90 days, wired by `Initializer.AddAuthenticationMonexUp` from the `Jwt` section (`Secret` ≥ 32 bytes, fail-fast; `Issuer`/`Audience` = `monexup`; `ExpirationDays` = 90). Register/login are rate-limited (10 req/min per IP) and an account is locked for 15 min after 5 wrong passwords. No password-recovery-by-email in this version. The logged user always comes from the `sub` claim (`HttpContext.GetUserSession()` / `User.GetUserId()`), never from body/query.
+
+**Lofn/ProxyPay and the user token:** Lofn and ProxyPay still validate tokens from the old external auth provider, so operations that forwarded the user token (product admin in Lofn, Lofn/ProxyPay store creation, AbacatePay key) respond 503 "Integração temporariamente indisponível." (`ExternalAuthUnavailableException`) until constitution `TODO(auth-integracoes)` is resolved. Product reads and PIX generation via client credentials keep working.
 
 **Configuration:** all secrets/config come through `IConfiguration` from `appsettings.{Environment}.json` (`Development` locally, `Docker` in containers) — never use `Environment.GetEnvironmentVariable()` directly in application code. In Docker, `docker-compose.yml` supplies env vars using `__` as the section separator, which ASP.NET Core maps into the configuration hierarchy.
 
-**Database:** PostgreSQL via EF Core 9.x/Npgsql, lazy-loading proxies enabled. Context: `backend/MonexUp.Infra/Context/MonexUpContext.cs` (namespace `DB.Infra.Context`). Key entities: Users, Networks, UserNetworks (junction), Orders, OrderItems, Invoices, InvoiceFees, Withdrawals, UserProfiles.
+**Database:** PostgreSQL via EF Core 9.x/Npgsql, lazy-loading proxies enabled. Context: `backend/MonexUp.Infra/Context/MonexUpContext.cs` (namespace `DB.Infra.Context`). Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Orders, OrderItems, Invoices, InvoiceFees, Withdrawals, UserProfiles.
 
 ### Lofn integration (products/e-commerce)
 
@@ -86,7 +83,7 @@ Templates/CMS are owned by the separate **Dedalo** project — do not add templa
 ### Frontend structure (`frontend/src/`)
 
 - `Business/` domain logic, `Contexts/` React contexts, `Services/` API clients, `DTO/` TypeScript types, `Infra/` HTTP infra, `Pages/`, `Components/`.
-- Auth via `nauth-react`; payments via `proxypay-react` (PIX QR code flow).
+- Auth: own session in `localStorage` key `mnx.auth` (`{ token, expiresAt, user }`); a 401 clears the session and redirects to `/login`. Payments via `proxypay-react` (PIX QR code flow).
 - i18n via `i18next`, translations in `public/locales/{pt,en,es,fr}/translation.json`.
 - UI: Bootstrap 5 + Material-UI 6 + FontAwesome. Mobile builds via Capacitor 7 (Android).
 - Env vars follow CRA convention: must be prefixed `REACT_APP_` (e.g. `REACT_APP_PROXYPAY_API_URL`, `REACT_APP_LOFN_API_URL`, `REACT_APP_DEDALO_API_URL`).
@@ -95,6 +92,6 @@ Templates/CMS are owned by the separate **Dedalo** project — do not add templa
 
 - **No empty catch blocks.** `catch { }` / `catch (Exception) { }` with no side effect is forbidden in any layer. If best-effort, catch the specific exception type and log via `ILogger` (e.g. `_logger.LogWarning(ex, "context...")`); otherwise let it bubble up.
 - **API response DTOs use Portuguese field names**, e.g. `sucesso` (bool success flag) and `mensagemErro` (error message) via `[JsonPropertyName(...)]` — see `backend/MonexUp.DTO/Billing/BillingApiResult.cs`, `backend/MonexUp.DTO/ProductLink/ProductLinkApiResult.cs`. Follow this naming for new API result DTOs. Domain code/comments frequently mix Portuguese and English.
-- **Submodules (`submodules/NAuth`, `submodules/zTools`) are read-only** from this repo — never edit their code. If a submodule needs a change, tell the user to make it upstream; here you may only bump the submodule pointer (`git submodule update`).
-- **Commit prefixes drive semantic versioning** (GitVersion, ContinuousDelivery mode): `major:`/`breaking:` → major, `feat:`/`feature:` → minor, `fix:`/`patch:` → patch. `version-tag.yml` tags `v{version}` on push to `main`; `create-release.yml` creates GitHub Releases for major/minor bumps only.
-- **Docker is not accessible from this CLI environment** — don't run `docker`/`docker-compose`/`docker exec`. For SQL/DB operations needing a live container, hand the exact commands to the user to run manually.
+- **External projects (Lofn, Dedalo, ProxyPay, zTools) are not edited from this repo.** If one needs a change, tell the user to make it upstream.
+- **Every commit uses the `fix:` prefix** (optional scope, e.g. `fix(api): ...`), even if another prefix is requested (GitVersion, ContinuousDelivery mode). Minor/major bumps only come from a manual `vX.Y.0` tag. `version-tag.yml` tags `v{version}` on push to `main`; `create-release.yml` creates a GitHub Release for every new version tag.
+- **Docker runs inside WSL2** (no Docker Desktop): prefix with `wsl`, e.g. `wsl --cd /mnt/c/repos/MonexUp -e docker compose up -d --build`. Never run `docker compose down -v` or remove volumes without asking. Local containers: `monexup-postgres` (5432, `monexup_db` only), `monexup-api` (5000), `monexup-app` (3000).

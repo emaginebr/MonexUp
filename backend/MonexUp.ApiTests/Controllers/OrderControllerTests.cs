@@ -47,7 +47,7 @@ namespace MonexUp.ApiTests.Controllers
             response.StatusCode.Should().NotBe(401);
         }
 
-        [Fact]
+        [Fact(Skip = ApiTestFixture.ExternalAuthPendingSkipReason)]
         public async Task CreatePixPayment_WithoutNetworkSlug_ShouldReturn400()
         {
             var network = await CreateNetworkAsync();
@@ -82,7 +82,7 @@ namespace MonexUp.ApiTests.Controllers
         public async Task CreatePixPayment_WithoutCellphone_ShouldNotReject()
         {
             // Cellphone is optional. Send empty/null so this test exercises the
-            // tolerant path without depending on NAuth profile state.
+            // tolerant path without depending on the account profile state.
             var payload = TestDataHelper.CreatePixPaymentRequest(
                 productSlug: "non-existent-product",
                 cellphone: string.Empty);
@@ -102,7 +102,7 @@ namespace MonexUp.ApiTests.Controllers
             }
         }
 
-        [Fact]
+        [Fact(Skip = ApiTestFixture.ExternalAuthPendingSkipReason)]
         public async Task Purchase_CreateThenSimulatePayment_ShouldMarkOrderActive()
         {
             // Full purchase: create the charge, pay it (ProxyPay dev simulate),
@@ -164,7 +164,7 @@ namespace MonexUp.ApiTests.Controllers
                 "paying the PIX charge must advance the order Incoming -> Active");
         }
 
-        [Fact]
+        [Fact(Skip = ApiTestFixture.ExternalAuthPendingSkipReason)]
         public async Task Purchase_WhenPaidViaCheckPixStatus_ShouldGenerateCommissionLedger()
         {
             // REGRESSION for the commission-generation fix: OrderController.CheckPixStatus
@@ -251,7 +251,7 @@ namespace MonexUp.ApiTests.Controllers
             // unit tests; a live re-run against the fixed API will exercise the branch above.
         }
 
-        [Fact]
+        [Fact(Skip = ApiTestFixture.ExternalAuthPendingSkipReason)]
         public async Task Purchase_WhenPaid_ShouldNeverSurfaceZeroAmountCommission()
         {
             // REGRESSION for the zero-amount commission fix (BillingFeeService): the ProxyPay

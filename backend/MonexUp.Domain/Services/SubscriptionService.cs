@@ -1,12 +1,11 @@
-using MonexUp.Domain.Interfaces.Factory;
+﻿using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Order;
 using MonexUp.DTO.Payment;
 using MonexUp.DTO.Subscription;
 using MonexUp.Infra.Interfaces.AppServices;
-using NAuth.ACL.Interfaces;
-using NAuth.DTO.User;
+using MonexUp.DTO.User;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,7 +18,7 @@ namespace MonexUp.Domain.Impl.Services
     {
         private readonly IOrderService _orderService;
         private readonly IProxyPayService _proxyPayService;
-        private readonly IUserClient _userClient;
+        private readonly IUserService _userService;
         private readonly INetworkDomainFactory _networkFactory;
         private readonly IOrderDomainFactory _orderFactory;
         private readonly ILofnProductClient _lofnProductClient;
@@ -27,7 +26,7 @@ namespace MonexUp.Domain.Impl.Services
         public SubscriptionService(
             IOrderService orderService,
             IProxyPayService proxyPayService,
-            IUserClient userClient,
+            IUserService userService,
             INetworkDomainFactory networkFactory,
             IOrderDomainFactory orderFactory,
             ILofnProductClient lofnProductClient
@@ -35,7 +34,7 @@ namespace MonexUp.Domain.Impl.Services
         {
             _orderService = orderService;
             _proxyPayService = proxyPayService;
-            _userClient = userClient;
+            _userService = userService;
             _networkFactory = networkFactory;
             _orderFactory = orderFactory;
             _lofnProductClient = lofnProductClient;
@@ -65,45 +64,17 @@ namespace MonexUp.Domain.Impl.Services
                 network = await _proxyPayService.EnsureStoreAsync(network, token, ct);
             }
 
-            // Step 1: complete the buyer's NAuth profile with whatever the
-            // checkout body brought in. Body wins for non-empty values.
-            var user = await _userClient.GetByIdAsync(userId, token);
+            // Step 1: complete the buyer's billing data (phone / CPF-CNPJ) with
+            // whatever the checkout body brought in. Body wins for non-empty values.
+            var user = await _userService.GetByIdAsync(userId);
             if (user == null)
             {
                 return new PixPaymentResult { Sucesso = false, Mensagem = "User not found" };
             }
 
-            var needsUpdate = false;
-
-            if (!string.IsNullOrWhiteSpace(documentId) && documentId != user.IdDocument)
+            if (!string.IsNullOrWhiteSpace(documentId) || !string.IsNullOrWhiteSpace(cellphone))
             {
-                user.IdDocument = documentId;
-                needsUpdate = true;
-            }
-
-            if (!string.IsNullOrWhiteSpace(cellphone))
-            {
-                var currentFirstPhone = user.Phones?.FirstOrDefault()?.Phone;
-                if (cellphone != currentFirstPhone)
-                {
-                    var phones = user.Phones?.ToList() ?? new List<UserPhoneInfo>();
-                    if (phones.Count == 0)
-                    {
-                        phones.Add(new UserPhoneInfo { Phone = cellphone });
-                    }
-                    else
-                    {
-                        phones[0] = new UserPhoneInfo { Phone = cellphone };
-                    }
-                    user.Phones = phones;
-                    needsUpdate = true;
-                }
-            }
-
-            if (needsUpdate)
-            {
-                await _userClient.UpdateAsync(user, token);
-                user = await _userClient.GetByIdAsync(userId, token);
+                user = await _userService.UpdateBillingDataAsync(userId, cellphone, documentId);
             }
 
             if (string.IsNullOrWhiteSpace(user.IdDocument))
@@ -136,7 +107,7 @@ namespace MonexUp.Domain.Impl.Services
             UserInfo seller = null;
             if (sellerId.HasValue && sellerId.Value > 0)
             {
-                seller = await _userClient.GetByIdAsync(sellerId.Value, token);
+                seller = await _userService.GetByIdAsync(sellerId.Value);
             }
 
             var order = _orderService.Get(productId, userId, sellerId, OrderStatusEnum.Incoming);

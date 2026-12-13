@@ -836,7 +836,79 @@
   "billing_ensure_store_error": "Falha ao provisionar a loja.",
   "billing_completion_loading": "Confirmando pagamento...",
   "billing_completion_missing_params": "Parâmetros inválidos.",
-  "billing_completion_unauthorized": "Assinatura inválida.",
+  "billing_completion_invalid_signature": "Assinatura inválida.",
+  "integration_unavailable": "Integração temporariamente indisponível. Tente novamente em alguns minutos.",
+  "auth": {
+    "account_created": "Conta criada com sucesso!",
+    "common": { "loading": "Aguarde..." },
+    "fields": {
+      "name": "Nome",
+      "email": "Email",
+      "phone": "Telefone",
+      "phone_placeholder": "DDD + número, só dígitos",
+      "id_document": "CPF/CNPJ",
+      "id_document_placeholder": "Só dígitos",
+      "password": "Senha",
+      "slug": "Apelido público",
+      "current_password": "Senha atual",
+      "new_password": "Nova senha"
+    },
+    "validation": {
+      "name_required": "Informe o nome.",
+      "email_required": "Informe o email.",
+      "email_invalid": "Email inválido.",
+      "phone_required": "Informe o telefone.",
+      "phone_invalid": "Telefone inválido: use só dígitos, com DDD (10 ou 11 números).",
+      "id_document_required": "Informe o CPF ou CNPJ.",
+      "id_document_invalid": "CPF/CNPJ inválido.",
+      "password_required": "Informe a senha.",
+      "password_policy": "A senha deve ter pelo menos 8 caracteres, com letras e números.",
+      "current_password_required": "Informe a senha atual.",
+      "slug_required": "Informe o apelido.",
+      "slug_invalid": "Apelido inválido: use de 3 a 64 caracteres entre letras minúsculas, números e hífen."
+    },
+    "errors": {
+      "invalid_credentials": "Email ou senha inválidos.",
+      "too_many_attempts": "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+      "email_in_use": "Este email já está em uso.",
+      "slug_in_use": "Este apelido já está em uso. Escolha outro.",
+      "validation": "Verifique os dados informados.",
+      "change_password_rejected": "Senha atual incorreta ou nova senha fora da política (mínimo 8 caracteres, com letras e números).",
+      "generic": "Não foi possível concluir a operação. Tente novamente."
+    },
+    "login": {
+      "eyebrow": "Acesso",
+      "title": "Entrar na sua conta",
+      "subtitle": "Use seu email e senha para acessar o MonexUp.",
+      "no_account": "Ainda não tem conta?",
+      "create_account": "Criar conta",
+      "forgot_password": "Esqueceu a senha?",
+      "submit": "Entrar"
+    },
+    "register": {
+      "eyebrow": "Nova conta",
+      "title": "Crie sua conta",
+      "subtitle": "Preencha seus dados para começar a usar o MonexUp.",
+      "has_account": "Já tem conta?",
+      "sign_in": "Entrar",
+      "submit": "Criar conta"
+    },
+    "account": {
+      "updated": "Conta atualizada com sucesso.",
+      "email_readonly": "O email não pode ser alterado.",
+      "slug_hint": "Usado nos seus links públicos. Letras minúsculas, números e hífen."
+    },
+    "password": {
+      "changed": "Senha alterada com sucesso."
+    },
+    "unavailable": {
+      "eyebrow": "Recurso indisponível",
+      "recovery_title": "Recuperação de senha",
+      "reset_title": "Redefinição de senha",
+      "message": "A recuperação de senha por email não está disponível no momento. Se você lembra da sua senha, entre normalmente; caso contrário, fale com o suporte.",
+      "back_to_login": "Voltar para o login"
+    }
+  },
   "billing_completion_ok": "Pagamento confirmado.",
   "billing_completion_error": "Falha ao registrar comissão.",
   "billing_completion_success_title": "Pagamento confirmado",

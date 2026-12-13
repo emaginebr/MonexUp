@@ -1,8 +1,8 @@
+using MonexUp.DTO.User;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Profile;
-using NAuth.ACL.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,13 +15,13 @@ namespace MonexUp.Domain.Impl.Services
 {
     public class ProfileService : IProfileService
     {
-        private readonly IUserClient _userClient;
+        private readonly IUserService _userService;
         private readonly IUserNetworkDomainFactory _userNetworkFactory;
         private readonly IUserProfileDomainFactory _profileFactory;
 
-        public ProfileService(IUserClient userClient, IUserNetworkDomainFactory userNetworFactory, IUserProfileDomainFactory profileFactory)
+        public ProfileService(IUserService userService, IUserNetworkDomainFactory userNetworFactory, IUserProfileDomainFactory profileFactory)
         {
-            _userClient = userClient;
+            _userService = userService;
             _userNetworkFactory = userNetworFactory;
             _profileFactory = profileFactory;
         }
@@ -37,7 +37,7 @@ namespace MonexUp.Domain.Impl.Services
 
             if (networkAccess.Role != DTO.User.UserRoleEnum.NetworkManager)
             {
-                var user = await _userClient.GetByIdAsync(userId, token);
+                var user = await _userService.GetByIdAsync(userId);
                 if (user == null)
                 {
                     throw new Exception("User not found");

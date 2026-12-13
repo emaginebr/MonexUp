@@ -85,7 +85,7 @@ frontend/                   → React 18 + TypeScript frontend (CRA)
 
 - **Factory pattern for models:** Each entity has a domain factory interface (e.g., `IProductDomainFactory`) used to create/update models. Models receive factories in their methods rather than using repositories directly.
 - **DI registration in `backend/MonexUp.Application/Initializer.cs`:** All repositories, services, and factories are registered here via `Configure()`. API uses scoped lifetime; BackgroundService uses transient with `DbContextFactory`.
-- **NAuth for authentication:** Custom auth scheme ("NAuth") registered in `Initializer.cs`. JWT-based with `NAuthSetting` in appsettings.json.
+- **Authentication (own JWT, skill `dotnet-auth`):** `POST /Auth/register|login`, `GET /Auth/me`, `PUT /User/update`, `POST /User/changePassword`. Users live in `monexup_users`; JWT Bearer HS256 (90 days) configured by `Initializer.AddAuthenticationMonexUp` from the `Jwt` section (`Jwt__Secret` ≥ 32 bytes, fail-fast). The logged user comes from the `sub` claim (`HttpContext.GetUserSession()` / `User.GetUserId()`); never from body/query. NAuth is gone. Lofn/ProxyPay still validate NAuth tokens, so operations that forwarded the user token respond 503 (`ExternalAuthUnavailableException`, see constitution `TODO(auth-integracoes)`).
 - **Configuration via appsettings:** All secrets come from `appsettings.{Environment}.json` (Development for local, Docker for containers). No `Environment.GetEnvironmentVariable()` in the code — everything goes through `IConfiguration`. In Docker, `docker-compose.yml` passes env vars (with `__` separator) that ASP.NET Core maps into the configuration hierarchy.
 - **EF Core with PostgreSQL:** Lazy loading enabled via proxies. Connection string via `ConnectionStrings:MonexUpContext` in appsettings.
 
@@ -93,11 +93,11 @@ frontend/                   → React 18 + TypeScript frontend (CRA)
 
 Entity Framework Core 9.x with Npgsql. Context: `DB.Infra/Context/MonexUpContext.cs`.
 
-Key entities: Users, Networks, UserNetworks (junction), Orders, OrderItems, Invoices, InvoiceFees, Withdrawals, UserProfiles. Products are managed by the external Lofn API via `LofnProductRepository`.
+Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Orders, OrderItems, Invoices, InvoiceFees, Withdrawals, UserProfiles. Products are managed by the external Lofn API via `LofnProductRepository`.
 
 ### Frontend structure
 
-- **Auth:** `nauth-react` package
+- **Auth:** own session in `localStorage` key `mnx.auth` (`{ token, expiresAt, user }`); 401 → clears session and redirects to `/login`
 - **Payment:** `proxypay-react` with PIX QR Code payment
 - **i18n:** `i18next` with languages: pt, en, es, fr (files in `public/locales/{lang}/translation.json`)
 - **UI:** Bootstrap 5 + Material-UI 6 + FontAwesome
@@ -155,15 +155,9 @@ Copy `.env.example` to `.env` and fill in values.
 dotnet ef migrations list --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
 dotnet ef migrations add <Name> --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
 dotnet ef database update --project backend/MonexUp.Infra --startup-project backend/MonexUp.API
-
-# NAuth (submodule) — needs connection string via env var
-ConnectionStrings__NAuthContext="Host=localhost;Port=5432;Database=nauth_db;Username=monexup_user;Password=<password>" \
-  dotnet ef database update --project submodules/NAuth/NAuth.Infra --startup-project submodules/NAuth/NAuth.API
 ```
 
-## Submodules
-
-- **Do NOT modify submodule code.** The submodules (`submodules/NAuth`, `submodules/zTools`) are managed in their own repositories. If a change is needed in a submodule, inform the user so they can make the change in the original repository. Here you may only update the submodule pointer (i.e., `git submodule update` or advance to a newer commit).
+The migration chain was collapsed into a single `InitialCreate` (spec 013): the database is created from scratch with `dotnet ef database update`.
 
 ## Coding Rules
 
@@ -171,7 +165,7 @@ ConnectionStrings__NAuthContext="Host=localhost;Port=5432;Database=nauth_db;User
 
 ## Tool Limitations
 
-- **Docker is NOT accessible** from this CLI environment. Do not attempt to run `docker`, `docker-compose`, or `docker exec` commands. For database operations that require SQL execution, provide the SQL/commands for the user to run manually.
+- **Docker runs inside WSL2** (no Docker Desktop): always prefix with `wsl` — e.g. `wsl --cd /mnt/c/repos/MonexUp -e docker compose up -d --build` (skill `wsl-docker`). Never run `docker compose down -v` or remove volumes without asking.
 
 ## Language
 

@@ -836,7 +836,79 @@
   "billing_ensure_store_error": "Failed to provision store.",
   "billing_completion_loading": "Confirming payment...",
   "billing_completion_missing_params": "Invalid parameters.",
-  "billing_completion_unauthorized": "Invalid signature.",
+  "billing_completion_invalid_signature": "Invalid signature.",
+  "integration_unavailable": "Integration temporarily unavailable. Please try again in a few minutes.",
+  "auth": {
+    "account_created": "Account created successfully!",
+    "common": { "loading": "Please wait..." },
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "phone_placeholder": "Area code + number, digits only",
+      "id_document": "CPF/CNPJ",
+      "id_document_placeholder": "Digits only",
+      "password": "Password",
+      "slug": "Public nickname",
+      "current_password": "Current password",
+      "new_password": "New password"
+    },
+    "validation": {
+      "name_required": "Enter your name.",
+      "email_required": "Enter your email.",
+      "email_invalid": "Invalid email.",
+      "phone_required": "Enter your phone number.",
+      "phone_invalid": "Invalid phone: use digits only, with area code (10 or 11 digits).",
+      "id_document_required": "Enter your CPF or CNPJ.",
+      "id_document_invalid": "Invalid CPF/CNPJ.",
+      "password_required": "Enter your password.",
+      "password_policy": "The password must have at least 8 characters, with letters and numbers.",
+      "current_password_required": "Enter your current password.",
+      "slug_required": "Enter a nickname.",
+      "slug_invalid": "Invalid nickname: use 3 to 64 characters among lowercase letters, numbers and hyphen."
+    },
+    "errors": {
+      "invalid_credentials": "Invalid email or password.",
+      "too_many_attempts": "Too many attempts. Wait a few minutes and try again.",
+      "email_in_use": "This email is already in use.",
+      "slug_in_use": "This nickname is already in use. Choose another one.",
+      "validation": "Please check the information provided.",
+      "change_password_rejected": "Wrong current password or new password outside the policy (at least 8 characters, with letters and numbers).",
+      "generic": "The operation could not be completed. Please try again."
+    },
+    "login": {
+      "eyebrow": "Access",
+      "title": "Sign in to your account",
+      "subtitle": "Use your email and password to access MonexUp.",
+      "no_account": "Don't have an account yet?",
+      "create_account": "Create account",
+      "forgot_password": "Forgot your password?",
+      "submit": "Sign in"
+    },
+    "register": {
+      "eyebrow": "New account",
+      "title": "Create your account",
+      "subtitle": "Fill in your details to start using MonexUp.",
+      "has_account": "Already have an account?",
+      "sign_in": "Sign in",
+      "submit": "Create account"
+    },
+    "account": {
+      "updated": "Account updated successfully.",
+      "email_readonly": "The email cannot be changed.",
+      "slug_hint": "Used in your public links. Lowercase letters, numbers and hyphen."
+    },
+    "password": {
+      "changed": "Password changed successfully."
+    },
+    "unavailable": {
+      "eyebrow": "Feature unavailable",
+      "recovery_title": "Password recovery",
+      "reset_title": "Password reset",
+      "message": "Password recovery by email is not available at the moment. If you remember your password, sign in normally; otherwise, contact support.",
+      "back_to_login": "Back to sign in"
+    }
+  },
   "billing_completion_ok": "Payment confirmed.",
   "billing_completion_error": "Failed to record commission.",
   "billing_completion_success_title": "Payment confirmed",

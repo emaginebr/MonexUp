@@ -4,8 +4,9 @@ using MonexUp.Domain.Impl.Services;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.DTO.Order;
+using MonexUp.DTO.User;
 using MonexUp.Infra.Interfaces.AppServices;
-using NAuth.ACL.Interfaces;
+using MonexUp.Domain.Interfaces.Services;
 using Xunit;
 
 namespace MonexUp.UnitTests.Services
@@ -15,7 +16,7 @@ namespace MonexUp.UnitTests.Services
         private readonly Mock<IOrderDomainFactory> _orderFactory;
         private readonly Mock<IOrderItemDomainFactory> _itemFactory;
         private readonly Mock<ILofnProductClient> _lofnProductClient;
-        private readonly Mock<IUserClient> _userClient;
+        private readonly Mock<IUserService> _userService;
         private readonly OrderService _service;
 
         public OrderServiceTests()
@@ -23,13 +24,13 @@ namespace MonexUp.UnitTests.Services
             _orderFactory = new Mock<IOrderDomainFactory>();
             _itemFactory = new Mock<IOrderItemDomainFactory>();
             _lofnProductClient = new Mock<ILofnProductClient>();
-            _userClient = new Mock<IUserClient>();
+            _userService = new Mock<IUserService>();
 
             _service = new OrderService(
                 _orderFactory.Object,
                 _itemFactory.Object,
                 _lofnProductClient.Object,
-                _userClient.Object,
+                _userService.Object,
                 new Mock<ILogger<OrderService>>().Object);
         }
 
@@ -85,10 +86,10 @@ namespace MonexUp.UnitTests.Services
         }
 
         [Fact]
-        public async Task GetOrderInfo_WhenNAuthUserIsMissing_ShouldDegradeInsteadOfThrowing()
+        public async Task GetOrderInfo_WhenUserIsMissing_ShouldDegradeInsteadOfThrowing()
         {
-            // An order can outlive the NAuth account that placed it; NAuth then
-            // throws on GetByIdAsync. That must not take down /order/list.
+            // An order can outlive the account that placed it; IUserService then
+            // returns null from GetByIdAsync. That must not take down /order/list.
             const long userId = 42;
             const long sellerId = 43;
 
@@ -102,8 +103,8 @@ namespace MonexUp.UnitTests.Services
             order.Setup(m => m.ListItems(It.IsAny<IOrderItemDomainFactory>()))
                 .Returns(new List<IOrderItemModel>());
 
-            _userClient.Setup(c => c.GetByIdAsync(It.IsAny<long>(), It.IsAny<string>()))
-                .ThrowsAsync(new HttpRequestException("404 (Not Found)"));
+            _userService.Setup(c => c.GetByIdAsync(It.IsAny<long>()))
+                .ReturnsAsync((UserInfo)null!);
 
             var info = await _service.GetOrderInfo(order.Object, "bearer-token");
 

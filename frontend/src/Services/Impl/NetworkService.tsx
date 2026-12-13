@@ -28,7 +28,7 @@ const NetworkService: INetworkService = {
     },
     listByNetwork: async (networkSlug: string, token?: string) => {
         // Sends Authorization when a session exists so the backend can
-        // resolve NAuth user profile (name/email) via `GetByIdAsync(token)`.
+        // resolve the member's account data (name/email) for the caller.
         // Endpoint itself is public — anon callers still get the shell,
         // just without user details.
         if (token) {

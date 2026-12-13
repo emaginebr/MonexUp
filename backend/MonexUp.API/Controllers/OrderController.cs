@@ -1,11 +1,10 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.Infra.Interfaces.AppServices;
 using MonexUp.DTO.Order;
 using MonexUp.DTO.Payment;
-using NAuth.ACL.Interfaces;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -19,7 +18,7 @@ namespace MonexUp.API.Controllers
     [ApiController]
     public class OrderController : ControllerBase
     {
-        private readonly IUserClient _userClient;
+        private readonly IUserService _userService;
         private readonly IOrderService _orderService;
         private readonly ISubscriptionService _subscriptionService;
         private readonly INetworkService _networkService;
@@ -29,7 +28,7 @@ namespace MonexUp.API.Controllers
         private readonly ILogger<OrderController> _logger;
 
         public OrderController(
-            IUserClient userClient,
+            IUserService userService,
             IOrderService orderService,
             ISubscriptionService subscriptionService,
             INetworkService networkService,
@@ -39,7 +38,7 @@ namespace MonexUp.API.Controllers
             ILogger<OrderController> logger
         )
         {
-            _userClient = userClient;
+            _userService = userService;
             _orderService = orderService;
             _subscriptionService = subscriptionService;
             _networkService = networkService;
@@ -53,7 +52,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("createPixPayment")]
         public async Task<IActionResult> CreatePixPayment([FromBody] PixPaymentRequest request, CancellationToken ct)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             if (request == null)
@@ -85,7 +84,7 @@ namespace MonexUp.API.Controllers
             long? sellerId = null;
             if (!string.IsNullOrWhiteSpace(request.SellerSlug))
             {
-                var seller = await _userClient.GetBySlugAsync(request.SellerSlug);
+                var seller = await _userService.GetBySlugAsync(request.SellerSlug);
                 if (seller != null) sellerId = seller.UserId;
             }
 
@@ -102,7 +101,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("checkPixStatus/{proxyPayInvoiceId}")]
         public async Task<IActionResult> CheckPixStatus(string proxyPayInvoiceId, CancellationToken ct)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var status = await _proxyPayService.CheckQRCodeStatus(proxyPayInvoiceId);
@@ -143,7 +142,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("simulatePixPayment/{proxyPayInvoiceId}")]
         public async Task<IActionResult> SimulatePixPayment(long proxyPayInvoiceId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             try
@@ -162,7 +161,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("update")]
         public async Task<IActionResult> Update([FromBody] OrderInfo order)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -174,7 +173,7 @@ namespace MonexUp.API.Controllers
         [Authorize]
         public async Task<IActionResult> Search([FromBody] OrderSearchParam param)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -185,7 +184,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("list")]
         public async Task<IActionResult> List([FromBody] OrderParam param)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -202,7 +201,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("getById/{orderId}")]
         public async Task<IActionResult> GetById(long orderId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             return Ok(await _orderService.GetOrderInfo(_orderService.GetById(orderId), HttpContext.GetBearerToken()));
@@ -218,7 +217,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("listInvoices/{orderId}")]
         public async Task<IActionResult> ListInvoices(long orderId, CancellationToken ct)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var order = _orderService.GetById(orderId);
@@ -254,7 +253,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("getInvoice/{orderId}/{invoiceId}")]
         public async Task<IActionResult> GetInvoice(long orderId, long invoiceId, CancellationToken ct)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var order = _orderService.GetById(orderId);

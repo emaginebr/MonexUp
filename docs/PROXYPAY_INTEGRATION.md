@@ -3,7 +3,7 @@
 > Documenta a arquitetura de pagamentos PIX do MonexUp: MonexUp como único gateway do ProxyPay, o ciclo de vida da order (`Incoming → Active`), as duas vias de detecção de pagamento e os endpoints de configuração da AbacatePay API key.
 
 **Created:** 2026-07-01
-**Last Updated:** 2026-07-01
+**Last Updated:** 2026-12-13
 **Feature branch:** `008-backend-proxypay-orders`
 
 ---
@@ -105,7 +105,9 @@ sequenceDiagram
 
 ## Endpoints AbacatePay API key (proxy, write-only)
 
-Move a configuração da AbacatePay key do caminho direto browser→ProxyPay para o MonexUp, que relaia server-side (FR-009, FR-010). NAuth bearer obrigatório; o chamador deve gerenciar a network alvo. A chave **nunca** é devolvida ao browser.
+Move a configuração da AbacatePay key do caminho direto browser→ProxyPay para o MonexUp, que relaia server-side (FR-009, FR-010). JWT Bearer do MonexUp obrigatório; o chamador deve gerenciar a network alvo. A chave **nunca** é devolvida ao browser.
+
+> **Estado atual (spec 013):** o ProxyPay ainda valida o token do usuário por um emissor externo e não aceita o JWT próprio do MonexUp. Por isso os dois endpoints abaixo e a criação de loja no ProxyPay (`EnsureStoreAsync` para networks sem `ProxyPayStoreId`) respondem **503** `"Integração temporariamente indisponível."` (`ExternalAuthUnavailableException`) até a definição de uma credencial de serviço (constitution `TODO(auth-integracoes)`). A geração de PIX com as credenciais do cliente (`ProxyPay:ClientId`) e a consulta de status continuam funcionando para networks que já têm loja provisionada.
 
 ### `PUT /Network/{networkId}/abacatepay-apikey` (novo — write-only)
 
@@ -121,6 +123,7 @@ Grava a AbacatePay API key na store ProxyPay da network.
 | 204    | Chave armazenada no provedor                                      |
 | 400    | Validação / nenhuma store provisionada (`{ sucesso, mensagem }`)  |
 | 403    | Chamador não é o dono da store                                    |
+| 503    | Integração indisponível (`TODO(auth-integracoes)`)                |
 
 **Backend:** resolve o `ProxyPayStoreId` da network → `IProxyPayClient.SetAbacatePayApiKeyAsync(storeId, apiKey, bearerToken)` → `PUT {ProxyPay}/Store/{storeId}/abacatepay-apikey`.
 
@@ -133,7 +136,7 @@ Retorna se há uma chave configurada (nunca o valor).
 { "sucesso": true, "hasAbacatePayApiKey": true }
 ```
 
-**Backend:** `IProxyPayClient.GetHasAbacatePayApiKeyAsync(bearerToken)` → GraphQL do ProxyPay `{ myStore { storeId hasAbacatePayApiKey } }`; retorna a flag da primeira store; `false` em qualquer falha.
+**Backend:** `IProxyPayClient.GetHasAbacatePayApiKeyAsync(bearerToken)` → GraphQL do ProxyPay `{ myStore { storeId hasAbacatePayApiKey } }`; retorna a flag da primeira store; `false` em qualquer falha. Enquanto `TODO(auth-integracoes)` estiver aberto, responde 503 antes de chamar o ProxyPay.
 
 ---
 
@@ -145,7 +148,7 @@ Retorna se há uma chave configurada (nunca o valor).
 | `IOrderService.MarkPaidByInvoiceId` (`OrderService`) | Nova transição idempotente disparada por ambas as vias de detecção                          |
 | `IOrderService.GetByProxyPayInvoiceId` (`OrderService`) | Resolve a order a partir do `ProxyPayInvoiceId` (usado por status e reconciliação)       |
 | `BillingReconciliationService`                       | Backstop: aplica a mesma transição para invoices pagas com browser fechado                   |
-| `IProxyPayClient.SetAbacatePayApiKeyAsync` (`ProxyPayClient`)   | Grava a AbacatePay key na store (server-side, bearer NAuth)                       |
+| `IProxyPayClient.SetAbacatePayApiKeyAsync` (`ProxyPayClient`)   | Grava a AbacatePay key na store (server-side, bearer do usuário; 503 até `TODO(auth-integracoes)`) |
 | `IProxyPayClient.GetHasAbacatePayApiKeyAsync` (`ProxyPayClient`) | Consulta via GraphQL se a store tem chave configurada                            |
 | `ProxyPayService`                                    | Passthroughs para os novos métodos do client (AbacatePay key set / hasKey)                   |
 | `NetworkController`                                  | Expõe os dois endpoints de AbacatePay key (set write-only + status)                          |

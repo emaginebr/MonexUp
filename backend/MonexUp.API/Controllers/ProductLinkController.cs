@@ -1,10 +1,9 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MonexUp.API.Extensions;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.ProductLink;
-using NAuth.ACL.Interfaces;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,16 +15,13 @@ namespace MonexUp.API.Controllers
     public class ProductLinkController : ControllerBase
     {
         private readonly IProductLinkService _service;
-        private readonly IUserClient _userClient;
         private readonly IValidator<ProductLinkInsertInfo> _validator;
 
         public ProductLinkController(
             IProductLinkService service,
-            IUserClient userClient,
             IValidator<ProductLinkInsertInfo> validator)
         {
             _service = service;
-            _userClient = userClient;
             _validator = validator;
         }
 
@@ -33,7 +29,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("")]
         public async Task<IActionResult> Upsert([FromBody] ProductLinkInsertInfo info, CancellationToken ct)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -57,7 +53,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("by-network/{networkId:long}")]
         public IActionResult GetByNetwork(long networkId)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
 
             var result = _service.GetByNetwork(networkId, session.UserId);
@@ -68,7 +64,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("by-user/{userId:long}")]
         public IActionResult GetByUser(long userId)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
 
             var result = _service.GetByUser(userId, session.UserId);
@@ -79,7 +75,7 @@ namespace MonexUp.API.Controllers
         [HttpDelete("by-network/{networkId:long}")]
         public IActionResult DeleteByNetwork(long networkId)
         {
-            var session = _userClient.GetUserInSession(HttpContext);
+            var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
 
             var result = _service.DeleteByNetwork(networkId, session.UserId);

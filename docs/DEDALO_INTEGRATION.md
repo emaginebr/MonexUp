@@ -3,7 +3,7 @@
 > Documenta os gaps, convenções de mapeamento e alterações necessárias no projeto Dedalo para suportar o sistema de templates do MonexUp.
 
 **Created:** 2026-03-30
-**Last Updated:** 2026-03-30
+**Last Updated:** 2026-12-13
 
 ---
 
@@ -38,12 +38,14 @@ O Dedalo precisa ter o tenant `monexup` configurado em `appsettings.json`:
   "Tenants": {
     "monexup": {
       "ConnectionString": "Host=...;Port=5432;Database=monexup_dedalo_db;...",
-      "JwtSecret": "<mesmo JWT secret do NAuth do MonexUp>",
+      "JwtSecret": "<mesmo valor de Jwt:Secret do MonexUp (JWT_SECRET / MONEXUP_JWT_SECRET)>",
       "BucketName": "monexup"
     }
   }
 }
 ```
+
+> As operações de escrita do `packages/template` (partes e variáveis) enviam o token da sessão do MonexUp (`mnx.auth`), emitido pela autenticação própria do MonexUp (JWT HS256, `Issuer`/`Audience` = `monexup`). O Dedalo só aceita esse token se o `JwtSecret` do tenant for o mesmo segredo; a compatibilidade das demais validações do Dedalo (issuer, audience, claims) não foi verificada pela spec 013.
 
 ---
 

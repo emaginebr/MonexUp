@@ -37,7 +37,7 @@ export default function BillingPaymentCompletedPage() {
         const body = await res.json().catch(() => ({}));
         if (res.status === 401) {
           setStatus("error");
-          setMessage(body?.mensagemErro || t("billing_completion_unauthorized", "Assinatura inválida."));
+          setMessage(body?.mensagemErro || t("billing_completion_invalid_signature", "Assinatura inválida."));
         } else if (res.ok && body?.sucesso) {
           if (body?.mensagemSucesso?.toLowerCase().includes("pending")) {
             setStatus("pending");

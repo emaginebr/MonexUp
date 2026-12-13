@@ -1,10 +1,9 @@
-using MonexUp.Domain.Interfaces.Services;
+﻿using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Profile;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Linq;
 using System.Threading.Tasks;
-using NAuth.ACL.Interfaces;
 using MonexUp.API.Extensions;
 
 namespace MonexUp.API.Controllers
@@ -13,12 +12,10 @@ namespace MonexUp.API.Controllers
     [ApiController]
     public class ProfileController : ControllerBase
     {
-        private readonly IUserClient _userClient;
         private readonly IProfileService _profileService;
 
-        public ProfileController(IUserClient userClient, IProfileService profileService)
+        public ProfileController(IProfileService profileService)
         {
-            _userClient = userClient;
             _profileService = profileService;
         }
 
@@ -26,7 +23,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("insert")]
         public async Task<IActionResult> Insert([FromBody] UserProfileInfo profile)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -38,7 +35,7 @@ namespace MonexUp.API.Controllers
         [HttpPost("update")]
         public async Task<IActionResult> Update([FromBody] UserProfileInfo profile)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -50,7 +47,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("delete/{profileId}")]
         public async Task<IActionResult> Delete(long profileId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var token = HttpContext.GetBearerToken();
@@ -62,7 +59,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("listByNetwork/{networkId}")]
         public IActionResult ListByNetwork(long networkId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             return Ok(_profileService.ListByNetwork(networkId)
@@ -75,7 +72,7 @@ namespace MonexUp.API.Controllers
         [HttpGet("getById/{profileId}")]
         public IActionResult GetById(long profileId)
         {
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             return Ok(_profileService.GetUserProfileInfo(_profileService.GetById(profileId)));

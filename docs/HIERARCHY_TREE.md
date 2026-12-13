@@ -3,7 +3,7 @@
 > Read-only admin page ("Árvore Hierárquica") that renders the logged-in member's referrer chain (3 levels up) and referred members (3 levels down) within the active network.
 
 **Created:** 2026-07-06
-**Last Updated:** 2026-07-06
+**Last Updated:** 2026-12-13
 
 ---
 
@@ -70,10 +70,10 @@ branch and nest their own `children` down to level +3.
 ### Endpoint
 
 `GET /Network/hierarchy/{networkId}` on `NetworkController` (base `/Network`,
-`NAuth` scheme). JSON, camelCase.
+JWT Bearer). JSON, camelCase.
 
 - **Authorization:** `[Authorize]`. The caller is taken from the session
-  (`GetUserInSession(HttpContext)`); the tree is always built for
+  (`HttpContext.GetUserSession()`, `sub` claim of the JWT); the tree is always built for
   `session.UserId`, never for an arbitrary user id.
 - **Path param:** `networkId` (long) — the active network to scope the tree to.
   The caller must belong to `networkId`, otherwise the result is
@@ -129,8 +129,8 @@ branch and nest their own `children` down to level +3.
    `UserNetworkRepository.GetByReferrer(networkId, referrerId)`, nesting
    `children`, bounded at depth 3.
 4. Resolve display fields per node:
-   - **Name** via NAuth `IUserClient.GetByIdAsync`, **memoized per distinct
-     user id** (one call per unique member, deduped).
+   - **Name** via `IUserService.GetByIdAsync` (local `monexup_users` table),
+     **memoized per distinct user id** (one lookup per unique member, deduped).
    - **Profile** name via the profile lookup (by `ProfileId`).
    - **Role** / **Status** carried straight from the membership record.
 
@@ -187,8 +187,8 @@ label) and `hierarchyPage.*` (page strings) are added to **pt / en / es / fr**.
 
 ### Performance
 
-Name resolution is **one NAuth call per distinct member** (deduped via
-memoization), which is acceptable for typical networks and meets the
+Name resolution is **one local `monexup_users` lookup per distinct member**
+(deduped via memoization), which is acceptable for typical networks and meets the
 few-seconds page-load target for a fully populated 3-up/3-down tree. For very
 wide trees, a **lazy / expand-on-demand endpoint** is a possible future
 optimization.

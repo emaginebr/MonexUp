@@ -10,35 +10,6 @@ const ImageBusiness: IImageBusiness = {
   init: function (imageService: IImageService): void {
     _imageService = imageService;
   },
-  uploadImageUser: async (file: Blob) => {
-    try {
-      let ret: BusinessResult<string>;
-      let session: AuthSession = AuthFactory.AuthBusiness.getSession();
-      if (!session) {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: "Not logged"
-        };
-      }
-      let retServ = await _imageService.uploadImageUser(file, session.token);
-      if (retServ.success) {
-        return {
-          ...ret,
-          dataResult: retServ.data,
-          sucesso: true
-        };
-      } else {
-        return {
-          ...ret,
-          sucesso: false,
-          mensagem: retServ.messageError
-        };
-      }
-    } catch {
-      throw new Error("Failed to get user by email");
-    }
-  },
   uploadImageNetwork: async (networkId: number, file: Blob) => {
     try {
       let ret: BusinessResult<string>;

@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Modal from "react-bootstrap/Modal";
 import AuthContext from "../../Contexts/Auth/AuthContext";
+import { loginErrorKey } from "../../Infra/Validators/AccountValidators";
 
 /**
  * LoginPasswordModal — vendor-branded login dialog.
@@ -71,7 +72,9 @@ export default function LoginPasswordModal({ show, onClose, onSuccess, initialEm
         const ret = await authContext.loginWithEmail(email.trim(), password);
         setSubmitting(false);
         if (!ret.sucesso) {
-            setError(ret.mensagemErro || t("storefront_action_error"));
+            setError(t(loginErrorKey(ret.httpStatus), {
+                defaultValue: ret.mensagemErro || t("storefront_action_error"),
+            }));
             return;
         }
         onSuccess();

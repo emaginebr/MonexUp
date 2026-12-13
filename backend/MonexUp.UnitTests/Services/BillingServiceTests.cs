@@ -7,7 +7,6 @@ using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Invoice;
 using MonexUp.Infra.Interfaces.AppServices;
-using NAuth.ACL.Interfaces;
 
 namespace MonexUp.UnitTests.Services
 {
@@ -30,7 +29,7 @@ namespace MonexUp.UnitTests.Services
         private readonly Mock<IProxyPayClient> _proxyPayClient;
         private readonly Mock<IProxyPayService> _proxyPayService;
         private readonly Mock<IBillingFeeService> _billingFeeService;
-        private readonly Mock<IUserClient> _userClient;
+        private readonly Mock<IUserService> _userService;
         private readonly Mock<ILofnProductClient> _lofnProductClient;
         private readonly Mock<IConfiguration> _configuration;
         private readonly BillingService _service;
@@ -47,7 +46,7 @@ namespace MonexUp.UnitTests.Services
             _proxyPayClient = new Mock<IProxyPayClient>();
             _proxyPayService = new Mock<IProxyPayService>();
             _billingFeeService = new Mock<IBillingFeeService>();
-            _userClient = new Mock<IUserClient>();
+            _userService = new Mock<IUserService>();
             _lofnProductClient = new Mock<ILofnProductClient>();
             _configuration = new Mock<IConfiguration>();
 
@@ -62,7 +61,7 @@ namespace MonexUp.UnitTests.Services
                 _proxyPayClient.Object,
                 _proxyPayService.Object,
                 _billingFeeService.Object,
-                _userClient.Object,
+                _userService.Object,
                 _lofnProductClient.Object,
                 _configuration.Object,
                 new Mock<ILogger<BillingService>>().Object);

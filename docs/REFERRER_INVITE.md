@@ -3,7 +3,7 @@
 > Manager-initiated network invites that record the inviter as the new member's referrer.
 
 **Created:** 2026-07-03
-**Last Updated:** 2026-08-03 (invite visibility on `/admin/teams`)
+**Last Updated:** 2026-12-13 (own authentication — spec 013)
 
 ---
 
@@ -14,8 +14,8 @@ invitee joins, the inviting manager is recorded as the new member's **referrer**
 via the existing `user_networks.referrer_id` column.
 
 - Membership and referrer live in the existing `monexup_user_networks` table and
-  its `referrer_id` column (nullable, no FK, holds a NAuth `UserId` by
-  convention).
+  its `referrer_id` column (nullable, no FK, holds a `monexup_users.user_id`
+  by convention).
 - Invites sent to e-mails **with no account yet** get their own row in
   `monexup_network_invites` — they cannot live in `monexup_user_networks`, whose
   PK requires a user id. See [Pending invites](#pending-invites-no-account).
@@ -30,8 +30,8 @@ via the existing `user_networks.referrer_id` column.
 
 ## Two Flows
 
-Account existence for the entered email is detected **server-side** through NAuth
-`IUserClient.GetByEmailAsync` (a not-found result means "no account").
+Account existence for the entered email is detected **server-side** through
+`IUserService.GetByEmailAsync` on the local `monexup_users` table (a not-found result means "no account").
 
 ### Flow A — No account (new person)
 
@@ -62,7 +62,7 @@ Account existence for the entered email is detected **server-side** through NAut
 
 ```mermaid
 flowchart TD
-    A["Manager on /admin/teams<br/>clicks Convidar, enters email"] --> B{"Email has account?<br/>(NAuth GetByEmailAsync)"}
+    A["Manager on /admin/teams<br/>clicks Convidar, enters email"] --> B{"Email has account?<br/>(IUserService.GetByEmailAsync)"}
 
     B -- "No" --> C["Token hasAccount=0<br/>no membership created"]
     C --> D["Link: /{networkSlug}/new-seller?invite=token"]
@@ -131,7 +131,7 @@ The secret is read via `IConfiguration` under the key **`Invite:Secret`**
     then consumes the invite row when the token carries an `inviteId`; idempotent.
   - `ListPendingInvites` — manager-only listing of pending no-account invites,
     with the token re-signed per row and inviter names resolved through a cache
-    (one NAuth call per distinct inviter).
+    (one `monexup_users` lookup per distinct inviter).
   - `CancelInvite` — manager-only; sets a pending invite to `Cancelled`.
   - `GetInviteDetail` — verifies the token and returns network + inviter display
     info plus `isForCurrentUser`.
@@ -139,7 +139,7 @@ The secret is read via `IConfiguration` under the key **`Invite:Secret`**
     membership exists (idempotent, no status change).
   - `DeclineInvite` — verifies token and ownership; sets the pending membership
     to `Inactive`.
-- **Endpoints** on `NetworkController` (base `/Network`, `NAuth` scheme).
+- **Endpoints** on `NetworkController` (base `/Network`, JWT Bearer).
   Response DTOs follow the project convention with Portuguese status fields
   (`sucesso`, `mensagemErro`).
 
@@ -172,7 +172,7 @@ loses every trace of an invite the moment the dialog closes.
 | `invite_id` | `bigint` identity | PK. Also travels in the token's 5th segment. |
 | `network_id` | `bigint` | FK → `monexup_networks`, `ON DELETE CASCADE`. |
 | `email` | `varchar(180)` | Stored trimmed + lowercased. |
-| `inviter_user_id` | `bigint` | No FK — users live in the NAuth schema. |
+| `inviter_user_id` | `bigint` | No FK — references `monexup_users.user_id` by convention. |
 | `status` | `int` | `1 = Pending`, `2 = Accepted`, `3 = Cancelled`. |
 | `created_at` | `timestamp` | Defaults to `now() at time zone 'utc'`. |
 | `consumed_at` / `consumed_user_id` | nullable | Set when the invitee signs up and joins. |
@@ -196,7 +196,7 @@ kept as history), plus `(network_id, status)` for the listing.
   qualifier, not permanent provenance.
 - Stale invites are **not** auto-reconciled: if the invitee ignores the link and
   requests access on their own, the pending row lingers until a manager cancels
-  it. Auto-consuming it would need an NAuth e-mail lookup per invite on every
+  it. Auto-consuming it would need a user e-mail lookup per invite on every
   list call.
 
 > `invited_at` is copied by `UserNetworkRepository.ModelToDb`, which does a

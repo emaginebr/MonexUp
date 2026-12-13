@@ -94,18 +94,6 @@ function ImageModal(param: IImageModalParam) {
         */
 
         switch (param.Image) {
-            case ImageTypeEnum.User:
-                var ret = await imageContext.uploadImageUser(blob);
-                if (ret.sucesso) {
-                    if (param.onSuccess) {
-                        param.onSuccess(ret.url);
-                    }
-                }
-                else {
-                    if (param.onError) param.onError(ret.mensagemErro);
-                    return;
-                }
-                break;
             case ImageTypeEnum.Network:
                 var retNetwork = await imageContext.uploadImageNetwork(param.networkId, blob);
                 if (retNetwork.sucesso) {

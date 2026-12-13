@@ -1,4 +1,4 @@
-using MonexUp.Application;
+﻿using MonexUp.Application;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Hosting;
@@ -37,6 +37,7 @@ namespace MonexUp.API
                 ConnectionString = connectionString
             };
             Initializer.Configure(services, config, Configuration);
+            Initializer.AddAuthenticationMonexUp(services, Configuration);
             services.AddControllers();
             services.AddHealthChecks()
                 .AddCheck<HealthChecks.DbHealthCheck>("database", tags: new[] { "ready" });
@@ -45,6 +46,24 @@ namespace MonexUp.API
                 c.SwaggerDoc("v1", new OpenApiInfo { 
                     Title = "MonexUp.API", 
                     Version = "v1" 
+                });
+                c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Informe apenas o token JWT (POST /Auth/login)."
+                });
+                c.AddSecurityRequirement(new OpenApiSecurityRequirement
+                {
+                    {
+                        new OpenApiSecurityScheme
+                        {
+                            Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+                        },
+                        Array.Empty<string>()
+                    }
                 });
             });
             services.AddCors(o => o.AddPolicy("MyPolicy", builder =>
@@ -117,6 +136,23 @@ namespace MonexUp.API
                 {
                     await next();
                 }
+                catch (MonexUp.Domain.Exceptions.MonexUpException ex) when (!context.Response.HasStarted)
+                {
+                    // Erros de negócio esperados (401/400/409/503): sem stack trace no log de erro.
+                    var logger = context.RequestServices.GetRequiredService<ILogger<Startup>>();
+                    logger.LogInformation("Business error {Status} on {Method} {Path}: {Message}",
+                        ex.StatusCode, context.Request.Method, context.Request.Path, ex.Message);
+
+                    context.Response.Clear();
+                    context.Response.StatusCode = ex.StatusCode;
+                    context.Response.ContentType = MediaTypeNames.Application.Json;
+                    await context.Response.WriteAsync(JsonSerializer.Serialize(new
+                    {
+                        sucesso = false,
+                        mensagem = ex.Message,
+                        erros = ex.Errors
+                    }));
+                }
                 catch (Exception ex)
                 {
                     var logger = context.RequestServices.GetRequiredService<ILogger<Startup>>();
@@ -142,6 +178,7 @@ namespace MonexUp.API
             app.UseRouting();
             app.UseCors("MyPolicy");
 
+            app.UseRateLimiter();
             app.UseAuthentication();
             app.UseAuthorization();
 

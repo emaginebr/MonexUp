@@ -1,3 +1,4 @@
+﻿using MonexUp.Domain.Exceptions;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
@@ -39,6 +40,11 @@ namespace MonexUp.Domain.Impl.Services
             {
                 return network.LofnStoreId.Value;
             }
+
+            // O Lofn ainda não aceita o JWT próprio do MonexUp (TODO(auth-integracoes)): a
+            // criação de loja fica indisponível até a spec de integração (FR-015).
+            if (!ProxyPayService.UserTokenIntegrationEnabled)
+                throw new ExternalAuthUnavailableException();
 
             var storeId = await _lofnStoreClient.InsertAsync(network.Name, bearerToken, ct);
 

@@ -4,12 +4,8 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
     User,
     IdCard,
-    Calendar,
     Mail,
     Phone,
-    MapPin,
-    Home,
-    Building2,
     Lock,
     Save,
     ArrowLeft,
@@ -21,7 +17,16 @@ import InviteContext from "../../Contexts/Invite/InviteContext";
 import MessageToast from "../../Components/MessageToast";
 import { MessageToastEnum } from "../../DTO/Enum/MessageToastEnum";
 import UserEditInfo from "../../DTO/Domain/UserEditInfo";
-import UserInfo from "../../DTO/Domain/UserInfo";
+import {
+    onlyDigits,
+    registerErrorKey,
+    updateErrorKey,
+    validateEmail,
+    validateIdDocument,
+    validateName,
+    validatePassword,
+    validatePhone,
+} from "../../Infra/Validators/AccountValidators";
 
 /**
  * SellerAddPage — public seller signup, redesigned to match the Home
@@ -72,19 +77,11 @@ export default function SellerAddPage() {
                             ...userEdit,
                             userId: ret.user.userId,
                             name: ret.user.name,
+                            slug: ret.user.slug,
                             email: ret.user.email,
-                            birthDate: ret.user.birthDate,
                             iddocument: ret.user.idDocument,
-                            pixkey: ret.user.pixKey,
-                            phone: ret.user.phones[0]?.phone,
-                            zipCode: ret.user.addresses[0]?.zipCode,
-                            address: ret.user.addresses[0]?.address,
-                            complement: ret.user.addresses[0]?.complement,
-                            neighborhood: ret.user.addresses[0]?.neighborhood,
-                            city: ret.user.addresses[0]?.city,
-                            state: ret.user.addresses[0]?.state,
+                            phone: ret.user.phone,
                         });
-
                         setInsertMode(false);
                     } else {
                         setUser(userEdit);
@@ -105,96 +102,87 @@ export default function SellerAddPage() {
     const handleSubmit = async (e: React.MouseEvent | React.FormEvent) => {
         e.preventDefault();
 
-        if (!user.password) {
-            throwError(t("sellerAddPage.errors.passwordEmpty"));
-            return;
-        }
-        if (!user.confirmPassword) {
-            throwError(t("sellerAddPage.errors.confirmPasswordEmpty"));
-            return;
-        }
-        if (user.password !== user.confirmPassword) {
-            throwError(t("sellerAddPage.errors.passwordsNotEqual"));
-            return;
-        }
+        const name = (user?.name || "").trim();
+        const email = (user?.email || "").trim();
+        const phone = onlyDigits(user?.phone || "");
+        const idDocument = onlyDigits(user?.iddocument || "");
 
-        // Full payload — NAuth requires slug/imageUrl/isAdmin/roles even when
-        // empty. Missing them triggers a 400 with ModelState validation errors.
-        const userFull: UserInfo = {
-            userId: user.userId ?? 0,
-            slug: "",
-            imageUrl: "",
-            name: user.name || "",
-            email: user.email || "",
-            hash: "",
-            isAdmin: false,
-            birthDate: user.birthDate || "",
-            idDocument: user.iddocument || "",
-            pixKey: user.pixkey || "",
-            password: user.password,
-            roles: [],
-            phones: user.phone ? [{ phone: user.phone }] : [],
-            addresses: (user.zipCode || user.address)
-                ? [{
-                    zipCode: user.zipCode || "",
-                    address: user.address || "",
-                    complement: user.complement || "",
-                    neighborhood: user.neighborhood || "",
-                    city: user.city || "",
-                    state: user.state || "",
-                }]
-                : [],
-            createAt: "",
-            updateAt: "",
-        };
+        const fieldError =
+            validateName(name) ||
+            (insertMode ? validateEmail(email) : null) ||
+            validatePhone(phone) ||
+            validateIdDocument(idDocument);
+        if (fieldError) {
+            throwError(t(fieldError));
+            return;
+        }
 
         if (insertMode) {
-            let ret = await userContext.insert(userFull);
-            if (ret.sucesso) {
-                // Referrer-invite (no-account) flow: log the freshly created
-                // account in, then join it to the network via the invite token.
-                if (inviteToken) {
-                    const retLogin = await authContext.loginWithEmail(
-                        user.email,
-                        user.password
-                    );
-                    if (!retLogin.sucesso) {
-                        throwError(retLogin.mensagemErro);
-                        return;
-                    }
-                    const retJoin = await inviteContext.join(inviteToken);
-                    if (!retJoin.sucesso) {
-                        throwError(retJoin.mensagemErro);
-                        return;
-                    }
-                    showSuccessMessage(t("sellerAddPage.inviteJoined"));
-                    navigate("/admin/dashboard");
-                    return;
-                }
-                // Regular signup: log in with the fresh credentials and hand
-                // the user off to the admin dashboard.
-                const retLogin = await authContext.loginWithEmail(
-                    user.email,
-                    user.password
-                );
-                showSuccessMessage(ret.mensagemSucesso);
-                if (retLogin?.sucesso === false) {
-                    // Login failed for some reason — send to login page as
-                    // fallback rather than dropping the user on a broken state.
-                    navigate("/account/login");
-                    return;
-                }
-                navigate("/admin/dashboard");
-            } else {
-                throwError(ret.mensagemErro);
+            if (!user.password) {
+                throwError(t("sellerAddPage.errors.passwordEmpty"));
+                return;
             }
+            const passwordError = validatePassword(user.password);
+            if (passwordError) {
+                throwError(t(passwordError));
+                return;
+            }
+            if (!user.confirmPassword) {
+                throwError(t("sellerAddPage.errors.confirmPasswordEmpty"));
+                return;
+            }
+            if (user.password !== user.confirmPassword) {
+                throwError(t("sellerAddPage.errors.passwordsNotEqual"));
+                return;
+            }
+
+            // `/Auth/register` creates the account and already returns a
+            // session token — no separate login round-trip is needed.
+            const ret = await userContext.insert({
+                name,
+                email,
+                phone,
+                idDocument,
+                password: user.password,
+            });
+            if (!ret.sucesso) {
+                throwError(
+                    ret.httpStatus === "400" && ret.mensagemErro
+                        ? ret.mensagemErro
+                        : t(registerErrorKey(ret.httpStatus))
+                );
+                return;
+            }
+            // Referrer-invite (no-account) flow: join the freshly created
+            // account to the network via the invite token.
+            if (inviteToken) {
+                const retJoin = await inviteContext.join(inviteToken);
+                if (!retJoin.sucesso) {
+                    throwError(retJoin.mensagemErro);
+                    return;
+                }
+                showSuccessMessage(t("sellerAddPage.inviteJoined"));
+                navigate("/admin/dashboard");
+                return;
+            }
+            showSuccessMessage(t("auth.account_created"));
+            navigate("/admin/dashboard");
         } else {
-            let ret = await userContext.update(userFull);
+            const ret = await userContext.update({
+                name,
+                slug: user.slug || "",
+                phone,
+                idDocument,
+            });
             if (ret.sucesso) {
-                showSuccessMessage(ret.mensagemSucesso);
+                showSuccessMessage(t("auth.account.updated"));
                 navigate("/admin/dashboard");
             } else {
-                throwError(ret.mensagemErro);
+                throwError(
+                    ret.httpStatus === "400" && ret.mensagemErro
+                        ? ret.mensagemErro
+                        : t(updateErrorKey(ret.httpStatus))
+                );
             }
         }
     };
@@ -310,32 +298,6 @@ export default function SellerAddPage() {
                                             </div>
                                         </div>
 
-                                        <div className="md:col-span-3">
-                                            <label className={labelBase} htmlFor="seller-birthday">
-                                                {t("sellerAddPage.birthdayLabel")}
-                                            </label>
-                                            <div className="relative">
-                                                <span className={iconWrap}>
-                                                    <Calendar size={16} aria-hidden="true" />
-                                                </span>
-                                                <input
-                                                    id="seller-birthday"
-                                                    type="date"
-                                                    className={inputBase}
-                                                    placeholder={t(
-                                                        "sellerAddPage.birthdayPlaceholder"
-                                                    )}
-                                                    value={user?.birthDate ?? ""}
-                                                    onChange={(e) =>
-                                                        setUser({
-                                                            ...user,
-                                                            birthDate: e.target.value,
-                                                        })
-                                                    }
-                                                />
-                                            </div>
-                                        </div>
-
                                         <div className="md:col-span-4">
                                             <label className={labelBase} htmlFor="seller-email">
                                                 {t("sellerAddPage.emailLabel")}
@@ -350,6 +312,8 @@ export default function SellerAddPage() {
                                                     className={inputBase}
                                                     placeholder={t("sellerAddPage.emailPlaceholder")}
                                                     value={user?.email ?? ""}
+                                                    readOnly={!insertMode}
+                                                    disabled={!insertMode}
                                                     onChange={(e) =>
                                                         setUser({ ...user, email: e.target.value })
                                                     }
@@ -380,170 +344,11 @@ export default function SellerAddPage() {
                                     </div>
                                 </div>
 
-                                {/* Section: Address ---------------------- */}
-                                <div>
-                                    <SectionHeading
-                                        index="02"
-                                        title={t("sellerAddPage.sectionAddress")}
-                                    />
-
-                                    <div className="grid grid-cols-12 gap-3">
-                                        <div className="col-span-4">
-                                            <label className={labelBase} htmlFor="seller-zip">
-                                                {t("sellerAddPage.zipCodeLabel")}
-                                            </label>
-                                            <div className="relative">
-                                                <span className={iconWrap}>
-                                                    <MapPin size={16} aria-hidden="true" />
-                                                </span>
-                                                <input
-                                                    id="seller-zip"
-                                                    type="text"
-                                                    className={inputBase}
-                                                    placeholder={t(
-                                                        "sellerAddPage.zipCodePlaceholder"
-                                                    )}
-                                                    value={user?.zipCode ?? ""}
-                                                    onChange={(e) =>
-                                                        setUser({
-                                                            ...user,
-                                                            zipCode: e.target.value,
-                                                        })
-                                                    }
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="col-span-8">
-                                            <label className={labelBase} htmlFor="seller-address">
-                                                {t("sellerAddPage.addressLabel")}
-                                            </label>
-                                            <div className="relative">
-                                                <span className={iconWrap}>
-                                                    <Home size={16} aria-hidden="true" />
-                                                </span>
-                                                <input
-                                                    id="seller-address"
-                                                    type="text"
-                                                    className={inputBase}
-                                                    placeholder={t(
-                                                        "sellerAddPage.addressPlaceholder"
-                                                    )}
-                                                    value={user?.address ?? ""}
-                                                    onChange={(e) =>
-                                                        setUser({
-                                                            ...user,
-                                                            address: e.target.value,
-                                                        })
-                                                    }
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="col-span-6">
-                                            <label className={labelBase} htmlFor="seller-complement">
-                                                {t("sellerAddPage.complementLabel")}
-                                            </label>
-                                            <div className="relative">
-                                                <span className={iconWrap}>
-                                                    <Building2 size={16} aria-hidden="true" />
-                                                </span>
-                                                <input
-                                                    id="seller-complement"
-                                                    type="text"
-                                                    className={inputBase}
-                                                    placeholder={t(
-                                                        "sellerAddPage.complementPlaceholder"
-                                                    )}
-                                                    value={user?.complement ?? ""}
-                                                    onChange={(e) =>
-                                                        setUser({
-                                                            ...user,
-                                                            complement: e.target.value,
-                                                        })
-                                                    }
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="col-span-6">
-                                            <label
-                                                className={labelBase}
-                                                htmlFor="seller-neighborhood"
-                                            >
-                                                {t("sellerAddPage.neighborhoodLabel")}
-                                            </label>
-                                            <div className="relative">
-                                                <span className={iconWrap}>
-                                                    <MapPin size={16} aria-hidden="true" />
-                                                </span>
-                                                <input
-                                                    id="seller-neighborhood"
-                                                    type="text"
-                                                    className={inputBase}
-                                                    placeholder={t(
-                                                        "sellerAddPage.neighborhoodPlaceholder"
-                                                    )}
-                                                    value={user?.neighborhood ?? ""}
-                                                    onChange={(e) =>
-                                                        setUser({
-                                                            ...user,
-                                                            neighborhood: e.target.value,
-                                                        })
-                                                    }
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="col-span-8">
-                                            <label className={labelBase} htmlFor="seller-city">
-                                                {t("sellerAddPage.cityLabel")}
-                                            </label>
-                                            <div className="relative">
-                                                <span className={iconWrap}>
-                                                    <Building2 size={16} aria-hidden="true" />
-                                                </span>
-                                                <input
-                                                    id="seller-city"
-                                                    type="text"
-                                                    className={inputBase}
-                                                    placeholder={t("sellerAddPage.cityPlaceholder")}
-                                                    value={user?.city ?? ""}
-                                                    onChange={(e) =>
-                                                        setUser({ ...user, city: e.target.value })
-                                                    }
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="col-span-4">
-                                            <label className={labelBase} htmlFor="seller-state">
-                                                {t("sellerAddPage.stateLabel")}
-                                            </label>
-                                            <div className="relative">
-                                                <span className={iconWrap}>
-                                                    <MapPin size={16} aria-hidden="true" />
-                                                </span>
-                                                <input
-                                                    id="seller-state"
-                                                    type="text"
-                                                    className={inputBase}
-                                                    placeholder={t("sellerAddPage.statePlaceholder")}
-                                                    value={user?.state ?? ""}
-                                                    onChange={(e) =>
-                                                        setUser({ ...user, state: e.target.value })
-                                                    }
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
                                 {/* Section: Password (insert only) -------- */}
                                 {insertMode && (
                                     <div>
                                         <SectionHeading
-                                            index="03"
+                                            index="02"
                                             title={t("sellerAddPage.sectionPassword")}
                                         />
 

@@ -81,9 +81,8 @@ export default function VendorProductPage() {
     const isLoggedIn = Boolean(authContext.sessionInfo);
 
     // Whenever the logged-in user changes, refill buyer form. Depends on
-    // sessionInfo.userId (primitive) not the whole object — nauth.refreshUser()
-    // mutates the sessionInfo reference on every call, which would otherwise
-    // cause an infinite getMe loop.
+    // sessionInfo.userId (primitive) not the whole object, so a session
+    // refresh does not trigger another getMe.
     const loadedForUserIdRef = useRef<number | null>(null);
     const sessionUserId = authContext.sessionInfo?.userId ?? null;
     const sessionName = authContext.sessionInfo?.name || "";
@@ -102,44 +101,26 @@ export default function VendorProductPage() {
             email: sessionEmail,
         }));
 
-        // Guard: skip once we've already loaded usable data for this userId.
-        // We only mark ref as loaded when we ACTUALLY received idDocument or
-        // phone — otherwise the next mount/effect retries. This prevents a
-        // stale partial refresh from permanently blocking the fetch.
+        // Guard: skip once we've already loaded the account for this userId.
         if (loadedForUserIdRef.current === sessionUserId) return;
 
         let cancelled = false;
-        // NAuth's refresh sometimes resolves before the session is fully
-        // hydrated and returns a user without phones/idDocument. Retry with
-        // exponential backoff until we get something usable or hit the cap.
-        const delays = [0, 400, 1200, 2500];
         (async () => {
-            for (const wait of delays) {
-                if (cancelled) return;
-                if (wait) await new Promise((r) => setTimeout(r, wait));
-                if (cancelled) return;
-                try {
-                    const ret = await userContext.getMe();
-                    if (cancelled) return;
-                    const u = ret?.user;
-                    if (!u) continue;
-                    const phoneDigits = u.phones?.[0]?.phone || "";
-                    const gotUsable = Boolean(u.idDocument || phoneDigits);
-                    setBuyer((b) => ({
-                        ...b,
-                        name: u.name || b.name,
-                        email: u.email || b.email,
-                        cpf: u.idDocument || b.cpf,
-                        phone: phoneDigits || b.phone,
-                    }));
-                    if (gotUsable) {
-                        loadedForUserIdRef.current = sessionUserId;
-                        return;
-                    }
-                } catch {
-                    // Try again on next tick.
-                }
+            const ret = await userContext.getMe();
+            if (cancelled) return;
+            const u = ret?.user;
+            if (!ret?.sucesso || !u) {
+                console.warn("VendorProductPage: falha ao carregar a conta (GET /Auth/me)", ret?.mensagemErro);
+                return;
             }
+            setBuyer((b) => ({
+                ...b,
+                name: u.name || b.name,
+                email: u.email || b.email,
+                cpf: u.idDocument || b.cpf,
+                phone: u.phone || b.phone,
+            }));
+            loadedForUserIdRef.current = sessionUserId;
         })();
         return () => {
             cancelled = true;

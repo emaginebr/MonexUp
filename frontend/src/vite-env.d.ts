@@ -22,7 +22,6 @@ declare namespace NodeJS {
     readonly REACT_APP_WEBSITE_NAME?: string;
     readonly REACT_APP_TENANT_ID?: string;
     readonly REACT_APP_API_URL?: string;
-    readonly REACT_APP_NAUTH_API_URL?: string;
     readonly REACT_APP_LOFN_API_URL?: string;
     readonly REACT_APP_DEDALO_API_URL?: string;
     readonly REACT_APP_PROXYPAY_API_URL?: string;
@@ -38,7 +37,6 @@ declare namespace NodeJS {
 interface ImportMetaEnv {
   readonly VITE_TENANT_ID?: string;
   readonly VITE_API_URL?: string;
-  readonly VITE_NAUTH_API_URL?: string;
   readonly VITE_LOFN_API_URL?: string;
   readonly VITE_DEDALO_API_URL?: string;
   readonly VITE_PROXYPAY_API_URL?: string;

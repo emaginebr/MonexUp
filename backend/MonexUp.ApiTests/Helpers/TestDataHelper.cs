@@ -51,7 +51,7 @@ namespace MonexUp.ApiTests.Helpers
             return new InviteRequestInfo
             {
                 NetworkId = networkId,
-                // Random address so it never resolves to a real NAuth account —
+                // Random address so it never resolves to a real MonexUp account —
                 // this is the no-account branch of InviteByEmail.
                 Email = email ?? $"invitee-{uniqueId}@apitests.invalid"
             };

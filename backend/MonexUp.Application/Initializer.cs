@@ -1,4 +1,15 @@
-﻿using Core.Domain;
+﻿using Microsoft.AspNetCore.Builder;
+﻿using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.IdentityModel.Tokens;
+using MonexUp.DTO.Auth;
+using MonexUp.DTO.Settings;
+using MonexUp.DTO.User;
+using MonexUp.Infra.Interfaces.AppServices;
+using Core.Domain;
 using Core.Domain.Cloud;
 using Core.Domain.Repository;
 using DB.Infra;
@@ -17,9 +28,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using System;
-using NAuth.ACL;
-using NAuth.ACL.Interfaces;
-using NAuth.DTO.Settings;
 using zTools.ACL;
 using zTools.ACL.Interfaces;
 using zTools.DTO.Settings;
@@ -128,6 +136,7 @@ namespace MonexUp.Application
             injectDependency(typeof(IInvoiceFeeRepository<IInvoiceFeeModel, IInvoiceFeeDomainFactory>), typeof(InvoiceFeeRepository), services, scoped);
             injectDependency(typeof(INetworkRepository<INetworkModel, INetworkDomainFactory>), typeof(NetworkRepository), services, scoped);
             injectDependency(typeof(INetworkInviteRepository<INetworkInviteModel, INetworkInviteDomainFactory>), typeof(NetworkInviteRepository), services, scoped);
+            injectDependency(typeof(IUserRepository<IUserModel, IUserDomainFactory>), typeof(UserRepository), services, scoped);
             injectDependency(typeof(IOrderRepository<IOrderModel, IOrderDomainFactory>), typeof(OrderRepository), services, scoped);
             injectDependency(typeof(IOrderItemRepository<IOrderItemModel, IOrderItemDomainFactory>), typeof(OrderItemRepository), services, scoped);
             injectDependency(typeof(IProductLinkRepository<IProductLinkModel, IProductLinkDomainFactory>), typeof(ProductLinkRepository), services, scoped);
@@ -140,9 +149,17 @@ namespace MonexUp.Application
             injectDependency(typeof(ILofnProductClient), typeof(DB.Infra.AppServices.LofnProductClient), services, scoped);
             #endregion
 
-            #region NAuth
-            services.Configure<NAuthSetting>(configuration.GetSection("NAuth"));
-            services.AddNAuth();
+            #region Http
+            // IHttpClientFactory (Lofn/ProxyPay clients) e HttpClient (zTools) — antes vinham
+            // registrados indiretamente pelo pacote de autenticação anterior.
+            services.AddHttpClient();
+            services.AddTransient(sp => sp.GetRequiredService<System.Net.Http.IHttpClientFactory>().CreateClient(string.Empty));
+            #endregion
+
+            #region Auth
+            services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
+            injectDependency(typeof(IJwtTokenAppService), typeof(DB.Infra.AppServices.JwtTokenAppService), services, scoped);
+            injectDependency(typeof(IPasswordHashAppService), typeof(DB.Infra.AppServices.PasswordHashAppService), services, scoped);
             #endregion
 
             #region zTools
@@ -161,6 +178,8 @@ namespace MonexUp.Application
             #endregion
 
             #region Service
+            injectDependency(typeof(IUserService), typeof(UserService), services, scoped);
+            injectDependency(typeof(IAuthService), typeof(AuthService), services, scoped);
             injectDependency(typeof(INetworkService), typeof(NetworkService), services, scoped);
             injectDependency(typeof(IInviteTokenSigner), typeof(InviteTokenSigner), services, scoped);
             injectDependency(typeof(IProfileService), typeof(ProfileService), services, scoped);
@@ -178,6 +197,7 @@ namespace MonexUp.Application
             injectDependency(typeof(IInvoiceFeeDomainFactory), typeof(InvoiceFeeDomainFactory), services, scoped);
             injectDependency(typeof(INetworkDomainFactory), typeof(NetworkDomainFactory), services, scoped);
             injectDependency(typeof(INetworkInviteDomainFactory), typeof(NetworkInviteDomainFactory), services, scoped);
+            injectDependency(typeof(IUserDomainFactory), typeof(UserDomainFactory), services, scoped);
             injectDependency(typeof(IOrderDomainFactory), typeof(OrderDomainFactory), services, scoped);
             injectDependency(typeof(IOrderItemDomainFactory), typeof(OrderItemDomainFactory), services, scoped);
             injectDependency(typeof(IProductLinkDomainFactory), typeof(ProductLinkDomainFactory), services, scoped);
@@ -188,12 +208,64 @@ namespace MonexUp.Application
             #region Validators
             services.AddScoped<IValidator<ProductLinkInsertInfo>, ProductLinkInsertInfoValidator>();
             services.AddScoped<IValidator<EnsureStoreRequest>, EnsureStoreRequestValidator>();
+            services.AddScoped<IValidator<RegisterInfo>, RegisterInfoValidator>();
+            services.AddScoped<IValidator<LoginInfo>, LoginInfoValidator>();
+            services.AddScoped<IValidator<UserUpdateInfo>, UserUpdateInfoValidator>();
+            services.AddScoped<IValidator<ChangePasswordInfo>, ChangePasswordInfoValidator>();
             #endregion
-
-
-            services.AddAuthentication("NAuth")
-                .AddScheme<AuthenticationSchemeOptions, NAuthHandler>("NAuth", options => { });
-
         }
+
+        /// <summary>
+        /// JWT Bearer próprio do MonexUp (skill dotnet-auth). Falha na subida se o secret
+        /// tiver menos de 32 bytes ou a expiração não for positiva.
+        /// </summary>
+        public static void AddAuthenticationMonexUp(IServiceCollection services, IConfiguration configuration)
+        {
+            var jwt = configuration.GetSection("Jwt").Get<JwtSettings>() ?? new JwtSettings();
+
+            if (Encoding.UTF8.GetByteCount(jwt.Secret ?? string.Empty) < JwtSettings.MIN_SECRET_BYTES)
+                throw new InvalidOperationException(
+                    $"Jwt:Secret deve ter pelo menos {JwtSettings.MIN_SECRET_BYTES} bytes. Defina a variável Jwt__Secret.");
+            if (jwt.ExpirationDays <= 0)
+                throw new InvalidOperationException("Jwt:ExpirationDays deve ser maior que zero.");
+
+            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(options =>
+                {
+                    options.MapInboundClaims = false;
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = jwt.Issuer,
+                        ValidateAudience = true,
+                        ValidAudience = jwt.Audience,
+                        ValidateLifetime = true,
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Secret)),
+                        ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
+                        ClockSkew = TimeSpan.FromMinutes(1),
+                        NameClaimType = "name",
+                        RoleClaimType = "role"
+                    };
+                });
+            services.AddAuthorization();
+
+            // Rate limit por IP nos endpoints anônimos de autenticação (FR-012).
+            services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.AddPolicy(AUTH_RATE_LIMIT_POLICY, context =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 10,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0
+                        }));
+            });
+        }
+
+        public const string AUTH_RATE_LIMIT_POLICY = "auth";
     }
 }

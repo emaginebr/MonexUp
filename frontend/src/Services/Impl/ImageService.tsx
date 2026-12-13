@@ -7,11 +7,6 @@ const ImageService: IImageService = {
     init: function (htppClient: IHttpClient): void {
         _httpClient = htppClient;
     },
-    uploadImageUser: async (file: Blob, token: string) => {
-        const formData = new FormData();
-        formData.append('file', file, 'cropped.jpg');
-        return await _httpClient.doPostFormDataAuth<string>("/Image/uploadImageUser", formData, token);
-    },
     uploadImageNetwork: async (networkId: number, file: Blob, token: string) => {
         const formData = new FormData();
         formData.append('file', file, 'cropped.jpg');

@@ -7,21 +7,18 @@ import { Link, useNavigate } from 'react-router-dom';
 import AuthContext from '../Contexts/Auth/AuthContext';
 import NavDropdown from 'react-bootstrap/NavDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBox, faBuilding, faCancel, faCircleUser, faClose, faCog, faDollar, faFileWord, faHome, faImage, faLock, faPencil, faSearch, faSignInAlt, faUser, faUserCog, faUserGear, faUserGroup, faUserMd } from '@fortawesome/free-solid-svg-icons';
+import { faBox, faBuilding, faCancel, faCircleUser, faClose, faCog, faDollar, faFileWord, faHome, faLock, faPencil, faSearch, faSignInAlt, faUser, faUserCog, faUserGear, faUserGroup, faUserMd } from '@fortawesome/free-solid-svg-icons';
 import MessageToast from './MessageToast';
 import { MessageToastEnum } from '../DTO/Enum/MessageToastEnum';
 import { UserRoleEnum } from '../DTO/Enum/UserRoleEnum';
 import NetworkContext from '../Contexts/Network/NetworkContext';
 import InvoiceContext from '../Contexts/Invoice/InvoiceContext';
 import StatementSearchParam from '../DTO/Domain/StatementSearchParam';
-import { ImageModal, ImageTypeEnum } from './ImageModal';
 import { useTranslation } from 'react-i18next';
 import { MenuLanguage } from './Functions';
 
 
 export default function Menu() {
-
-  const [showImageModal, setShowImageModal] = useState<boolean>(false);
 
   const [showMessage, setShowMessage] = useState<boolean>(false);
   const [messageText, setMessageText] = useState<string>("");
@@ -93,11 +90,6 @@ export default function Menu() {
         messageText={messageText}
         onClose={() => setShowMessage(false)}
       ></MessageToast>
-      <ImageModal
-        Image={ImageTypeEnum.User}
-        show={showImageModal}
-        onClose={() => setShowImageModal(false)}
-      />
       <Navbar expand="lg" className="navbar-dark mnx-navbar">
         <Container>
           <Link className='navbar-brand' to="/">
@@ -271,9 +263,6 @@ export default function Menu() {
                       <span>{authContext.sessionInfo.name}</span>
                     </>
                   } id="basic-nav-dropdown">
-                    <NavDropdown.Item onClick={() => setShowImageModal(true)}>
-                      <FontAwesomeIcon icon={faImage} fixedWidth /> {t('change_picture')}
-                    </NavDropdown.Item>
                     <NavDropdown.Item onClick={async () => {
                       navigate("/admin/edit-account");
                     }}><FontAwesomeIcon icon={faPencil} fixedWidth /> {t('edit_account')}</NavDropdown.Item>

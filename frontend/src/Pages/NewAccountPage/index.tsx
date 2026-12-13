@@ -1,219 +1,160 @@
-import { useContext, useState } from "react";
+import { FormEvent, useContext, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import Footer from "../HomePage/Footer";
-import MessageToast from "../../Components/MessageToast";
-import { MessageToastEnum } from "../../DTO/Enum/MessageToastEnum";
 import UserContext from "../../Contexts/User/UserContext";
-import AuthContext from "../../Contexts/Auth/AuthContext";
-import UserInfo from "../../DTO/Domain/UserInfo";
+import NetworkContext from "../../Contexts/Network/NetworkContext";
+import AuthShell from "../../Components/Auth/AuthShell";
+import AuthField, { authLink, authPrimaryButton } from "../../Components/Auth/AuthField";
+import {
+    onlyDigits,
+    registerErrorKey,
+    validateEmail,
+    validateIdDocument,
+    validateName,
+    validatePassword,
+    validatePhone,
+} from "../../Infra/Validators/AccountValidators";
 
-const inputBase =
-    "block w-full h-12 px-3.5 rounded-md border border-neutral-300 bg-white " +
-    "text-graphite-900 placeholder:text-graphite-400 " +
-    "hover:border-graphite-400 " +
-    "focus:border-orange-500 focus:ring-3 focus:ring-orange-500/20 focus:outline-none " +
-    "transition-colors duration-fast";
-const buttonBase =
-    "cta-primary inline-flex items-center justify-center w-full h-12 px-5 rounded-md " +
-    "bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-glow-md " +
-    "transition-colors duration-fast disabled:opacity-60 disabled:cursor-not-allowed";
+type Field = "name" | "email" | "phone" | "idDocument" | "password";
 
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
+/**
+ * NewAccountPage — `/account/new-account`. Creates the account through
+ * `POST /Auth/register`; the API returns the session, so the user lands
+ * logged in on the dashboard.
+ */
 export default function NewAccountPage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const userContext = useContext(UserContext);
-    const authContext = useContext(AuthContext);
+    const networkContext = useContext(NetworkContext);
 
-    const [dialog, setDialog] = useState<MessageToastEnum>(MessageToastEnum.Error);
-    const [showMessage, setShowMessage] = useState<boolean>(false);
-    const [messageText, setMessageText] = useState<string>("");
+    const [values, setValues] = useState<Record<Field, string>>({
+        name: "",
+        email: "",
+        phone: "",
+        idDocument: "",
+        password: "",
+    });
+    const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+    const [formError, setFormError] = useState<string>("");
 
-    const [name, setName] = useState<string>("");
-    const [email, setEmail] = useState<string>("");
-    const [password, setPassword] = useState<string>("");
-    const [confirmPassword, setConfirmPassword] = useState<string>("");
-    const [submitting, setSubmitting] = useState<boolean>(false);
+    const set = (field: Field) => (value: string) => setValues((v) => ({ ...v, [field]: value }));
 
-    const showError = (msg: string) => {
-        setDialog(MessageToastEnum.Error);
-        setMessageText(msg);
-        setShowMessage(true);
-    };
-    const showSuccess = (msg: string) => {
-        setDialog(MessageToastEnum.Success);
-        setMessageText(msg);
-        setShowMessage(true);
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
-        if (!name.trim()) {
-            showError(t("name_required") || "Informe o nome");
-            return;
-        }
-        if (!emailRegex.test(email)) {
-            showError(t("email_invalid") || "E-mail inválido");
-            return;
-        }
-        if (!password) {
-            showError(t("password_required") || "Informe a senha");
-            return;
-        }
-        if (password !== confirmPassword) {
-            showError(t("passwords_not_equal") || "As senhas não coincidem");
-            return;
-        }
-
-        // Full payload — NAuth rejects the create-user call when any of these
-        // fields is missing, even when the value is empty. See ProblemDetails
-        // response: Slug/Roles/Phones/PixKey/ImageUrl/Addresses/IdDocument.
-        const userFull: UserInfo = {
-            userId: 0,
-            slug: "",
-            imageUrl: "",
-            name: name.trim(),
-            email: email.trim(),
-            hash: "",
-            isAdmin: false,
-            birthDate: "",
-            idDocument: "",
-            pixKey: "",
-            password,
-            roles: [],
-            phones: [],
-            addresses: [],
-            createAt: "",
-            updateAt: "",
+        setFormError("");
+        const keys: Partial<Record<Field, string | null>> = {
+            name: validateName(values.name),
+            email: validateEmail(values.email),
+            phone: validatePhone(values.phone),
+            idDocument: validateIdDocument(values.idDocument),
+            password: validatePassword(values.password),
         };
+        const translated: Partial<Record<Field, string>> = {};
+        (Object.keys(keys) as Field[]).forEach((f) => {
+            if (keys[f]) translated[f] = t(keys[f] as string);
+        });
+        setErrors(translated);
+        if (Object.keys(translated).length > 0) return;
 
-        setSubmitting(true);
-        const ret = await userContext.insert(userFull);
+        const ret = await userContext.insert({
+            name: values.name.trim(),
+            email: values.email.trim(),
+            phone: onlyDigits(values.phone),
+            idDocument: onlyDigits(values.idDocument),
+            password: values.password,
+        });
         if (!ret.sucesso) {
-            setSubmitting(false);
-            showError(ret.mensagemErro || "Erro ao criar conta");
+            // 400 carries the server's validation reason; other statuses map to i18n.
+            setFormError(
+                ret.httpStatus === "400" && ret.mensagemErro
+                    ? ret.mensagemErro
+                    : t(registerErrorKey(ret.httpStatus))
+            );
             return;
         }
-        showSuccess(t("userPage.registrationSuccess") || "Conta criada com sucesso");
-        // Auto-login and hand off to the admin dashboard.
-        const retLogin = await authContext.loginWithEmail(email.trim(), password);
-        setSubmitting(false);
-        if (retLogin?.sucesso === false) {
-            navigate("/account/login");
-            return;
+        const netRet = await networkContext.listByUser();
+        if (!netRet.sucesso) {
+            console.warn("NewAccountPage: falha ao carregar as redes do usuário", netRet.mensagemErro);
         }
         navigate("/admin/dashboard");
     };
 
     return (
-        <>
-            <MessageToast
-                dialog={dialog}
-                showMessage={showMessage}
-                messageText={messageText}
-                onClose={() => setShowMessage(false)}
-            />
-            <main
-                id="new-account-main"
-                className="mnx-surface-dark relative overflow-hidden bg-mesh-auth"
-                aria-labelledby="new-account-heading"
-            >
-                <div
-                    className="auth-grid absolute inset-0 pointer-events-none"
-                    aria-hidden="true"
-                />
-
-                <div className="relative max-w-container mx-auto px-shell py-16 lg:py-24">
-                    <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-                        <section className="lg:col-span-12">
-                            <div className="relative max-w-md mx-auto lg:ml-auto lg:mr-0">
-                                <div
-                                    className="absolute -inset-6 bg-orange-500/15 rounded-3xl blur-3xl pointer-events-none"
-                                    aria-hidden="true"
-                                />
-
-                                <article
-                                    className="auth-card relative p-8 sm:p-10 animate-fade-up"
-                                    aria-label={t("login_create_account_button")}
-                                >
-                                    <form onSubmit={handleSubmit} className="space-y-4">
-                                        <div>
-                                            <label htmlFor="register-name" className="block text-xs font-semibold uppercase tracking-wider text-graphite-500 mb-1.5">
-                                                {t("field_name") || "Nome"}
-                                            </label>
-                                            <input
-                                                id="register-name"
-                                                type="text"
-                                                className={inputBase}
-                                                value={name}
-                                                onChange={(e) => setName(e.target.value)}
-                                                autoFocus
-                                                autoComplete="name"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label htmlFor="register-email" className="block text-xs font-semibold uppercase tracking-wider text-graphite-500 mb-1.5">
-                                                {t("field_email") || "E-mail"}
-                                            </label>
-                                            <input
-                                                id="register-email"
-                                                type="email"
-                                                className={inputBase}
-                                                value={email}
-                                                onChange={(e) => setEmail(e.target.value)}
-                                                autoComplete="email"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label htmlFor="register-password" className="block text-xs font-semibold uppercase tracking-wider text-graphite-500 mb-1.5">
-                                                {t("login_password_label") || "Senha"}
-                                            </label>
-                                            <input
-                                                id="register-password"
-                                                type="password"
-                                                className={inputBase}
-                                                value={password}
-                                                onChange={(e) => setPassword(e.target.value)}
-                                                autoComplete="new-password"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label htmlFor="register-confirm" className="block text-xs font-semibold uppercase tracking-wider text-graphite-500 mb-1.5">
-                                                {t("password_confirm") || "Confirmar senha"}
-                                            </label>
-                                            <input
-                                                id="register-confirm"
-                                                type="password"
-                                                className={inputBase}
-                                                value={confirmPassword}
-                                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                                autoComplete="new-password"
-                                            />
-                                        </div>
-                                        <button type="submit" disabled={submitting} className={buttonBase}>
-                                            {submitting ? (t("loading") || "Carregando...") : (t("login_create_account_button") || "Criar conta")}
-                                        </button>
-                                    </form>
-
-                                    <div className="mt-6 pt-6 border-t border-neutral-200 text-center text-sm text-graphite-500">
-                                        {t("register_already_have_account") || "Already have an account?"}
-                                        <Link
-                                            to="/account/login"
-                                            className="ml-1 font-semibold text-orange-700 hover:text-orange-600 transition-colors duration-fast"
-                                        >
-                                            {t("login_button") || "Sign In"}
-                                        </Link>
-                                    </div>
-                                </article>
-                            </div>
-                        </section>
+        <AuthShell
+            headingId="new-account-heading"
+            eyebrow={t("auth.register.eyebrow")}
+            title={t("auth.register.title")}
+            subtitle={t("auth.register.subtitle")}
+            footer={
+                <>
+                    {t("auth.register.has_account")}{" "}
+                    <Link to="/account/login" className={authLink}>
+                        {t("auth.register.sign_in")}
+                    </Link>
+                </>
+            }
+        >
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                {formError && (
+                    <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700">
+                        {formError}
                     </div>
+                )}
+                <AuthField
+                    id="register-name"
+                    label={t("auth.fields.name")}
+                    autoComplete="name"
+                    value={values.name}
+                    onChange={set("name")}
+                    error={errors.name}
+                    autoFocus
+                />
+                <AuthField
+                    id="register-email"
+                    label={t("auth.fields.email")}
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    value={values.email}
+                    onChange={set("email")}
+                    error={errors.email}
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <AuthField
+                        id="register-phone"
+                        label={t("auth.fields.phone")}
+                        type="tel"
+                        autoComplete="tel-national"
+                        inputMode="numeric"
+                        placeholder="11999998888"
+                        value={values.phone}
+                        onChange={set("phone")}
+                        error={errors.phone}
+                    />
+                    <AuthField
+                        id="register-id-document"
+                        label={t("auth.fields.id_document")}
+                        inputMode="numeric"
+                        value={values.idDocument}
+                        onChange={set("idDocument")}
+                        error={errors.idDocument}
+                    />
                 </div>
-            </main>
-
-            <Footer />
-        </>
+                <AuthField
+                    id="register-password"
+                    label={t("auth.fields.password")}
+                    type="password"
+                    autoComplete="new-password"
+                    value={values.password}
+                    onChange={set("password")}
+                    error={errors.password}
+                    hint={t("auth.validation.password_policy")}
+                />
+                <button type="submit" className={authPrimaryButton} disabled={userContext.loadingUpdate}>
+                    {userContext.loadingUpdate ? t("auth.common.loading") : t("auth.register.submit")}
+                </button>
+            </form>
+        </AuthShell>
     );
 }

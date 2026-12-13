@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DB.Infra.Migrations
 {
     [DbContext(typeof(MonexUpContext))]
-    [Migration("20260504222615_BillingMigrationToProxyPay")]
-    partial class BillingMigrationToProxyPay
+    [Migration("20261213135924_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -34,53 +34,6 @@ namespace DB.Infra.Migrations
 
             modelBuilder.HasSequence("monexup_profile_id_seq");
 
-            modelBuilder.Entity("DB.Infra.Context.Invoice", b =>
-                {
-                    b.Property<long>("InvoiceId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasColumnName("invoice_id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("InvoiceId"));
-
-                    b.Property<DateTime>("DueDate")
-                        .HasColumnType("timestamp without time zone")
-                        .HasColumnName("due_date");
-
-                    b.Property<long>("OrderId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("order_id");
-
-                    b.Property<DateTime?>("PaymentDate")
-                        .HasColumnType("timestamp without time zone")
-                        .HasColumnName("payment_date");
-
-                    b.Property<double>("Price")
-                        .HasColumnType("double precision")
-                        .HasColumnName("price");
-
-                    b.Property<long?>("SellerId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("seller_id");
-
-                    b.Property<int>("Status")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(1)
-                        .HasColumnName("status");
-
-                    b.Property<long>("UserId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("InvoiceId")
-                        .HasName("monexup_invoices_pkey");
-
-                    b.HasIndex("OrderId");
-
-                    b.ToTable("monexup_invoices", (string)null);
-                });
-
             modelBuilder.Entity("DB.Infra.Context.InvoiceFee", b =>
                 {
                     b.Property<long>("FeeId")
@@ -92,10 +45,6 @@ namespace DB.Infra.Migrations
                     b.Property<double>("Amount")
                         .HasColumnType("double precision")
                         .HasColumnName("amount");
-
-                    b.Property<long?>("InvoiceId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("invoice_id");
 
                     b.Property<long?>("NetworkId")
                         .HasColumnType("bigint")
@@ -125,10 +74,12 @@ namespace DB.Infra.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("user_id");
 
+                    b.Property<DateTime?>("WithdrawalDueDate")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("withdrawal_due_date");
+
                     b.HasKey("FeeId")
                         .HasName("monexup_pk_invoice_fee");
-
-                    b.HasIndex("InvoiceId");
 
                     b.HasIndex("NetworkId")
                         .HasDatabaseName("ix_monexup_invoice_fees_network_unreversed")
@@ -204,6 +155,11 @@ namespace DB.Infra.Migrations
                         .HasDefaultValue(1)
                         .HasColumnName("status");
 
+                    b.Property<string>("Template")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("template");
+
                     b.Property<double>("WithdrawalMin")
                         .HasColumnType("double precision")
                         .HasColumnName("withdrawal_min");
@@ -226,6 +182,63 @@ namespace DB.Infra.Migrations
                     b.ToTable("monexup_networks", (string)null);
                 });
 
+            modelBuilder.Entity("DB.Infra.Context.NetworkInvite", b =>
+                {
+                    b.Property<long>("InviteId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("invite_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("InviteId"));
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("consumed_at");
+
+                    b.Property<long?>("ConsumedUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("consumed_user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("(now() at time zone 'utc')");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)")
+                        .HasColumnName("email");
+
+                    b.Property<long>("InviterUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("inviter_user_id");
+
+                    b.Property<long>("NetworkId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("network_id");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("status");
+
+                    b.HasKey("InviteId")
+                        .HasName("monexup_network_invites_pkey");
+
+                    b.HasIndex("NetworkId", "Email")
+                        .IsUnique()
+                        .HasDatabaseName("ux_monexup_network_invites_pending")
+                        .HasFilter("status = 1");
+
+                    b.HasIndex("NetworkId", "Status")
+                        .HasDatabaseName("ix_monexup_network_invites_network_status");
+
+                    b.ToTable("monexup_network_invites", (string)null);
+                });
+
             modelBuilder.Entity("DB.Infra.Context.Order", b =>
                 {
                     b.Property<long>("OrderId")
@@ -242,6 +255,10 @@ namespace DB.Infra.Migrations
                     b.Property<long>("NetworkId")
                         .HasColumnType("bigint")
                         .HasColumnName("network_id");
+
+                    b.Property<long?>("ProxyPayInvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("proxypay_invoice_id");
 
                     b.Property<long?>("SellerId")
                         .HasColumnType("bigint")
@@ -266,6 +283,9 @@ namespace DB.Infra.Migrations
 
                     b.HasIndex("NetworkId");
 
+                    b.HasIndex("ProxyPayInvoiceId")
+                        .HasDatabaseName("ix_monexup_orders_proxypay_invoice_id");
+
                     b.ToTable("monexup_orders", (string)null);
                 });
 
@@ -277,6 +297,10 @@ namespace DB.Infra.Migrations
                         .HasColumnName("item_id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("ItemId"));
+
+                    b.Property<decimal?>("Amount")
+                        .HasColumnType("numeric")
+                        .HasColumnName("amount");
 
                     b.Property<long>("OrderId")
                         .HasColumnType("bigint")
@@ -343,33 +367,90 @@ namespace DB.Infra.Migrations
                     b.ToTable("monexup_product_links", (string)null);
                 });
 
-            modelBuilder.Entity("DB.Infra.Context.UserDocument", b =>
+            modelBuilder.Entity("DB.Infra.Context.User", b =>
                 {
-                    b.Property<long>("DocumentId")
+                    b.Property<long>("UserId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasColumnName("document_id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("DocumentId"));
-
-                    b.Property<string>("Base64")
-                        .HasColumnType("text")
-                        .HasColumnName("base64");
-
-                    b.Property<int>("DocumentType")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
-                        .HasColumnName("document_type");
-
-                    b.Property<long?>("UserId")
                         .HasColumnType("bigint")
                         .HasColumnName("user_id");
 
-                    b.HasKey("DocumentId")
-                        .HasName("monexup_user_documents_pkey");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("UserId"));
 
-                    b.ToTable("monexup_user_documents", (string)null);
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("(now() at time zone 'utc')");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)")
+                        .HasColumnName("email");
+
+                    b.Property<int>("FailedLoginCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("failed_login_count");
+
+                    b.Property<string>("IdDocument")
+                        .IsRequired()
+                        .HasMaxLength(18)
+                        .HasColumnType("character varying(18)")
+                        .HasColumnName("id_document");
+
+                    b.Property<bool>("IsAdmin")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_admin");
+
+                    b.Property<DateTime?>("LockoutUntil")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("lockout_until");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("PasswordHash")
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)")
+                        .HasColumnName("password_hash");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("slug");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("(now() at time zone 'utc')");
+
+                    b.HasKey("UserId")
+                        .HasName("monexup_users_pkey");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ux_monexup_users_email");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ux_monexup_users_slug");
+
+                    b.ToTable("monexup_users", (string)null);
                 });
 
             modelBuilder.Entity("DB.Infra.Context.UserNetwork", b =>
@@ -381,6 +462,10 @@ namespace DB.Infra.Migrations
                     b.Property<long>("NetworkId")
                         .HasColumnType("bigint")
                         .HasColumnName("network_id");
+
+                    b.Property<DateTime?>("InvitedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("invited_at");
 
                     b.Property<long?>("ProfileId")
                         .HasColumnType("bigint")
@@ -483,30 +568,24 @@ namespace DB.Infra.Migrations
                     b.ToTable("monexup_withdrawals", (string)null);
                 });
 
-            modelBuilder.Entity("DB.Infra.Context.Invoice", b =>
-                {
-                    b.HasOne("DB.Infra.Context.Order", "Order")
-                        .WithMany("Invoices")
-                        .HasForeignKey("OrderId")
-                        .IsRequired()
-                        .HasConstraintName("monexup_fk_invoice_order");
-
-                    b.Navigation("Order");
-                });
-
             modelBuilder.Entity("DB.Infra.Context.InvoiceFee", b =>
                 {
-                    b.HasOne("DB.Infra.Context.Invoice", "Invoice")
-                        .WithMany("InvoiceFees")
-                        .HasForeignKey("InvoiceId")
-                        .HasConstraintName("monexup_fk_fee_invoice");
-
                     b.HasOne("DB.Infra.Context.Network", "Network")
                         .WithMany("InvoiceFees")
                         .HasForeignKey("NetworkId")
                         .HasConstraintName("monexup_fk_fee_network");
 
-                    b.Navigation("Invoice");
+                    b.Navigation("Network");
+                });
+
+            modelBuilder.Entity("DB.Infra.Context.NetworkInvite", b =>
+                {
+                    b.HasOne("DB.Infra.Context.Network", "Network")
+                        .WithMany("NetworkInvites")
+                        .HasForeignKey("NetworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("monexup_fk_network_invite_network");
 
                     b.Navigation("Network");
                 });
@@ -585,14 +664,11 @@ namespace DB.Infra.Migrations
                     b.Navigation("Network");
                 });
 
-            modelBuilder.Entity("DB.Infra.Context.Invoice", b =>
-                {
-                    b.Navigation("InvoiceFees");
-                });
-
             modelBuilder.Entity("DB.Infra.Context.Network", b =>
                 {
                     b.Navigation("InvoiceFees");
+
+                    b.Navigation("NetworkInvites");
 
                     b.Navigation("Orders");
 
@@ -607,8 +683,6 @@ namespace DB.Infra.Migrations
 
             modelBuilder.Entity("DB.Infra.Context.Order", b =>
                 {
-                    b.Navigation("Invoices");
-
                     b.Navigation("OrderItems");
                 });
 

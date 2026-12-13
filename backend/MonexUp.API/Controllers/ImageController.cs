@@ -1,10 +1,10 @@
+﻿using MonexUp.API.Extensions;
 using Core.Domain;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using MonexUp.Domain.Impl.Services;
 using MonexUp.Domain.Interfaces.Factory;
-using NAuth.ACL.Interfaces;
 using zTools.ACL.Interfaces;
 using System.Threading.Tasks;
 
@@ -14,37 +14,18 @@ namespace MonexUp.API.Controllers
     [ApiController]
     public class ImageController : ControllerBase
     {
-        private readonly IUserClient _userClient;
         private readonly INetworkDomainFactory _networkFactory;
         private readonly IFileClient _fileClient;
 
         private const string BucketName = "monexup";
 
         public ImageController(
-            IUserClient userClient,
             INetworkDomainFactory networkFactory,
             IFileClient fileClient
         )
         {
-            _userClient = userClient;
             _networkFactory = networkFactory;
             _fileClient = fileClient;
-        }
-
-        [Authorize]
-        [HttpPost("uploadImageUser")]
-        public async Task<IActionResult> UploadImageUser(IFormFile file)
-        {
-            if (file == null || file.Length == 0) return BadRequest("No file uploaded");
-
-            var userSession = _userClient.GetUserInSession(HttpContext);
-            if (userSession == null) return Unauthorized();
-
-            var fileName = $"user-{StringUtils.GenerateShortUniqueString()}.jpg";
-            var formFile = new FormFileWrapper(file.OpenReadStream(), fileName, file.ContentType);
-            await _fileClient.UploadFileAsync(BucketName, formFile);
-
-            return Ok(await _fileClient.GetFileUrlAsync(BucketName, fileName));
         }
 
         [Authorize]
@@ -53,7 +34,7 @@ namespace MonexUp.API.Controllers
         {
             if (file == null || file.Length == 0) return BadRequest("No file uploaded");
 
-            var userSession = _userClient.GetUserInSession(HttpContext);
+            var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var network = _networkFactory.BuildNetworkModel().GetById(networkId, _networkFactory);

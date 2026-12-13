@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
@@ -8,7 +8,6 @@ using MonexUp.DTO.Invoice;
 using MonexUp.DTO.Order;
 using MonexUp.DTO.User;
 using MonexUp.Infra.Interfaces.AppServices;
-using NAuth.ACL.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,7 +30,7 @@ namespace MonexUp.Domain.Impl.Services
         private readonly IProxyPayClient _proxyPayClient;
         private readonly IProxyPayService _proxyPayService;
         private readonly IBillingFeeService _billingFeeService;
-        private readonly IUserClient _userClient;
+        private readonly IUserService _userService;
         private readonly ILofnProductClient _lofnProductClient;
         private readonly IConfiguration _configuration;
         private readonly ILogger<BillingService> _logger;
@@ -47,7 +46,7 @@ namespace MonexUp.Domain.Impl.Services
             IProxyPayClient proxyPayClient,
             IProxyPayService proxyPayService,
             IBillingFeeService billingFeeService,
-            IUserClient userClient,
+            IUserService userService,
             ILofnProductClient lofnProductClient,
             IConfiguration configuration,
             ILogger<BillingService> logger)
@@ -62,7 +61,7 @@ namespace MonexUp.Domain.Impl.Services
             _proxyPayClient = proxyPayClient;
             _proxyPayService = proxyPayService;
             _billingFeeService = billingFeeService;
-            _userClient = userClient;
+            _userService = userService;
             _lofnProductClient = lofnProductClient;
             _configuration = configuration;
             _logger = logger;
@@ -100,6 +99,10 @@ namespace MonexUp.Domain.Impl.Services
             try
             {
                 provisioned = await _proxyPayService.EnsureStoreAsync(network, bearerToken, ct);
+            }
+            catch (MonexUp.Domain.Exceptions.ExternalAuthUnavailableException ex)
+            {
+                return Fail(ex.StatusCode, ex.Message);
             }
             catch (Exception ex)
             {
@@ -395,7 +398,7 @@ namespace MonexUp.Domain.Impl.Services
             } while (p <= pageCount);
 
             // Fetch full invoice per order (N+1 into ProxyPay). Enrich with buyer
-            // and seller from NAuth, order id, and computed total. Skip orders
+            // and seller (MonexUp users), order id, and computed total. Skip orders
             // without an invoice id or whose invoice fetch fails.
             var items = new List<InvoiceListItemInfo>();
             foreach (var order in orders)
@@ -424,7 +427,7 @@ namespace MonexUp.Domain.Impl.Services
 
                 string buyerName = null;
                 string buyerEmail = null;
-                var buyer = await _userClient.GetByIdAsync(order.UserId, token);
+                var buyer = await _userService.GetByIdAsync(order.UserId);
                 if (buyer != null)
                 {
                     buyerName = buyer.Name;
@@ -434,7 +437,7 @@ namespace MonexUp.Domain.Impl.Services
                 string sellerName = null;
                 if (order.SellerId.HasValue)
                 {
-                    var seller = await _userClient.GetByIdAsync(order.SellerId.Value, token);
+                    var seller = await _userService.GetByIdAsync(order.SellerId.Value);
                     sellerName = seller?.Name;
                 }
 
@@ -641,12 +644,12 @@ namespace MonexUp.Domain.Impl.Services
                     sellerId = order.SellerId;
                     buyerUserId = order.UserId;
 
-                    var buyer = await _userClient.GetByIdAsync(order.UserId, token);
+                    var buyer = await _userService.GetByIdAsync(order.UserId);
                     buyerName = buyer?.Name;
 
                     if (order.SellerId.HasValue)
                     {
-                        var seller = await _userClient.GetByIdAsync(order.SellerId.Value, token);
+                        var seller = await _userService.GetByIdAsync(order.SellerId.Value);
                         sellerName = seller?.Name;
                     }
 

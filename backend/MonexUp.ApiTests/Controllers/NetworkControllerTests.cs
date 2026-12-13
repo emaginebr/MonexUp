@@ -292,7 +292,7 @@ namespace MonexUp.ApiTests.Controllers
                 .AllowAnyHttpStatus()
                 .GetAsync();
 
-            response.StatusCode.Should().Be(500, "seller lookup against NAuth fails when user does not exist");
+            response.StatusCode.Should().Be(500, "seller lookup fails when the user slug does not exist");
             var body = await response.GetJsonAsync<ErrorResult>();
             body.Sucesso.Should().BeFalse();
             body.MensagemErro.Should().NotBe("Network not found", "network was just inserted with this slug — failure must come from seller lookup, not network lookup");
@@ -419,18 +419,17 @@ namespace MonexUp.ApiTests.Controllers
         }
 
         [Fact]
-        public async Task SetAbacatePayApiKey_WithAuthAndProvisionedStore_ShouldNotReturn401Or500()
+        public async Task SetAbacatePayApiKey_WithAuth_ShouldReturn503WhileProxyPayRejectsOwnJwt()
         {
-            // Insert auto-provisions a ProxyPay store, so the key set reaches the provider.
+            // Spec 013 FR-015: ProxyPay still validates NAuth tokens, so the relay is
+            // disabled and the API answers 503 with a generic message (never 401/500).
             var network = await CreateNetworkAsync();
 
             var response = await _fixture.CreateAuthenticatedRequest($"/network/{network.NetworkId}/abacatepay-apikey")
                 .AllowAnyHttpStatus()
                 .PutJsonAsync(new AbacatePayApiKeyRequest { ApiKey = "abc_live_dummy_key" });
 
-            // Provider may accept (204) or reject a dummy key (400) / non-owner (403);
-            // it must never be an auth failure or an unhandled 500.
-            ((int)response.StatusCode).Should().BeOneOf(204, 400, 403);
+            response.StatusCode.Should().Be(503, "ProxyPay user-token integration is unavailable");
         }
 
         [Fact]
@@ -444,23 +443,17 @@ namespace MonexUp.ApiTests.Controllers
         }
 
         [Fact]
-        public async Task GetAbacatePayApiKeyStatus_WithAuth_ShouldReturnIndicatorShape()
+        public async Task GetAbacatePayApiKeyStatus_WithAuth_ShouldReturn503WhileProxyPayRejectsOwnJwt()
         {
+            // Spec 013 FR-015: the status relay uses the user token against ProxyPay,
+            // which is disabled until ProxyPay accepts the MonexUp JWT.
             var network = await CreateNetworkAsync();
 
             var response = await _fixture.CreateAuthenticatedRequest($"/network/{network.NetworkId}/abacatepay-apikey/status")
                 .AllowAnyHttpStatus()
                 .GetAsync();
 
-            response.StatusCode.Should().NotBe(401);
-            if ((int)response.StatusCode == 200)
-            {
-                var body = await response.GetJsonAsync<AbacatePayStatusResult>();
-                body.Sucesso.Should().BeTrue();
-                // hasAbacatePayApiKey is a bool indicator. Its value depends on the
-                // caller's ProxyPay store state (one store per user, shared across
-                // networks), so we assert the response shape, not a specific value.
-            }
+            response.StatusCode.Should().Be(503, "ProxyPay user-token integration is unavailable");
         }
 
         // --- Hierarchy (feature 010): GET /network/hierarchy/{networkId} ---
@@ -599,7 +592,7 @@ namespace MonexUp.ApiTests.Controllers
             inviteResponse.StatusCode.Should().Be(200);
             var result = await inviteResponse.GetJsonAsync<InviteResultInfo>();
             result.Sucesso.Should().BeTrue();
-            result.HasAccount.Should().BeFalse("the address has no NAuth account");
+            result.HasAccount.Should().BeFalse("the address has no MonexUp account");
             result.AlreadyMember.Should().BeFalse();
             result.Token.Should().NotBeNullOrEmpty();
             result.NetworkSlug.Should().Be(network.Slug);
@@ -876,17 +869,8 @@ namespace MonexUp.ApiTests.Controllers
                 .AllowAnyHttpStatus()
                 .PostJsonAsync(payload);
 
-            response.StatusCode.Should().Be(200, "network must be created (auto-provisions the ProxyPay store)");
+            response.StatusCode.Should().Be(200, "network must be created (ProxyPay store provisioning is skipped while FR-015 is pending)");
             return await response.GetJsonAsync<NetworkInfo>();
-        }
-
-        private class AbacatePayStatusResult
-        {
-            [JsonPropertyName("sucesso")]
-            public bool Sucesso { get; set; }
-
-            [JsonPropertyName("hasAbacatePayApiKey")]
-            public bool HasAbacatePayApiKey { get; set; }
         }
     }
 }

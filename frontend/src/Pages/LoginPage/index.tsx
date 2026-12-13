@@ -1,134 +1,110 @@
-import { useContext, useState } from "react";
+import { FormEvent, useContext, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { LoginForm } from "nauth-react";
-import type { UserInfo } from "nauth-react";
-import Footer from "../HomePage/Footer";
-import MessageToast from "../../Components/MessageToast";
-import { MessageToastEnum } from "../../DTO/Enum/MessageToastEnum";
+import AuthContext from "../../Contexts/Auth/AuthContext";
 import NetworkContext from "../../Contexts/Network/NetworkContext";
+import AuthShell from "../../Components/Auth/AuthShell";
+import AuthField, { authLink, authPrimaryButton } from "../../Components/Auth/AuthField";
+import { loginErrorKey, validateEmail } from "../../Infra/Validators/AccountValidators";
 
-const loginFormStyles = {
-    container: "space-y-5",
-    input:
-        "block w-full h-12 px-3.5 rounded-md border border-neutral-300 bg-white " +
-        "text-graphite-900 placeholder:text-graphite-400 " +
-        "hover:border-graphite-400 " +
-        "focus:border-orange-500 focus:ring-3 focus:ring-orange-500/20 focus:outline-none " +
-        "transition-colors duration-fast",
-    button:
-        "cta-primary inline-flex items-center justify-center w-full h-12 px-5 rounded-md " +
-        "bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-glow-md " +
-        "transition-colors duration-fast",
-};
-
+/**
+ * LoginPage — `/login` and `/account/login`. Authenticates against
+ * `POST /Auth/login` of the MonexUp API (session stored in `mnx.auth`).
+ */
 export default function LoginPage() {
     const { t } = useTranslation();
-
-    const [showMessage, setShowMessage] = useState<boolean>(false);
-    const [messageText, setMessageText] = useState<string>("");
-
-    const throwError = (message: string) => {
-        setMessageText(message);
-        setShowMessage(true);
-    };
-
-    const networkContext = useContext(NetworkContext);
-
     const navigate = useNavigate();
     const [queryParams] = useSearchParams();
+    const authContext = useContext(AuthContext);
+    const networkContext = useContext(NetworkContext);
+
+    const [email, setEmail] = useState<string>("");
+    const [password, setPassword] = useState<string>("");
+    const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+    const [formError, setFormError] = useState<string>("");
 
     const getReturnUrl = () => {
-        if (queryParams.has("returnUrl")) {
-            return queryParams.get("returnUrl");
+        const returnUrl = queryParams.get("returnUrl");
+        // Only same-origin relative paths are accepted as return URLs.
+        if (returnUrl && returnUrl.startsWith("/") && !returnUrl.startsWith("//")) {
+            return returnUrl;
         }
         return "/admin/dashboard";
     };
 
-    const handleLoginSuccess = async (user: UserInfo) => {
-        try {
-            const netRet = await networkContext.listByUser();
-            if (netRet.sucesso) {
-                navigate(getReturnUrl());
-            } else {
-                throwError(netRet.mensagemErro);
-            }
-        } catch (err: any) {
-            throwError(err?.message || "Failed to load networks");
-        }
-    };
+    const handleSubmit = async (e: FormEvent) => {
+        e.preventDefault();
+        setFormError("");
+        const emailError = validateEmail(email);
+        const passwordError = password ? null : "auth.validation.password_required";
+        setFieldErrors({
+            email: emailError ? t(emailError) : undefined,
+            password: passwordError ? t(passwordError) : undefined,
+        });
+        if (emailError || passwordError) return;
 
-    const handleLoginError = (error: Error) => {
-        throwError(error.message);
+        const ret = await authContext.loginWithEmail(email.trim(), password);
+        if (!ret.sucesso) {
+            setFormError(t(loginErrorKey(ret.httpStatus)));
+            return;
+        }
+        const netRet = await networkContext.listByUser();
+        if (!netRet.sucesso) {
+            console.warn("LoginPage: falha ao carregar as redes do usuário", netRet.mensagemErro);
+        }
+        navigate(getReturnUrl());
     };
 
     return (
-        <>
-            <MessageToast
-                dialog={MessageToastEnum.Error}
-                showMessage={showMessage}
-                messageText={messageText}
-                onClose={() => setShowMessage(false)}
-            />
-            <main
-                id="login-main"
-                className="mnx-surface-dark relative overflow-hidden bg-mesh-auth"
-                aria-labelledby="login-heading"
-            >
-                <div
-                    className="auth-grid absolute inset-0 pointer-events-none"
-                    aria-hidden="true"
-                />
-
-                <div className="relative max-w-container mx-auto px-shell py-16 lg:py-24">
-                    <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-                        {/* RIGHT — login card */}
-                        <section className="lg:col-span-12">
-                            <div className="relative max-w-md mx-auto lg:ml-auto lg:mr-0">
-                                <div
-                                    className="absolute -inset-6 bg-orange-500/15 rounded-3xl blur-3xl pointer-events-none"
-                                    aria-hidden="true"
-                                />
-
-                                <article
-                                    className="auth-card relative p-8 sm:p-10 animate-fade-up"
-                                    aria-label={t("login_title")}
-                                >
-                                    <div>
-                                        <LoginForm
-                                            onSuccess={handleLoginSuccess}
-                                            onError={handleLoginError}
-                                            showRememberMe={true}
-                                            styles={loginFormStyles}
-                                        />
-                                    </div>
-
-                                    <div className="mt-4 flex justify-center">
-                                        <Link
-                                            to="/account/recovery-password"
-                                            className="text-sm font-medium text-orange-700 hover:text-orange-600 transition-colors duration-fast"
-                                        >
-                                            {t("login_recovery_password") || "Recovery Password?"}
-                                        </Link>
-                                    </div>
-
-                                    <div className="mt-6 pt-6 border-t border-neutral-200 text-center text-sm text-graphite-500">
-                                        {t("login_no_account") || "Don't have an account?"}
-                                        <Link
-                                            to="/account/new-account"
-                                            className="ml-1 font-semibold text-orange-700 hover:text-orange-600 transition-colors duration-fast"
-                                        >
-                                            {t("login_create_account_button")}
-                                        </Link>
-                                    </div>
-                                </article>
-                            </div>
-                        </section>
+        <AuthShell
+            headingId="login-heading"
+            eyebrow={t("auth.login.eyebrow")}
+            title={t("auth.login.title")}
+            subtitle={t("auth.login.subtitle")}
+            footer={
+                <>
+                    {t("auth.login.no_account")}{" "}
+                    <Link to="/account/new-account" className={authLink}>
+                        {t("auth.login.create_account")}
+                    </Link>
+                </>
+            }
+        >
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                {formError && (
+                    <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700">
+                        {formError}
                     </div>
+                )}
+                <AuthField
+                    id="login-email"
+                    label={t("auth.fields.email")}
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    value={email}
+                    onChange={setEmail}
+                    error={fieldErrors.email}
+                    autoFocus
+                />
+                <AuthField
+                    id="login-password"
+                    label={t("auth.fields.password")}
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={setPassword}
+                    error={fieldErrors.password}
+                />
+                <div className="flex justify-end -mt-2">
+                    <Link to="/account/recovery-password" className={"text-sm " + authLink}>
+                        {t("auth.login.forgot_password")}
+                    </Link>
                 </div>
-            </main>
-
-            <Footer />
-        </>
+                <button type="submit" className={authPrimaryButton} disabled={authContext.loading}>
+                    {authContext.loading ? t("auth.common.loading") : t("auth.login.submit")}
+                </button>
+            </form>
+        </AuthShell>
     );
 }
