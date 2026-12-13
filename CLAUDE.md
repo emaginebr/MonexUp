@@ -134,8 +134,9 @@ All secrets are in `.env` at the repo root (gitignored). Key variables:
 - `REACT_APP_PROXYPAY_API_URL` — ProxyPay API URL (frontend, in `frontend/.env`)
 - `REACT_APP_PROXYPAY_CLIENT_ID` — ProxyPay Client ID (frontend, in `frontend/.env`)
 - `REACT_APP_PROXYPAY_TENANT_ID` — ProxyPay Tenant ID (frontend, in `frontend/.env`)
-- `MAILERSEND_API_TOKEN`, `MAILERSEND_SENDER` — Email service
-- `DO_SPACES_ACCESS_KEY`, `DO_SPACES_SECRET_KEY`, `DO_SPACES_BUCKET`, `DO_SPACES_ENDPOINT` — DigitalOcean Spaces (S3-compatible storage)
+- `MONEXUP_MAILERSEND_API_TOKEN`, `MAILERSEND_FROM_EMAIL`, `MAILERSEND_FROM_NAME` — MailerSend (`MailerSend` section, skill `dotnet-mailersend`); empty token = invite created without email
+- `MONEXUP_S3_ACCESS_KEY`, `MONEXUP_S3_SECRET_KEY`, `S3_BUCKET_NAME`, `S3_PUBLIC_URL` — S3 storage (`S3` section, skill `dotnet-s3`): DigitalOcean Spaces in production, MinIO (`monexup-minio`) in local Docker
+- `INVITE_LINK_BASE_URL` — frontend URL used in invite email links
 - `REACT_APP_DEDALO_API_URL` — Dedalo CMS API URL (frontend, in `frontend/.env`)
 - `REACT_APP_LOFN_API_URL` — Lofn e-commerce API URL (frontend, in `frontend/.env`)
 

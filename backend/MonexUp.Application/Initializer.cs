@@ -28,9 +28,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using System;
-using zTools.ACL;
-using zTools.ACL.Interfaces;
-using zTools.DTO.Settings;
+using Amazon.Runtime;
+using Amazon.S3;
+using Microsoft.Extensions.Options;
 using MonexUp.Infra.Interfaces.AppServices;
 using MonexUp.Application.Validators;
 using FluentValidation;
@@ -150,7 +150,7 @@ namespace MonexUp.Application
             #endregion
 
             #region Http
-            // IHttpClientFactory (Lofn/ProxyPay clients) e HttpClient (zTools) — antes vinham
+            // IHttpClientFactory (Lofn/ProxyPay clients) e HttpClient — antes vinham
             // registrados indiretamente pelo pacote de autenticação anterior.
             services.AddHttpClient();
             services.AddTransient(sp => sp.GetRequiredService<System.Net.Http.IHttpClientFactory>().CreateClient(string.Empty));
@@ -162,13 +162,39 @@ namespace MonexUp.Application
             injectDependency(typeof(IPasswordHashAppService), typeof(DB.Infra.AppServices.PasswordHashAppService), services, scoped);
             #endregion
 
-            #region zTools
-            services.Configure<zToolsetting>(options =>
+            #region S3 (armazenamento de arquivos)
+            services.AddOptions<S3Settings>()
+                .Bind(configuration.GetSection(S3Settings.SECTION))
+                .ValidateOnStart();
+            services.AddSingleton<IValidateOptions<S3Settings>, S3SettingsValidator>();
+            services.AddSingleton<IAmazonS3>(sp =>
             {
-                options.ApiUrl = configuration["zTools:ApiURL"];
+                var settings = sp.GetRequiredService<IOptions<S3Settings>>().Value;
+                var s3Config = new AmazonS3Config
+                {
+                    ServiceURL = settings.ServiceUrl,
+                    AuthenticationRegion = settings.Region,
+                    ForcePathStyle = settings.ForcePathStyle,
+                    Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds),
+                    // Compatibilidade com Spaces/MinIO (checksums só quando a operação exigir)
+                    RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+                    ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
+                };
+                return new AmazonS3Client(new BasicAWSCredentials(settings.AccessKey, settings.SecretKey), s3Config);
             });
-            injectDependency(typeof(IFileClient), typeof(FileClient), services, scoped);
-            injectDependency(typeof(IMailClient), typeof(MailClient), services, scoped);
+            injectDependency(typeof(IS3AppService), typeof(DB.Infra.AppServices.S3AppService), services, scoped);
+            #endregion
+
+            #region MailerSend (email)
+            services.Configure<MailerSendSettings>(configuration.GetSection(MailerSendSettings.SECTION));
+            services.AddHttpClient(DB.Infra.AppServices.MailerSendAppService.HTTP_CLIENT_NAME, (sp, client) =>
+            {
+                var settings = sp.GetRequiredService<IOptions<MailerSendSettings>>().Value;
+                var apiUrl = string.IsNullOrWhiteSpace(settings.ApiUrl) ? MailerSendSettings.DEFAULT_API_URL : settings.ApiUrl.Trim();
+                client.BaseAddress = new Uri(apiUrl.EndsWith('/') ? apiUrl : apiUrl + "/");
+                client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+            });
+            injectDependency(typeof(IMailerSendAppService), typeof(DB.Infra.AppServices.MailerSendAppService), services, scoped);
             #endregion
 
             #region ProxyPay
@@ -182,6 +208,8 @@ namespace MonexUp.Application
             injectDependency(typeof(IAuthService), typeof(AuthService), services, scoped);
             injectDependency(typeof(INetworkService), typeof(NetworkService), services, scoped);
             injectDependency(typeof(IInviteTokenSigner), typeof(InviteTokenSigner), services, scoped);
+            injectDependency(typeof(IInviteEmailService), typeof(InviteEmailService), services, scoped);
+            injectDependency(typeof(INetworkImageService), typeof(NetworkImageService), services, scoped);
             injectDependency(typeof(IProfileService), typeof(ProfileService), services, scoped);
             injectDependency(typeof(IProductLinkService), typeof(ProductLinkService), services, scoped);
             injectDependency(typeof(ILofnStoreProvisioningService), typeof(LofnStoreProvisioningService), services, scoped);

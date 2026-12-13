@@ -1,12 +1,10 @@
-﻿using MonexUp.API.Extensions;
-using Core.Domain;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using MonexUp.Domain.Impl.Services;
-using MonexUp.Domain.Interfaces.Factory;
-using zTools.ACL.Interfaces;
-using System.Threading.Tasks;
+using MonexUp.API.Extensions;
+using MonexUp.Domain.Interfaces.Services;
 
 namespace MonexUp.API.Controllers
 {
@@ -14,40 +12,32 @@ namespace MonexUp.API.Controllers
     [ApiController]
     public class ImageController : ControllerBase
     {
-        private readonly INetworkDomainFactory _networkFactory;
-        private readonly IFileClient _fileClient;
+        private readonly INetworkImageService _networkImageService;
 
-        private const string BucketName = "monexup";
-
-        public ImageController(
-            INetworkDomainFactory networkFactory,
-            IFileClient fileClient
-        )
+        public ImageController(INetworkImageService networkImageService)
         {
-            _networkFactory = networkFactory;
-            _fileClient = fileClient;
+            _networkImageService = networkImageService;
         }
 
+        /// <summary>
+        /// Envia a imagem da rede (JPG/PNG/WEBP, até 5 MB). Somente gestor da rede ou admin.
+        /// Responde 200 com a URL pública, 400, 403 ou 503 (armazenamento indisponível).
+        /// </summary>
         [Authorize]
         [HttpPost("uploadImageNetwork")]
-        public async Task<IActionResult> UploadImageNetwork([FromForm] long networkId, IFormFile file)
+        [RequestSizeLimit(6 * 1024 * 1024)]
+        public async Task<IActionResult> UploadImageNetwork([FromForm] long networkId, IFormFile file, CancellationToken cancellationToken)
         {
-            if (file == null || file.Length == 0) return BadRequest("No file uploaded");
-
             var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
-            var network = _networkFactory.BuildNetworkModel().GetById(networkId, _networkFactory);
-            if (network == null) return BadRequest("Network not found");
+            if (file == null || file.Length == 0)
+                return BadRequest(new { sucesso = false, mensagem = "Nenhum arquivo enviado." });
 
-            var fileName = $"network-{StringUtils.GenerateShortUniqueString()}.jpg";
-            var formFile = new FormFileWrapper(file.OpenReadStream(), fileName, file.ContentType);
-            await _fileClient.UploadFileAsync(BucketName, formFile);
-
-            network.Image = fileName;
-            network.Update(_networkFactory);
-
-            return Ok(await _fileClient.GetFileUrlAsync(BucketName, fileName));
+            await using var stream = file.OpenReadStream();
+            var url = await _networkImageService.UploadAsync(networkId, userSession.UserId, stream, file.FileName,
+                file.ContentType, file.Length, cancellationToken);
+            return Ok(url);
         }
     }
 }
