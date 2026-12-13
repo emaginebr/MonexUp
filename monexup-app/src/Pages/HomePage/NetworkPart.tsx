@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
 import NetworkInfo from "../../DTO/Domain/NetworkInfo";
-import { Skeleton } from "../../components/ui/skeleton";
-import { Badge } from "../../components/ui/badge";
+import { Skeleton } from "../../Components/ui/skeleton";
+import { Badge } from "../../Components/ui/badge";
 
 interface INetworkParam {
   loading: boolean;

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Mail, MessageCircle } from "lucide-react";
 import UserInfo from "../../DTO/Domain/UserInfo";
-import { Skeleton } from "../../components/ui/skeleton";
+import { Skeleton } from "../../Components/ui/skeleton";
 
 interface IUserParam {
   loading: boolean;
