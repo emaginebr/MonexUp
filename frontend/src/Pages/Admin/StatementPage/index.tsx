@@ -362,7 +362,7 @@ export default function StatementPage() {
                         const status = resolveStatus(item);
                         const isReversed = status === "reversed";
                         return (
-                          <tr key={`${item.proxyPayInvoiceId ?? 0}-${item.feeId}-${idx}`}>
+                          <tr key={`${item.feeId}-${idx}`}>
                             <td>
                               <span
                                 className="mnx-status-pill"
@@ -420,7 +420,7 @@ export default function StatementPage() {
                     const isReversed = status === "reversed";
                     return (
                       <div
-                        key={`m-${item.proxyPayInvoiceId ?? 0}-${item.feeId}-${idx}`}
+                        key={`m-${item.feeId}-${idx}`}
                         className="p-4"
                       >
                         <div className="flex items-start justify-between gap-3">

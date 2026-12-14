@@ -7,8 +7,8 @@ namespace MonexUp.DTO.Invoice
     {
         [JsonPropertyName("feeId")]
         public long FeeId { get; set; }
-        [JsonPropertyName("proxyPayInvoiceId")]
-        public long? ProxyPayInvoiceId { get; set; }
+        [JsonPropertyName("paymentId")]
+        public long? PaymentId { get; set; }
         [JsonPropertyName("networkId")]
         public long? NetworkId { get; set; }
         [JsonPropertyName("userId")]

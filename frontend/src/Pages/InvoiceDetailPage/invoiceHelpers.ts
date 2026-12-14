@@ -1,117 +1,97 @@
+import {
+  ChargeStatus,
+  PayMethod,
+  orderStatusFromCode,
+  paymentMethodFromCode,
+  paymentStatusFromCode,
+} from "../../types/payment";
+
 /**
- * invoiceHelpers — shared formatting + status utilities for any page that
- * renders a MonexUp invoice row (OrderDetailPage's payment card and
- * InvoiceDetailPage). Kept here so both pages stay byte-identical on
- * status pill colors, total derivation and date formatting.
+ * invoiceHelpers — shared formatting + status utilities for the billing /
+ * order / payment detail pages. The authenticated routes send numeric enums;
+ * use `installmentStatusPill` / `orderStatusPill` for those. `paymentStatusPill`
+ * takes the text form (`ChargeStatus`).
  */
 
-// Minimal shape needed by the helpers so they don't couple to InvoiceInfo —
-// the OrderDetailPage payment card feeds it a loose DTO from listInvoices,
-// InvoiceDetailPage feeds it a full InvoiceInfo.
-export interface InvoiceLike {
-    invoiceId: number;
-    invoiceNumber?: string | null;
-    dueDate?: string | null;
-    paidAt?: string | null;
-    createdAt?: string | null;
-    discount?: number | null;
-    total?: number | null;
-    status?: string | number | null;
-    items?: Array<{ quantity?: number; unitPrice?: number; discount?: number }>;
-}
-
-// pt-BR fixed 2 decimals — currency symbol is rendered separately as a
-// graphite-400 prefix so the numeric column stays tabular-nums aligned.
 export function formatPrice(value: number | null | undefined): string {
-    const n = typeof value === "number" && isFinite(value) ? value : 0;
-    return n.toLocaleString("pt-BR", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    });
+  const n = typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return n.toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 }
 
-// Format any ISO date as `dd/MM/yyyy HH:mm` regardless of locale so billing
-// tables read predictably across pt/en/es/fr.
-export function formatDateTimeShort(iso?: string | null): string {
-    if (!iso) return "—";
-    const d = new Date(iso);
-    if (!isFinite(d.getTime())) return "—";
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-// Guard against DateTime.MinValue / null / bogus dates. ProxyPay returns
-// `0001-01-01` for fields the upstream API didn't populate — treat anything
-// before 1990 as unset.
+/** Rejects empty values and the .NET DateTime.MinValue placeholder. */
 export function isValidDate(iso?: string | null): boolean {
-    if (!iso) return false;
-    const t = new Date(iso).getTime();
-    if (!isFinite(t)) return false;
-    return t > new Date("1990-01-01").getTime();
+  if (!iso) return false;
+  if (iso.startsWith("0001-01-01")) return false;
+  return !Number.isNaN(new Date(iso).getTime());
 }
 
-// Status pill mapping — accepts both the numeric InvoiceStatusEnum values
-// and the ProxyPay string aliases so this stays resilient to the DTO shape.
-// 1=Pending, 2=Sent, 3=Paid, 4=Overdue, 5=Cancelled, 6=Expired.
-export function invoiceStatusPill(
-    status: string | number | null | undefined,
-    t: any,
-): { label: string; cls: string } {
-    const s = String(status ?? "").toUpperCase();
-    const n = typeof status === "number" ? status : Number(status);
+const pad = (n: number) => String(n).padStart(2, "0");
 
-    if (s === "PAID" || n === 3) {
-        return {
-            label: t("orderDetailPage.invoice_status_paid", "Pago"),
-            cls: "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20",
-        };
-    }
-    if (s === "SENT" || n === 2) {
-        return {
-            label: t("orderDetailPage.invoice_status_sent", "Enviada"),
-            cls: "bg-sky-500/10 text-sky-700 ring-sky-500/20",
-        };
-    }
-    if (s === "PENDING" || s === "OPEN" || n === 1) {
-        return {
-            label: t("orderDetailPage.invoice_status_pending", "Pendente"),
-            cls: "bg-amber-500/10 text-amber-700 ring-amber-500/20",
-        };
-    }
-    if (s === "OVERDUE" || n === 4) {
-        return {
-            label: t("orderDetailPage.invoice_status_overdue", "Vencida"),
-            cls: "bg-orange-500/10 text-orange-700 ring-orange-500/20",
-        };
-    }
-    if (s === "CANCELLED" || s === "CANCELED" || n === 5) {
-        return {
-            label: t("orderDetailPage.invoice_status_canceled", "Cancelada"),
-            cls: "bg-graphite-100 text-graphite-700 ring-graphite-200",
-        };
-    }
-    if (s === "EXPIRED" || n === 6) {
-        return {
-            label: t("orderDetailPage.invoice_status_expired", "Expirada"),
-            cls: "bg-rose-500/10 text-rose-700 ring-rose-500/20",
-        };
-    }
-    return { label: s || "—", cls: "bg-graphite-100 text-graphite-700 ring-graphite-200" };
+export function formatDateShort(iso?: string | null): string {
+  if (!isValidDate(iso)) return "—";
+  const d = new Date(iso as string);
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
-// Derive the invoice total when the backend omits it: gross = Σ max(0, qty × unitPrice − item.discount),
-// then subtract the invoice-level discount, floored at 0.
-export function invoiceTotal(inv: InvoiceLike): number {
-    if (typeof inv.total === "number" && isFinite(inv.total) && inv.total > 0) {
-        return inv.total;
-    }
-    const items = Array.isArray(inv.items) ? inv.items : [];
-    const gross = items.reduce((acc, it) => {
-        const q = typeof it.quantity === "number" ? it.quantity : 0;
-        const p = typeof it.unitPrice === "number" ? it.unitPrice : 0;
-        const d = typeof it.discount === "number" ? it.discount : 0;
-        return acc + Math.max(0, q * p - d);
-    }, 0);
-    const invDisc = typeof inv.discount === "number" ? inv.discount : 0;
-    return Math.max(0, gross - invDisc);
+export function formatDateTimeShort(iso?: string | null): string {
+  if (!isValidDate(iso)) return "—";
+  const d = new Date(iso as string);
+  return `${formatDateShort(iso)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export interface StatusPill {
+  label: string;
+  className: string;
+}
+
+const PILL_BASE = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset";
+
+export function paymentStatusPill(status: ChargeStatus | string | undefined, t: any): StatusPill {
+  switch (status) {
+    case "paid":
+      return { label: t("paymentStatus.paid", "Pago"), className: `${PILL_BASE} bg-emerald-500/10 text-emerald-700 ring-emerald-500/20` };
+    case "active":
+      return { label: t("paymentStatus.active", "Ativa"), className: `${PILL_BASE} bg-emerald-500/10 text-emerald-700 ring-emerald-500/20` };
+    case "overdue":
+      return { label: t("paymentStatus.overdue", "Vencida"), className: `${PILL_BASE} bg-rose-500/10 text-rose-700 ring-rose-500/20` };
+    case "canceled":
+      return { label: t("paymentStatus.canceled", "Cancelada"), className: `${PILL_BASE} bg-slate-500/10 text-slate-600 ring-slate-500/20` };
+    case "refunded":
+      return { label: t("paymentStatus.refunded", "Estornada"), className: `${PILL_BASE} bg-slate-500/10 text-slate-600 ring-slate-500/20` };
+    case "under_review":
+      return { label: t("paymentStatus.under_review", "Em análise"), className: `${PILL_BASE} bg-violet-500/10 text-violet-700 ring-violet-500/20` };
+    case "refused":
+      return { label: t("paymentStatus.refused", "Recusada"), className: `${PILL_BASE} bg-rose-500/10 text-rose-700 ring-rose-500/20` };
+    case "pending":
+    default:
+      return { label: t("paymentStatus.pending", "Pendente"), className: `${PILL_BASE} bg-amber-500/10 text-amber-700 ring-amber-500/20` };
+  }
+}
+
+/** Pill for an installment: `status` is the numeric PaymentStatusEnum (or text). */
+export function installmentStatusPill(status: number | string | undefined, t: any): StatusPill {
+  return paymentStatusPill(paymentStatusFromCode(status), t);
+}
+
+/** Pill for an order: `status` is the numeric OrderStatusEnum (or text). */
+export function orderStatusPill(status: number | string | undefined, t: any): StatusPill {
+  return paymentStatusPill(orderStatusFromCode(status), t);
+}
+
+/** Label for a method: numeric PaymentMethodEnum (authenticated routes) or text (/pay). */
+export function paymentMethodLabel(methodValue: PayMethod | number | string | null | undefined, t: any): string {
+  const method = paymentMethodFromCode(methodValue);
+  switch (method) {
+    case "pix":
+      return t("pay.method_pix", "PIX");
+    case "boleto":
+      return t("pay.method_boleto", "Boleto");
+    case "credit_card":
+      return t("pay.method_card", "Cartão");
+    default:
+      return "—";
+  }
 }

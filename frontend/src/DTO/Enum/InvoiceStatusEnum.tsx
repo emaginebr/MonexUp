@@ -1,8 +1,10 @@
+/** Mirrors C# MonexUp.DTO.Payment.PaymentStatusEnum (installment status, serialized as a number). */
 export enum InvoiceStatusEnum {
     Pending = 1,
-    Sent = 2,
-    Paid = 3,
-    Overdue = 4,
-    Cancelled = 5,
-    Expired = 6
+    Paid = 2,
+    Overdue = 3,
+    Refused = 4,
+    Canceled = 5,
+    Refunded = 6,
+    UnderReview = 7
 }

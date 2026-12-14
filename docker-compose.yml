@@ -43,13 +43,9 @@ services:
       MailerSend__FromName: ${MAILERSEND_FROM_NAME:-MonexUp}
       # Auth (JWT próprio do MonexUp)
       Jwt__Secret: ${JWT_SECRET}
-      # ProxyPay
-      ProxyPay__ApiUrl: ${PROXYPAY_API_URL:-http://localhost:5100}
-      ProxyPay__ClientId: ${PROXYPAY_CLIENT_ID}
-      ProxyPay__TenantId: ${PROXYPAY_TENANT_ID:-monexup}
-      ProxyPay__WebhookCallbackSecret: ${PROXYPAY_WEBHOOK_CALLBACK_SECRET}
-      ProxyPay__CompletionUrlBase: ${PROXYPAY_COMPLETION_URL_BASE}
-      ProxyPay__ReturnUrlBase: ${PROXYPAY_RETURN_URL_BASE}
+      # Asaas (pagamentos; chave vazia = desligado)
+      Asaas__ApiKey: ${MONEXUP_PAYMENT_API_KEY:-}
+      Asaas__WebhookToken: ${MONEXUP_PAYMENT_WEBHOOK_TOKEN:-}
       # Invite (referrer invite link signing)
       Invite__Secret: ${INVITE_SECRET:-}
       Invite__LinkBaseUrl: ${INVITE_LINK_BASE_URL:-http://localhost:3000}
@@ -80,9 +76,6 @@ services:
       dockerfile: Dockerfile.dev
       args:
         VITE_API_URL: http://localhost:5000
-        VITE_PROXYPAY_API_URL: ${PROXYPAY_API_URL}
-        VITE_PROXYPAY_CLIENT_ID: ${PROXYPAY_CLIENT_ID}
-        VITE_PROXYPAY_TENANT_ID: ${PROXYPAY_TENANT_ID:-monexup}
         VITE_DEDALO_API_URL: ${DEDALO_API_URL}
     container_name: monexup-app
     ports:
@@ -105,6 +98,8 @@ services:
   #   environment:
   #     ASPNETCORE_ENVIRONMENT: Docker
   #     ConnectionStrings__MonexUpContext: "Host=postgres;Port=5432;Database=${DB_NAME:-monexup_db};Username=${DB_USER};Password=${DB_PASSWORD}"
+  #     Asaas__ApiKey: ${MONEXUP_PAYMENT_API_KEY:-}
+  #     Asaas__WebhookToken: ${MONEXUP_PAYMENT_WEBHOOK_TOKEN:-}
   #   restart: unless-stopped
   #   depends_on:
   #     postgres:

@@ -5,7 +5,7 @@
 1. Loja virtual (removida)
 	- Não há catálogo de produtos, vitrine, páginas de produto nem checkout de produtos/assinaturas/doações no MonexUp;
 	- O histórico de pedidos (Order), faturas (Invoice) e comissões é mantido, com os itens exibidos pelo código do produto;
-	- A cobrança via ProxyPay ("Cobranças", PIX) continua existindo (ver item 9);
+	- A cobrança ("Cobranças": PIX, boleto e cartão, avulsa ou recorrente) continua existindo (ver item 9);
 	- Uma futura API de vendas substituirá a loja (fora do escopo atual);
 
 2. Página da Rede (Storefront)
@@ -120,26 +120,23 @@
 	- Cada taxa é registrada como InvoiceFee no banco de dados;
 	- Saldos calculados: total (getBalance) e disponível para saque (getAvailableBalance);
 
-9. Integração com ProxyPay
-	- Backend (ProxyPayService):
-		- Geração de QR Code PIX via API do ProxyPay;
-		- Consulta de status de pagamento PIX;
-		- Sincronização de invoices pendentes com ProxyPay;
-		- CPF obrigatório para gerar QR Code PIX;
+9. Pagamentos (conta única de um provedor externo, invisível ao usuário)
+	- Backend:
+		- `ChargeController` (membro cria, cancela e reenvia o link da cobrança), `PayController` (página pública `/pay/{code}`) e `PaymentWebhookController` (`/webhooks/payments`);
+		- Confirmação sempre conferida no provedor (situação e valor); valor divergente vai para "Em revisão";
+		- Conciliação a cada 10 minutos no BackgroundService; comissões geradas uma única vez; estorno reverte comissões não sacadas;
 	- Frontend:
-		- Componente PixPayment do pacote `proxypay-react`;
-		- Formulário de CPF antes do pagamento;
-		- Polling automático para detecção de pagamento;
-		- Redirecionamento para página de confirmação após pagamento;
-	- Métodos de pagamento atualmente suportados: PIX;
-	- Métodos futuros (não implementados): cartão de crédito, assinatura recorrente;
+		- Página pública de pagamento com PIX (QR Code e copia e cola), boleto (linha digitável e PDF) e cartão, sem sair do site;
+		- Polling do status a cada 3 s;
+	- Formas de pagamento: PIX, boleto e cartão de crédito à vista; cobrança avulsa ou recorrente (mensal, trimestral, semestral, anual);
+	- Sem a chave do provedor, o pagamento fica desligado (503) e o restante funciona;
+	- Detalhes: `docs/PAYMENTS.md`;
 
 10. Integrações Externas
 	- **Autenticação**: própria do MonexUp (não é integração externa) — usuários em `monexup_users`, JWT Bearer HS256 de 90 dias (`/Auth/register`, `/Auth/login`, `/Auth/me`); sessão do frontend no `localStorage` (`mnx.auth`);
-	- **ProxyPay e o token do usuário**: as operações que repassavam o token do usuário (criação de loja no ProxyPay, chave AbacatePay) respondem 503 até `TODO(auth-integracoes)` da constitution;
 	- **Storage S3** (DigitalOcean Spaces, bucket `emagine`): imagens das redes. **MailerSend**: email de convite de rede (best-effort);
 	- **Dedalo**: Templates de páginas via API externa (frontend consome diretamente);
-	- **ProxyPay**: Processamento de pagamentos PIX via API externa (proxypay-react no frontend, ver item 9);
+	- **Provedor de pagamentos**: PIX, boleto e cartão via API externa, sempre intermediado pelo backend (ver item 9);
 
 11. Funcionalidades NÃO Implementadas / Pendentes
 	- ❌ Saque (Withdrawal): entidade existe no banco mas sem service/controller — botão no frontend está desabilitado;

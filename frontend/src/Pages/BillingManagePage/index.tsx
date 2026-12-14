@@ -13,7 +13,10 @@ import { UserRoleEnum } from "../../DTO/Enum/UserRoleEnum";
 import InvoiceListItemInfo from "../../DTO/Domain/InvoiceListItemInfo";
 import FormField from "../NetworkEditPage/FormField";
 
+import { Button } from "../../Components/ui/button";
 import BillingSearchRow, { BillingSearchRowVariant } from "./BillingSearchRow";
+import NewBillingForm from "./NewBillingForm";
+import { useChargeActions } from "./useChargeActions";
 
 /**
  * BillingManagePage — redesigned `/admin/billing`.
@@ -50,10 +53,17 @@ export default function BillingManagePage() {
   const [pageCount, setPageCount] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [hasEverLoaded, setHasEverLoaded] = useState<boolean>(false);
+  const [showNewForm, setShowNewForm] = useState<boolean>(false);
 
   const network = networkContext?.network;
   const session = authContext?.sessionInfo;
   const currentRole = networkContext?.currentRole ?? UserRoleEnum.NoRole;
+
+  const showSuccess = (message: string) => {
+    setDialog(MessageToastEnum.Success);
+    setMessageText(message);
+    setShowMessage(true);
+  };
 
   const throwError = (message: string) => {
     setDialog(MessageToastEnum.Error);
@@ -109,6 +119,8 @@ export default function BillingManagePage() {
     }
   };
 
+  const chargeActions = useChargeActions(() => fetchInvoices(pageNum));
+
   // Refetch on network / role / filter / keyword change. Always resets to page 1.
   useEffect(() => {
     if (!network?.networkId || !session || !variant) return;
@@ -120,12 +132,11 @@ export default function BillingManagePage() {
   const filterChips: FilterChip[] = useMemo(
     () => [
       { key: "all",       label: t("billingPage.filter_all", "Todas"),           value: null },
-      { key: "paid",      label: t("billingPage.filter_paid", "Pagas"),          value: 3 },
       { key: "pending",   label: t("billingPage.filter_pending", "Pendentes"),   value: 1 },
-      { key: "sent",      label: t("billingPage.filter_sent", "Enviadas"),       value: 2 },
-      { key: "overdue",   label: t("billingPage.filter_overdue", "Vencidas"),    value: 4 },
+      { key: "paid",      label: t("billingPage.filter_paid", "Pagas"),          value: 2 },
+      { key: "overdue",   label: t("billingPage.filter_overdue", "Vencidas"),    value: 3 },
       { key: "canceled",  label: t("billingPage.filter_canceled", "Canceladas"), value: 5 },
-      { key: "expired",   label: t("billingPage.filter_expired", "Expiradas"),   value: 6 },
+      { key: "refunded",  label: t("charge.filter_refunded", "Estornadas"), value: 6 },
     ],
     [t]
   );
@@ -170,6 +181,8 @@ export default function BillingManagePage() {
     dueDateLabel: t("billingPage.col_dueDate", "Vencimento"),
     amountLabel: t("billingPage.col_amount", "Valor"),
     viewDetails: t("billingPage.viewDetails", "Ver detalhes"),
+    resendLink: t("billing_resend_link", "Reenviar link"),
+    cancelCharge: t("billing_cancel_charge", "Cancelar cobrança"),
   };
 
   const numColHeaderCls =
@@ -231,9 +244,27 @@ export default function BillingManagePage() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {/* Invoices are auto-created by the checkout / ProxyPay pipeline. */}
+            {!showNewForm && (
+              <Button type="button" onClick={() => setShowNewForm(true)}>
+                {t("billing_new", "Nova cobrança")}
+              </Button>
+            )}
           </div>
         </section>
+
+        {showNewForm && (
+          <div className="mb-6">
+            <NewBillingForm
+              onCancel={() => setShowNewForm(false)}
+              onSuccess={(msg) => {
+                showSuccess(msg);
+                fetchInvoices(1);
+              }}
+              onError={throwError}
+            />
+          </div>
+        )}
+        {chargeActions.modal}
 
         {/* 2. Toolbar + table card -------------------------------------- */}
         <section
@@ -406,7 +437,7 @@ export default function BillingManagePage() {
                 <p className="mt-2 mx-auto max-w-md text-sm text-graphite-500 leading-relaxed">
                   {t(
                     "billingPage.emptyBody",
-                    "Assim que uma fatura for gerada pelo checkout ou pela ProxyPay para essa rede, ela aparecerá aqui com status, vencimento e valor."
+                    "Assim que uma fatura for gerada por uma cobrança para essa rede, ela aparecerá aqui com status, vencimento e valor."
                   )}
                 </p>
               </div>
@@ -427,12 +458,14 @@ export default function BillingManagePage() {
               <div role="rowgroup">
                 {invoices.map((invoice) => (
                   <BillingSearchRow
-                    key={invoice.invoiceId}
+                    key={`${invoice.orderId}-${invoice.paymentId}`}
                     invoice={invoice}
                     variant={variant}
                     labels={labels}
-                    detailsHref={`/admin/orders/${invoice.orderId}/invoices/${invoice.invoiceId}`}
+                    detailsHref={`/admin/orders/${invoice.orderId}/invoices/${invoice.paymentId}`}
                     t={t}
+                    onResend={chargeActions.resend}
+                    onCancel={chargeActions.requestCancel}
                   />
                 ))}
               </div>

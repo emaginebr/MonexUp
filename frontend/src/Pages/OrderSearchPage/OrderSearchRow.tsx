@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import OrderInfo from "../../DTO/Domain/OrderInfo";
-import { OrderStatusEnum } from "../../DTO/Enum/OrderStatusEnum";
+import { ChargeStatus, orderStatusFromCode } from "../../types/payment";
 
 export interface OrderSearchRowLabels {
   /** dl labels (mobile) */
@@ -49,33 +49,34 @@ export interface OrderSearchRowProps {
  * Moment-style updatedAt) is preserved without touching anything else.
  */
 
-function statusPillClasses(status: OrderStatusEnum): string {
+function statusPillClasses(status: ChargeStatus): string {
   // Editorial-brutalist tints to match ProfileListPage / UserSearchRow.
   switch (status) {
-    case OrderStatusEnum.Active:
-    case OrderStatusEnum.Finished:
+    case "paid":
+    case "active":
       return "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20";
-    case OrderStatusEnum.Incoming:
+    case "pending":
       return "bg-orange-500/10 text-orange-700 ring-orange-500/20";
-    case OrderStatusEnum.Suspended:
-    case OrderStatusEnum.Expired:
+    case "overdue":
+    case "under_review":
       return "bg-rose-500/10 text-rose-700 ring-rose-500/20";
     default:
       return "bg-graphite-100 text-graphite-700 ring-graphite-200";
   }
 }
 
-function StatusIcon({ status }: { status: OrderStatusEnum }) {
+function StatusIcon({ status }: { status: ChargeStatus }) {
   switch (status) {
-    case OrderStatusEnum.Active:
+    case "paid":
+    case "active":
       return <Check size={12} aria-hidden="true" />;
-    case OrderStatusEnum.Finished:
-      return <Check size={12} aria-hidden="true" />;
-    case OrderStatusEnum.Incoming:
+    case "pending":
       return <Clock size={12} aria-hidden="true" />;
-    case OrderStatusEnum.Suspended:
+    case "under_review":
       return <PauseCircle size={12} aria-hidden="true" />;
-    case OrderStatusEnum.Expired:
+    case "canceled":
+    case "refunded":
+    case "overdue":
       return <XCircle size={12} aria-hidden="true" />;
     default:
       return <Hourglass size={12} aria-hidden="true" />;
@@ -87,7 +88,7 @@ function StatusPill({
   label,
   size = "md",
 }: {
-  status: OrderStatusEnum;
+  status: ChargeStatus;
   label: string;
   size?: "sm" | "md";
 }) {
@@ -110,25 +111,13 @@ export default function OrderSearchRow({
   formatTotal,
   formatDate,
 }: OrderSearchRowProps) {
+  const orderStatus = orderStatusFromCode(order.status);
   const orderCode = `#${order.orderId}`;
-  const buyerName = order.user?.name || "—";
-  const buyerEmail = order.user?.email;
-
-  // Build product join string (preserves legacy showProducts).
-  const productLine =
-    order.items && order.items.length > 0
-      ? order.items
-          .map((it) => `Produto #${it.productId} (${it.quantity})`)
-          .join(", ")
-      : "";
-
-  // Build total (preserves legacy showTotal).
-  const totalAmount =
-    order.items?.reduce((acc, it) => {
-      return acc + (it.amount ?? 0);
-    }, 0) ?? 0;
-
-  const dateText = formatDate(order.updatedAt || order.createdAt);
+  const buyerName = order.customerName || "—";
+  const buyerEmail = order.customerEmail;
+  const productLine = order.description;
+  const totalAmount = order.amount ?? 0;
+  const dateText = formatDate(order.createdAt);
 
   return (
     <>
@@ -181,7 +170,7 @@ export default function OrderSearchRow({
         {/* Status pill */}
         <div className="col-span-1 flex items-center justify-end" role="cell">
           <StatusPill
-            status={order.status}
+            status={orderStatus}
             label={labels.statusText}
             size="sm"
           />
@@ -215,7 +204,7 @@ export default function OrderSearchRow({
                 {orderCode}
               </Link>
               <StatusPill
-                status={order.status}
+                status={orderStatus}
                 label={labels.statusText}
                 size="sm"
               />

@@ -9,8 +9,15 @@ using NCrontab;
 
 namespace NoChainSwapBackgroundService
 {
+    /// <summary>
+    /// Worker agendado: a cada 10 minutos concilia os pagamentos com o provedor (rede de segurança do webhook).
+    /// A primeira rodada acontece 1 minuto depois da subida.
+    /// </summary>
     public class Service : BackgroundService
     {
+        public const string RECONCILIATION_CRON = "*/10 * * * *";
+        private static readonly TimeSpan FirstRunDelay = TimeSpan.FromMinutes(1);
+
         private readonly IServiceProvider _serviceProvider;
         private readonly ILogger<Service> _logger;
         private readonly CrontabSchedule _schedule;
@@ -20,13 +27,14 @@ namespace NoChainSwapBackgroundService
         {
             _serviceProvider = serviceProvider;
             _logger = logger;
-            _schedule = CrontabSchedule.Parse("*/5 * * * *");
-            _nextRun = _schedule.GetNextOccurrence(DateTime.UtcNow);
+            _schedule = CrontabSchedule.Parse(RECONCILIATION_CRON);
+            _nextRun = DateTime.UtcNow + FirstRunDelay;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            _logger.LogInformation("ProxyPay reconciliation background service started.");
+            _logger.LogInformation("Background service started: payment reconciliation first run at {FirstRun:u}, then {Cron}.",
+                _nextRun, RECONCILIATION_CRON);
             while (!stoppingToken.IsCancellationRequested)
             {
                 if (DateTime.UtcNow >= _nextRun)
@@ -38,7 +46,10 @@ namespace NoChainSwapBackgroundService
                 {
                     await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
                 }
-                catch (TaskCanceledException) { }
+                catch (TaskCanceledException)
+                {
+                    _logger.LogInformation("Background service stopping.");
+                }
             }
         }
 
@@ -46,13 +57,18 @@ namespace NoChainSwapBackgroundService
         {
             try
             {
+                // Um escopo por rodada: contexto do banco e transações valem só para esta rodada.
                 using var scope = _serviceProvider.CreateScope();
-                var reconciler = scope.ServiceProvider.GetRequiredService<IBillingReconciliationService>();
-                await reconciler.ReconcileAsync(ct);
+                var reconciler = scope.ServiceProvider.GetRequiredService<IPaymentReconciliationService>();
+                await reconciler.RunAsync(ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                _logger.LogInformation("Payment reconciliation cancelled (stopping).");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "ProxyPay reconciliation tick failed.");
+                _logger.LogError(ex, "Payment reconciliation tick failed.");
             }
         }
     }

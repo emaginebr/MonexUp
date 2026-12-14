@@ -29,9 +29,8 @@ import ProfileEditPage from './Pages/ProfileEditPage';
 import UserSearchPage from './Pages/UserSearchPage';
 import HierarchyPage from './Pages/Admin/HierarchyPage';
 import BillingProvider from './Contexts/Billing/BillingProvider';
-import NetworkAwareProxyPayProvider from './Components/NetworkAwareProxyPayProvider';
 import BillingManagePage from './Pages/BillingManagePage';
-import BillingPaymentCompletedPage from './Pages/BillingPaymentCompletedPage';
+import PayPage from './Pages/PayPage';
 import MenuNetwork from './Components/MenuNetwork';
 import RequestAccessPage from './Pages/RequestAccessPage';
 import OrderProvider from './Contexts/Order/OrderProvider';
@@ -47,7 +46,6 @@ import NetworkFooter from './Pages/NetworkPage/NetworkFooter';
 import MenuUser from './Components/MenuUser';
 import ImageProvider from './Contexts/Image/ImageProvider';
 import { TemplateProvider } from './packages/template';
-import { ProxyPayProvider } from 'proxypay-react';
 import { Toaster } from 'sonner';
 
 function Layout() {
@@ -142,14 +140,6 @@ function RedirectToRootSeller() {
   return <Navigate to={`/@/${sellerSlug}`} replace />;
 }
 
-const tenantId = import.meta.env.VITE_TENANT_ID || 'monexup';
-
-const proxyPayConfig = {
-  baseUrl: import.meta.env.VITE_PROXYPAY_API_URL || '',
-  clientId: import.meta.env.VITE_PROXYPAY_CLIENT_ID || '',
-  tenantId: import.meta.env.VITE_PROXYPAY_TENANT_ID || tenantId,
-};
-
 function App() {
   // ContextBuilder reduces left-to-right: the LAST item in this array becomes
   // the OUTERMOST provider in the JSX tree. AuthProvider must wrap the rest
@@ -163,11 +153,11 @@ function App() {
   ]);
 
   return (
-    <ProxyPayProvider config={proxyPayConfig}>
     <ContextContainer>
       <Toaster position="bottom-right" closeButton richColors />
-      <NetworkAwareProxyPayProvider>
       <Routes>
+        {/* Public payment page: anonymous, no logged layout, no guards. */}
+        <Route path="pay/:code" element={<PayPage />} />
         {/* Marketing-shell routes (Tailwind dark Header/Footer) — keep
             the seller signup pages OUT of the legacy <Menu /> chrome so they
             inherit the redesigned home aesthetic. */}
@@ -188,7 +178,6 @@ function App() {
           <Route index element={<HomePage />} />
           {/* Target of the 401 redirect done by HttpClient. */}
           <Route path="login" element={<LoginPage />} />
-          <Route path="billing/payment-completed" element={<BillingPaymentCompletedPage />} />
           <Route path="network">
             <Route index element={<NetworkInsertPage />} />
           </Route>
@@ -270,9 +259,7 @@ function App() {
         </Route>
         <Route path="*" element={<Error404Page />} />
       </Routes>
-      </NetworkAwareProxyPayProvider>
     </ContextContainer>
-    </ProxyPayProvider>
   );
 }
 

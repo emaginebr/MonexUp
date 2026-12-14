@@ -6,7 +6,6 @@ import OrderContext from "./OrderContext";
 import OrderProviderResult from "../../DTO/Contexts/OrderProviderResult";
 import OrderFactory from "../../Business/Factory/OrderFactory";
 import OrderListPagedInfo from "../../DTO/Domain/OrderListPagedInfo";
-import PixPaymentResult from "../../DTO/Services/SubscriptionResult";
 
 export default function OrderProvider(props: any) {
 
@@ -16,7 +15,6 @@ export default function OrderProvider(props: any) {
 
     const [order, setOrder] = useState<OrderInfo>(null);
     const [searchResult, setSearchResult] = useState<OrderListPagedInfo>(null);
-    const [pixPaymentResult, setPixPaymentResult] = useState<PixPaymentResult | null>(null);
 
     const orderProviderValue: IOrderProvider = {
         loading: loading,
@@ -25,36 +23,7 @@ export default function OrderProvider(props: any) {
 
         order: order,
         searchResult: searchResult,
-        pixPaymentResult: pixPaymentResult,
 
-        createPixPayment: async (productSlug: string, documentId: string, cellphone: string, networkSlug?: string, sellerSlug?: string, amount?: number) => {
-            let ret: Promise<OrderProviderResult>;
-            setLoadingUpdate(true);
-            let brt = await OrderFactory.OrderBusiness.createPixPayment(productSlug, documentId, cellphone, networkSlug, sellerSlug, amount);
-            if (brt.sucesso) {
-                setLoadingUpdate(false);
-                setPixPaymentResult(brt.dataResult);
-                return {
-                    ...ret,
-                    sucesso: true,
-                    mensagemSucesso: "Payment created"
-                };
-            }
-            else {
-                setLoadingUpdate(false);
-                return {
-                    ...ret,
-                    sucesso: false,
-                    mensagemErro: brt.mensagem
-                };
-            }
-        },
-        checkPixStatus: async (invoiceId: number) => {
-            return await OrderFactory.OrderBusiness.checkPixStatus(invoiceId);
-        },
-        simulatePixPayment: async (invoiceId: number) => {
-            return await OrderFactory.OrderBusiness.simulatePixPayment(invoiceId);
-        },
         search: async (networkId: number, userId: number, sellerId: number, pageNum: number) => {
             let ret: Promise<ProviderResult>;
             setLoadingSearch(true);

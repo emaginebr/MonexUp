@@ -10,10 +10,11 @@ import {
 } from "lucide-react";
 
 import InvoiceListItemInfo from "../../DTO/Domain/InvoiceListItemInfo";
+import { ChargeStatus, paymentStatusFromCode } from "../../types/payment";
 import {
   formatPrice,
-  invoiceStatusPill,
   isValidDate,
+  paymentStatusPill,
 } from "../InvoiceDetailPage/invoiceHelpers";
 
 /**
@@ -31,6 +32,8 @@ export interface BillingSearchRowLabels {
   dueDateLabel: string;
   amountLabel: string;
   viewDetails: string;
+  resendLink: string;
+  cancelCharge: string;
 }
 
 export interface BillingSearchRowProps {
@@ -39,21 +42,20 @@ export interface BillingSearchRowProps {
   labels: BillingSearchRowLabels;
   detailsHref: string;
   t: any;
+  onResend?: (orderId: number) => void;
+  onCancel?: (orderId: number) => void;
 }
 
-function StatusIcon({ status }: { status: number }) {
+function StatusIcon({ status }: { status: ChargeStatus }) {
   switch (status) {
-    case 3: // Paid
+    case "paid":
+    case "active":
       return <Check size={12} strokeWidth={2.5} aria-hidden="true" />;
-    case 2: // Sent
-      return <Send size={12} aria-hidden="true" />;
-    case 1: // Pending
-      return <Clock size={12} aria-hidden="true" />;
-    case 4: // Overdue
+    case "overdue":
       return <AlertTriangle size={12} aria-hidden="true" />;
-    case 5: // Cancelled
+    case "canceled":
       return <XCircle size={12} aria-hidden="true" />;
-    case 6: // Expired
+    case "refunded":
       return <X size={12} aria-hidden="true" />;
     default:
       return <Clock size={12} aria-hidden="true" />;
@@ -74,14 +76,18 @@ export default function BillingSearchRow({
   labels,
   detailsHref,
   t,
+  onResend,
+  onCancel,
 }: BillingSearchRowProps) {
-  const pill = invoiceStatusPill(invoice.status, t);
-  const isOverdue = invoice.status === 4;
-  const isCancelled = invoice.status === 5;
+  const status = paymentStatusFromCode(invoice.status);
+  const pill = paymentStatusPill(status, t);
+  const isOverdue = status === "overdue";
+  const isCancelled = status === "canceled";
+  const canAct = status !== "canceled" && status !== "refunded";
 
-  const invoiceNumber = invoice.invoiceNumber || `#${invoice.invoiceId}`;
-  const buyerName = invoice.buyerName || "—";
-  const buyerEmail = invoice.buyerEmail || "";
+  const invoiceNumber = `#${invoice.paymentId}`;
+  const buyerName = invoice.customerName || "—";
+  const buyerEmail = invoice.description || "";
   const sellerName = invoice.sellerName || "—";
   const dueDateText = formatDateOnly(invoice.dueDate);
 
@@ -99,14 +105,37 @@ export default function BillingSearchRow({
 
   const pillEl = (
     <span
-      className={`inline-flex items-center gap-1 h-[24px] text-[11px] px-2 rounded-full font-semibold ring-1 ${pill.cls}`}
+      className={`h-[24px] ${pill.className}`}
     >
-      <StatusIcon status={invoice.status} />
+      <StatusIcon status={status} />
       {pill.label}
     </span>
   );
 
   const actionEl = (
+    <>
+      {canAct && onResend && (
+        <button
+          type="button"
+          onClick={() => onResend(invoice.orderId)}
+          aria-label={labels.resendLink}
+          title={labels.resendLink}
+          className="inline-flex w-9 h-9 items-center justify-center rounded-md text-graphite-500 hover:text-graphite-900 hover:bg-mnx-neutral-100 transition-colors duration-fast focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+        >
+          <Send size={16} aria-hidden="true" />
+        </button>
+      )}
+      {canAct && onCancel && (
+        <button
+          type="button"
+          onClick={() => onCancel(invoice.orderId)}
+          aria-label={labels.cancelCharge}
+          title={labels.cancelCharge}
+          className="inline-flex w-9 h-9 items-center justify-center rounded-md text-graphite-500 hover:text-rose-700 hover:bg-rose-500/10 transition-colors duration-fast focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+        >
+          <XCircle size={16} aria-hidden="true" />
+        </button>
+      )}
     <Link
       to={detailsHref}
       aria-label={labels.viewDetails}
@@ -115,6 +144,7 @@ export default function BillingSearchRow({
     >
       <Eye size={16} aria-hidden="true" />
     </Link>
+    </>
   );
 
   return (
@@ -161,7 +191,7 @@ export default function BillingSearchRow({
         {/* Amount */}
         <div className={amountCls} role="cell">
           <span className="text-graphite-400 font-normal mr-1">R$</span>
-          {formatPrice(invoice.total)}
+          {formatPrice(invoice.amount)}
         </div>
 
         {/* Status pill */}
@@ -236,7 +266,7 @@ export default function BillingSearchRow({
               }`}
             >
               <span className="text-graphite-400 font-normal mr-1">R$</span>
-              {formatPrice(invoice.total)}
+              {formatPrice(invoice.amount)}
             </dd>
           </div>
         </dl>

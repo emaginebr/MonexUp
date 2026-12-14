@@ -25,44 +25,49 @@ namespace DB.Infra.Services
             _logger = logger;
         }
 
-        public int RecordPaidProxyPayInvoice(long proxypayInvoiceId, long networkId, long paidAmountCents, DateTime paidAt)
+        public int RecordFeesForPayment(long paymentId)
         {
+            var payment = _context.OrderPayments.FirstOrDefault(x => x.PaymentId == paymentId);
+            if (payment == null)
+            {
+                _logger.LogWarning("Commission skipped: payment {PaymentId} not found.", paymentId);
+                return 0;
+            }
+
+            var order = _context.Orders.FirstOrDefault(x => x.OrderId == payment.OrderId);
+            if (order == null)
+            {
+                _logger.LogWarning("Commission skipped: order {OrderId} of payment {PaymentId} not found.", payment.OrderId, paymentId);
+                return 0;
+            }
+
+            var networkId = order.NetworkId;
             var network = _networkFactory.BuildNetworkModel().GetById(networkId, _networkFactory);
             if (network == null) return 0;
 
-            var order = _context.Orders.FirstOrDefault(x => x.ProxyPayInvoiceId == proxypayInvoiceId);
-
-            // Authoritative commission base = the order's charged total. The ProxyPay
-            // invoice amount can arrive as 0 in the status-poll path, which would mint
-            // amount=0 fee rows; fall back to the order total in that case.
-            var effectiveCents = paidAmountCents;
-            if (effectiveCents <= 0 && order != null)
-            {
-                var orderTotal = _context.OrderItems
-                    .Where(oi => oi.OrderId == order.OrderId)
-                    .Sum(oi => (oi.Amount ?? 0m) * oi.Quantity);
-                effectiveCents = (long)Math.Round(orderTotal * 100m);
-            }
+            // Base da comissão = valor efetivamente pago e conferido (nunca o valor do corpo do aviso).
+            var paid = payment.PaidAmount ?? payment.Amount;
+            var effectiveCents = (long)Math.Round(paid * 100m, MidpointRounding.AwayFromZero);
 
             if (effectiveCents <= 0)
             {
-                // No positive paid amount → there is no commission to record. Never
-                // create amount=0 fee rows.
+                // Sem valor positivo pago não há comissão: nunca criar linha com amount = 0.
                 _logger.LogWarning(
-                    "Commission skipped: no positive paid amount for invoice {InvoiceId} (network {NetworkId}, paidAmountCents={PaidAmountCents}).",
-                    proxypayInvoiceId, networkId, paidAmountCents);
+                    "Commission skipped: no positive paid amount for payment {PaymentId} (network {NetworkId}).",
+                    paymentId, networkId);
                 return 0;
             }
 
             var paidAmount = effectiveCents / 100.0;
-            var paidAtUnspec = DateTime.SpecifyKind(paidAt, DateTimeKind.Unspecified);
-            var withdrawalDue = DateTime.SpecifyKind(paidAt.Date.AddDays(network.WithdrawalPeriod), DateTimeKind.Unspecified);
+            var paidAtBase = payment.PaidAt ?? DateTime.UtcNow;
+            var paidAtUnspec = DateTime.SpecifyKind(paidAtBase, DateTimeKind.Unspecified);
+            var withdrawalDue = DateTime.SpecifyKind(paidAtBase.Date.AddDays(network.WithdrawalPeriod), DateTimeKind.Unspecified);
             var inserted = 0;
 
             if (network.Plan == MonexUp.DTO.Network.NetworkPlanEnum.Free)
             {
                 inserted += InsertFeeIfAbsent(
-                    proxypayInvoiceId,
+                    paymentId,
                     networkId: null,
                     userId: null,
                     role: null,
@@ -75,7 +80,7 @@ namespace DB.Infra.Services
             if (network.Commission > 0)
             {
                 inserted += InsertFeeIfAbsent(
-                    proxypayInvoiceId,
+                    paymentId,
                     networkId: networkId,
                     userId: null,
                     role: null,
@@ -85,7 +90,7 @@ namespace DB.Infra.Services
                     withdrawalDueDate: withdrawalDue);
             }
 
-            if (order != null && order.SellerId.HasValue && order.SellerId.Value > 0)
+            if (order.SellerId.HasValue && order.SellerId.Value > 0)
             {
                 var profile = _context.UserNetworks
                     .Where(un => un.NetworkId == networkId && un.UserId == order.SellerId.Value)
@@ -94,7 +99,7 @@ namespace DB.Infra.Services
                 if (profile != null && profile.Commission > 0)
                 {
                     inserted += InsertFeeIfAbsent(
-                        proxypayInvoiceId,
+                        paymentId,
                         networkId: null,
                         userId: order.SellerId.Value,
                         role: null,
@@ -108,31 +113,31 @@ namespace DB.Infra.Services
             return inserted;
         }
 
-        public int ReverseProxyPayInvoice(long proxypayInvoiceId, long refundedAmountCents, long originalPaidAmountCents)
+        public int ReversePayment(long paymentId, decimal refundedAmount, decimal originalPaidAmount)
         {
-            if (originalPaidAmountCents <= 0) return 0;
+            if (originalPaidAmount <= 0 || refundedAmount <= 0) return 0;
             var nowUnspec = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 
-            if (refundedAmountCents >= originalPaidAmountCents)
+            if (refundedAmount >= originalPaidAmount)
             {
                 return _context.Database.ExecuteSqlInterpolated(
                     $@"UPDATE monexup_invoice_fees
                        SET reversed_at = {nowUnspec}
-                       WHERE proxypay_invoice_id = {proxypayInvoiceId} AND reversed_at IS NULL");
+                       WHERE payment_id = {paymentId} AND reversed_at IS NULL");
             }
 
-            var factor = (double)refundedAmountCents / (double)originalPaidAmountCents;
+            var factor = (double)(refundedAmount / originalPaidAmount);
             return _context.Database.ExecuteSqlInterpolated(
                 $@"INSERT INTO monexup_invoice_fees
-                       (proxypay_invoice_id, network_id, user_id, role, amount, paid_amount_cents_at_record, paid_at, withdrawal_due_date, reversed_at)
-                   SELECT proxypay_invoice_id, network_id, user_id, role,
+                       (payment_id, network_id, user_id, role, amount, paid_amount_cents_at_record, paid_at, withdrawal_due_date, reversed_at)
+                   SELECT payment_id, network_id, user_id, role,
                           ROUND((-amount * {factor})::numeric, 2),
                           paid_amount_cents_at_record, paid_at, withdrawal_due_date, {nowUnspec}
                    FROM monexup_invoice_fees
-                   WHERE proxypay_invoice_id = {proxypayInvoiceId} AND reversed_at IS NULL");
+                   WHERE payment_id = {paymentId} AND reversed_at IS NULL");
         }
 
-        private int InsertFeeIfAbsent(long proxypayInvoiceId, long? networkId, long? userId, int? role, double amount, long paidAmountCents, DateTime paidAt, DateTime withdrawalDueDate)
+        private int InsertFeeIfAbsent(long paymentId, long? networkId, long? userId, int? role, double amount, long paidAmountCents, DateTime paidAt, DateTime withdrawalDueDate)
         {
             // Never mint a zero (or negative) commission row. A fee that computes to 0
             // (no percentage, or an amount too small to round to a cent) is simply "no
@@ -144,7 +149,7 @@ namespace DB.Infra.Services
 
             var row = new InvoiceFee
             {
-                ProxyPayInvoiceId = proxypayInvoiceId,
+                PaymentId = paymentId,
                 NetworkId = networkId,
                 UserId = userId,
                 Role = role,
@@ -175,8 +180,8 @@ namespace DB.Infra.Services
                 }
 
                 _logger.LogError(ex,
-                    "Failed to record commission fee row. proxypayInvoiceId={InvoiceId}, networkId={NetworkId}, userId={UserId}, role={Role}, amount={Amount}.",
-                    proxypayInvoiceId, networkId, userId, role, amount);
+                    "Failed to record commission fee row. paymentId={PaymentId}, networkId={NetworkId}, userId={UserId}, role={Role}, amount={Amount}.",
+                    paymentId, networkId, userId, role, amount);
                 return 0;
             }
         }

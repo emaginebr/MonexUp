@@ -184,7 +184,7 @@ no trusting a client `userId`.
 | `MemberBalanceInfo` *(new)* | `total: double`, `released: double`, `maturing: double` |
 | `StatementInfo` *(extended)* | …existing… + `reversed: bool`, `status: string` |
 
-Existing `StatementInfo` fields: `feeId`, `proxyPayInvoiceId`, `networkId`,
+Existing `StatementInfo` fields: `feeId`, `paymentId`, `networkId`,
 `networkName`, `userId`, `buyerName`, `sellerId`, `sellerName`, `description`,
 `amount`, `paidAt`, `withdrawalDueDate`.
 
@@ -219,12 +219,13 @@ the network's currency.
 
 ## Generation Flow (verified, unchanged)
 
-`BillingFeeService.RecordPaidProxyPayInvoice` was **verified but not changed** by
-this feature. It runs when a ProxyPay invoice is confirmed paid:
+The commission generation in `BillingFeeService` was **verified but not changed** by
+this feature. Since spec 021 it runs when a payment is confirmed (webhook or
+reconciliation, always checked at the provider; see `docs/PAYMENTS.md`):
 
 - **Seller commission** = `profile.Commission%` × paid amount, recorded for the
   direct seller and held until withdrawal.
-- **Idempotent** on `(proxypay_invoice_id, user_id, role)` — re-processing the
+- **Idempotent** on `(payment_id, user_id, role)` — re-processing the
   same payment creates no duplicate row.
 - **Platform cut** — 5% on the Free plan — plus the **network cut**, recorded as
   separate rows (recipient = platform / network, `user_id IS NULL` for the
@@ -238,7 +239,7 @@ this feature. It runs when a ProxyPay invoice is confirmed paid:
 
 ```mermaid
 flowchart TD
-    A["Sale paid<br/>(ProxyPay invoice confirmed)"] --> B["BillingFeeService.<br/>RecordPaidProxyPayInvoice"]
+    A["Sale paid<br/>(payment confirmed)"] --> B["BillingFeeService<br/>(records commissions)"]
     B --> C["Seller commission row<br/>(profile.Commission% x paid)"]
     B --> D["Network cut row<br/>(user_id IS NULL)"]
     B --> E["Platform cut row<br/>(5% on Free plan)"]
@@ -262,7 +263,7 @@ flowchart TD
 | Column | Role in this feature |
 |--------|----------------------|
 | `fee_id` (PK) | Statement row id. |
-| `proxypay_invoice_id` | Source paid invoice; part of the idempotency unique index `(proxypay_invoice_id, user_id, role)`. |
+| `payment_id` | Source paid payment (FK `monexup_order_payments`); part of the idempotency unique index `(payment_id, user_id, role)`. |
 | `network_id` | Network scope. `NULL` for platform-level cut. |
 | `user_id` | Recipient member. **`NULL` = network's own cut** (manager view). |
 | `amount` | Commission value (negative for partial-refund reversal rows). |
@@ -286,8 +287,8 @@ The only read-model change: `IInvoiceFeeModel` / `InvoiceFeeModel` gain
   use of profile Level for tiered payouts. Only the **direct seller's**
   commission is in scope.
 - **Changes to the generation / payment flow** —
-  `BillingFeeService.RecordPaidProxyPayInvoice`, the ProxyPay integration,
-  webhook, and reconciliation cadence are unchanged.
+  `BillingFeeService`, the payment integration, webhook, and
+  reconciliation cadence are unchanged (see `docs/PAYMENTS.md`).
 - Statement filter controls (date/status/network filters) beyond basic
   pagination.
 - Editing or manually adjusting commissions.

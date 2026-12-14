@@ -394,67 +394,6 @@ namespace MonexUp.ApiTests.Controllers
             response.StatusCode.Should().NotBe(401);
         }
 
-        // --- AbacatePay API key (served through MonexUp, relayed to ProxyPay) ---
-
-        [Fact]
-        public async Task SetAbacatePayApiKey_WithoutAuth_ShouldReturn401()
-        {
-            var response = await _fixture.CreateAnonymousRequest("/network/1/abacatepay-apikey")
-                .AllowAnyHttpStatus()
-                .PutJsonAsync(new AbacatePayApiKeyRequest { ApiKey = "abc_live_dummy" });
-
-            response.StatusCode.Should().Be(401);
-        }
-
-        [Fact]
-        public async Task SetAbacatePayApiKey_WithAuth_EmptyKey_ShouldReturn400()
-        {
-            // Controller validates apiKey before reaching the provider — deterministic 400.
-            var response = await _fixture.CreateAuthenticatedRequest("/network/1/abacatepay-apikey")
-                .AllowAnyHttpStatus()
-                .PutJsonAsync(new AbacatePayApiKeyRequest { ApiKey = string.Empty });
-
-            response.StatusCode.Should().Be(400, "apiKey is required");
-        }
-
-        [Fact]
-        public async Task SetAbacatePayApiKey_WithAuth_ShouldReturn503WhileProxyPayRejectsOwnJwt()
-        {
-            // Spec 013 FR-015: ProxyPay still validates NAuth tokens, so the relay is
-            // disabled and the API answers 503 with a generic message (never 401/500).
-            var network = await CreateNetworkAsync();
-
-            var response = await _fixture.CreateAuthenticatedRequest($"/network/{network.NetworkId}/abacatepay-apikey")
-                .AllowAnyHttpStatus()
-                .PutJsonAsync(new AbacatePayApiKeyRequest { ApiKey = "abc_live_dummy_key" });
-
-            response.StatusCode.Should().Be(503, "ProxyPay user-token integration is unavailable");
-        }
-
-        [Fact]
-        public async Task GetAbacatePayApiKeyStatus_WithoutAuth_ShouldReturn401()
-        {
-            var response = await _fixture.CreateAnonymousRequest("/network/1/abacatepay-apikey/status")
-                .AllowAnyHttpStatus()
-                .GetAsync();
-
-            response.StatusCode.Should().Be(401);
-        }
-
-        [Fact]
-        public async Task GetAbacatePayApiKeyStatus_WithAuth_ShouldReturn503WhileProxyPayRejectsOwnJwt()
-        {
-            // Spec 013 FR-015: the status relay uses the user token against ProxyPay,
-            // which is disabled until ProxyPay accepts the MonexUp JWT.
-            var network = await CreateNetworkAsync();
-
-            var response = await _fixture.CreateAuthenticatedRequest($"/network/{network.NetworkId}/abacatepay-apikey/status")
-                .AllowAnyHttpStatus()
-                .GetAsync();
-
-            response.StatusCode.Should().Be(503, "ProxyPay user-token integration is unavailable");
-        }
-
         // --- Hierarchy (feature 010): GET /network/hierarchy/{networkId} ---
 
         [Fact]
@@ -868,7 +807,7 @@ namespace MonexUp.ApiTests.Controllers
                 .AllowAnyHttpStatus()
                 .PostJsonAsync(payload);
 
-            response.StatusCode.Should().Be(200, "network must be created (ProxyPay store provisioning is skipped while FR-015 is pending)");
+            response.StatusCode.Should().Be(200, "network must be created");
             return await response.GetJsonAsync<NetworkInfo>();
         }
     }

@@ -34,7 +34,6 @@ using Microsoft.Extensions.Options;
 using MonexUp.Infra.Interfaces.AppServices;
 using MonexUp.Application.Validators;
 using FluentValidation;
-using MonexUp.DTO.Billing;
 
 namespace MonexUp.Application
 {
@@ -137,13 +136,15 @@ namespace MonexUp.Application
             injectDependency(typeof(INetworkInviteRepository<INetworkInviteModel, INetworkInviteDomainFactory>), typeof(NetworkInviteRepository), services, scoped);
             injectDependency(typeof(IUserRepository<IUserModel, IUserDomainFactory>), typeof(UserRepository), services, scoped);
             injectDependency(typeof(IOrderRepository<IOrderModel, IOrderDomainFactory>), typeof(OrderRepository), services, scoped);
-            injectDependency(typeof(IOrderItemRepository<IOrderItemModel, IOrderItemDomainFactory>), typeof(OrderItemRepository), services, scoped);
+            injectDependency(typeof(IOrderPaymentRepository<IOrderPaymentModel, IOrderPaymentDomainFactory>), typeof(OrderPaymentRepository), services, scoped);
+            injectDependency(typeof(IPaymentEventRepository<IPaymentEventModel, IPaymentEventDomainFactory>), typeof(PaymentEventRepository), services, scoped);
+            injectDependency(typeof(IPaymentCustomerRepository<IPaymentCustomerModel, IPaymentCustomerDomainFactory>), typeof(PaymentCustomerRepository), services, scoped);
             injectDependency(typeof(IUserNetworkRepository<IUserNetworkModel, IUserNetworkDomainFactory>), typeof(UserNetworkRepository), services, scoped);
             injectDependency(typeof(IUserProfileRepository<IUserProfileModel, IUserProfileDomainFactory>), typeof(UserProfileRepository), services, scoped);
             #endregion
 
             #region Http
-            // IHttpClientFactory (ProxyPay clients) e HttpClient — antes vinham
+            // IHttpClientFactory (clientes HTTP nomeados) e HttpClient — antes vinham
             // registrados indiretamente pelo pacote de autenticação anterior.
             services.AddHttpClient();
             services.AddTransient(sp => sp.GetRequiredService<System.Net.Http.IHttpClientFactory>().CreateClient(string.Empty));
@@ -190,10 +191,23 @@ namespace MonexUp.Application
             injectDependency(typeof(IMailerSendAppService), typeof(DB.Infra.AppServices.MailerSendAppService), services, scoped);
             #endregion
 
-            #region ProxyPay
-            services.Configure<MonexUp.Infra.Interfaces.AppServices.ProxyPaySetting>(configuration.GetSection("ProxyPay"));
-            injectDependency(typeof(IProxyPayAppService), typeof(MonexUp.Infra.AppServices.ProxyPayAppService), services, scoped);
-            injectDependency(typeof(IProxyPayClient), typeof(DB.Infra.AppServices.ProxyPayClient), services, scoped);
+            #region Pagamentos (Asaas, conta única do MonexUp)
+            // Sem Asaas:ApiKey o pagamento fica desligado e a API sobe normalmente. Chave de outro ambiente
+            // (prod fora de Production, hmlg em Production) ou chave sem WebhookToken derruba a subida.
+            services.Configure<PaymentsSettings>(configuration.GetSection(PaymentsSettings.SECTION_NAME));
+            services.AddOptions<AsaasSettings>()
+                .Bind(configuration.GetSection(AsaasSettings.SECTION_NAME))
+                .ValidateOnStart();
+            services.AddSingleton<IValidateOptions<AsaasSettings>, AsaasSettingsValidator>();
+            services.AddHttpClient(DB.Infra.AppServices.AsaasAppService.HTTP_CLIENT_NAME, (sp, client) =>
+            {
+                var settings = sp.GetRequiredService<IOptions<AsaasSettings>>().Value;
+                client.BaseAddress = new Uri(settings.ResolveApiUrl());
+                client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds > 0 ? settings.TimeoutSeconds : 30);
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(string.IsNullOrWhiteSpace(settings.UserAgent) ? "MonexUp" : settings.UserAgent);
+            });
+            injectDependency(typeof(IAsaasAppService), typeof(DB.Infra.AppServices.AsaasAppService), services, scoped);
             #endregion
 
             #region Service
@@ -205,10 +219,15 @@ namespace MonexUp.Application
             injectDependency(typeof(INetworkImageService), typeof(NetworkImageService), services, scoped);
             injectDependency(typeof(IProfileService), typeof(ProfileService), services, scoped);
             injectDependency(typeof(IOrderService), typeof(OrderService), services, scoped);
-            injectDependency(typeof(IProxyPayService), typeof(ProxyPayService), services, scoped);
+            injectDependency(typeof(IPaymentCustomerService), typeof(PaymentCustomerService), services, scoped);
             injectDependency(typeof(IBillingService), typeof(BillingService), services, scoped);
+            injectDependency(typeof(IPaymentNotificationService), typeof(PaymentNotificationService), services, scoped);
+            injectDependency(typeof(IPaymentApplyService), typeof(PaymentApplyService), services, scoped);
+            injectDependency(typeof(IChargeService), typeof(ChargeService), services, scoped);
+            injectDependency(typeof(IPaymentCheckoutService), typeof(PaymentCheckoutService), services, scoped);
+            injectDependency(typeof(IPaymentWebhookService), typeof(PaymentWebhookService), services, scoped);
+            injectDependency(typeof(IPaymentReconciliationService), typeof(PaymentReconciliationService), services, scoped);
             injectDependency(typeof(IBillingFeeService), typeof(DB.Infra.Services.BillingFeeService), services, scoped);
-            injectDependency(typeof(IBillingReconciliationService), typeof(DB.Infra.Services.BillingReconciliationService), services, scoped);
             #endregion
 
             #region Factory
@@ -217,17 +236,21 @@ namespace MonexUp.Application
             injectDependency(typeof(INetworkInviteDomainFactory), typeof(NetworkInviteDomainFactory), services, scoped);
             injectDependency(typeof(IUserDomainFactory), typeof(UserDomainFactory), services, scoped);
             injectDependency(typeof(IOrderDomainFactory), typeof(OrderDomainFactory), services, scoped);
-            injectDependency(typeof(IOrderItemDomainFactory), typeof(OrderItemDomainFactory), services, scoped);
+            injectDependency(typeof(IOrderPaymentDomainFactory), typeof(OrderPaymentDomainFactory), services, scoped);
+            injectDependency(typeof(IPaymentEventDomainFactory), typeof(PaymentEventDomainFactory), services, scoped);
+            injectDependency(typeof(IPaymentCustomerDomainFactory), typeof(PaymentCustomerDomainFactory), services, scoped);
             injectDependency(typeof(IUserNetworkDomainFactory), typeof(UserNetworkDomainFactory), services, scoped);
             injectDependency(typeof(IUserProfileDomainFactory), typeof(UserProfileDomainFactory), services, scoped);
             #endregion
 
             #region Validators
-            services.AddScoped<IValidator<EnsureStoreRequest>, EnsureStoreRequestValidator>();
             services.AddScoped<IValidator<RegisterInfo>, RegisterInfoValidator>();
             services.AddScoped<IValidator<LoginInfo>, LoginInfoValidator>();
             services.AddScoped<IValidator<UserUpdateInfo>, UserUpdateInfoValidator>();
             services.AddScoped<IValidator<ChangePasswordInfo>, ChangePasswordInfoValidator>();
+            services.AddScoped<IValidator<MonexUp.DTO.Payment.ChargeInsertInfo>, ChargeInsertInfoValidator>();
+            services.AddScoped<IValidator<MonexUp.DTO.Payment.PaymentCheckoutRequest>, PaymentCheckoutRequestValidator>();
+            services.AddScoped<IValidator<MonexUp.DTO.Payment.ChangeCardRequest>, ChangeCardRequestValidator>();
             #endregion
         }
 
@@ -270,6 +293,20 @@ namespace MonexUp.Application
             services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                // Rotas de pagamento respondem no formato { code, message } (mensagem fixa, contracts/api.md).
+                options.OnRejected = async (context, cancellationToken) =>
+                {
+                    var request = context.HttpContext.Request;
+                    if (request.Path.StartsWithSegments("/pay") || request.Path.StartsWithSegments("/webhooks"))
+                    {
+                        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                        await context.HttpContext.Response.WriteAsJsonAsync(new MonexUp.DTO.Payment.PaymentErrorInfo
+                        {
+                            Code = "too_many_requests",
+                            Message = "Muitas tentativas. Aguarde alguns minutos."
+                        }, cancellationToken);
+                    }
+                };
                 options.AddPolicy(AUTH_RATE_LIMIT_POLICY, context =>
                     RateLimitPartition.GetFixedWindowLimiter(
                         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -279,9 +316,59 @@ namespace MonexUp.Application
                             Window = TimeSpan.FromMinutes(1),
                             QueueLimit = 0
                         }));
+
+                // Página pública de pagamento (anônima): 60 requisições por minuto por IP.
+                options.AddPolicy(PAY_RATE_LIMIT_POLICY, context =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 60,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0
+                        }));
+
+                // Tentativas de cartão: 10 a cada 10 minutos por IP (barra teste de cartões).
+                options.AddPolicy(PAY_CARD_RATE_LIMIT_POLICY, context =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        _ => CardAttemptOptions()));
             });
+
+            // Mesmo limite, para o checkout: a rota é a mesma para PIX/boleto/cartão, então só o corpo
+            // com cartão consome esta cota (o controller chama o limitador).
+            services.AddSingleton<ICardAttemptLimiter>(_ => new CardAttemptLimiter());
+        }
+
+        private static FixedWindowRateLimiterOptions CardAttemptOptions() => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(10),
+            QueueLimit = 0
+        };
+
+        /// <summary>Limite de tentativas de cartão por IP (10 a cada 10 minutos).</summary>
+        public interface ICardAttemptLimiter
+        {
+            bool TryAcquire(string remoteIp);
+        }
+
+        private sealed class CardAttemptLimiter : ICardAttemptLimiter, IDisposable
+        {
+            private readonly PartitionedRateLimiter<string> _limiter = PartitionedRateLimiter.Create<string, string>(
+                ip => RateLimitPartition.GetFixedWindowLimiter(ip, _ => CardAttemptOptions()));
+
+            public bool TryAcquire(string remoteIp)
+            {
+                using var lease = _limiter.AttemptAcquire(string.IsNullOrWhiteSpace(remoteIp) ? "unknown" : remoteIp);
+                return lease.IsAcquired;
+            }
+
+            public void Dispose() => _limiter.Dispose();
         }
 
         public const string AUTH_RATE_LIMIT_POLICY = "auth";
+        public const string PAY_RATE_LIMIT_POLICY = "pay";
+        public const string PAY_CARD_RATE_LIMIT_POLICY = "pay-card";
     }
 }

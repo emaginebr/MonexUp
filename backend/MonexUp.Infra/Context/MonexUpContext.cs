@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,7 +23,11 @@ public partial class MonexUpContext : DbContext
 
     public virtual DbSet<Order> Orders { get; set; }
 
-    public virtual DbSet<OrderItem> OrderItems { get; set; }
+    public virtual DbSet<OrderPayment> OrderPayments { get; set; }
+
+    public virtual DbSet<PaymentEvent> PaymentEvents { get; set; }
+
+    public virtual DbSet<PaymentCustomer> PaymentCustomers { get; set; }
 
 
     public virtual DbSet<UserNetwork> UserNetworks { get; set; }
@@ -51,7 +55,7 @@ public partial class MonexUpContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("paid_at");
             entity.Property(e => e.UserId).HasColumnName("user_id");
-            entity.Property(e => e.ProxyPayInvoiceId).HasColumnName("proxypay_invoice_id");
+            entity.Property(e => e.PaymentId).HasColumnName("payment_id");
             entity.Property(e => e.ReversedAt)
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("reversed_at");
@@ -61,15 +65,20 @@ public partial class MonexUpContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("withdrawal_due_date");
 
-            entity.HasIndex(e => e.ProxyPayInvoiceId)
-                .HasDatabaseName("ix_monexup_invoice_fees_proxypay_invoice_id");
-            entity.HasIndex(e => new { e.ProxyPayInvoiceId, e.UserId, e.Role })
+            entity.HasIndex(e => e.PaymentId)
+                .HasDatabaseName("ix_monexup_invoice_fees_payment_id");
+            entity.HasIndex(e => new { e.PaymentId, e.UserId, e.Role })
                 .IsUnique()
-                .HasDatabaseName("ix_monexup_invoice_fees_proxypay_invoice_user_role")
-                .HasFilter("proxypay_invoice_id IS NOT NULL");
+                .HasDatabaseName("ix_monexup_invoice_fees_payment_user_role")
+                .HasFilter("payment_id IS NOT NULL");
             entity.HasIndex(e => e.NetworkId)
                 .HasDatabaseName("ix_monexup_invoice_fees_network_unreversed")
                 .HasFilter("reversed_at IS NULL");
+
+            entity.HasOne(d => d.Payment).WithMany()
+                .HasForeignKey(d => d.PaymentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("monexup_fk_invoice_fee_payment");
 
             entity.HasOne(d => d.Network).WithMany(p => p.InvoiceFees)
                 .HasForeignKey(d => d.NetworkId)
@@ -113,11 +122,6 @@ public partial class MonexUpContext : DbContext
             entity.Property(e => e.WithdrawalPeriod)
                 .HasDefaultValue(0)
                 .HasColumnName("withdrawal_period");
-            entity.Property(e => e.ProxyPayStoreId).HasColumnName("proxypay_store_id");
-            entity.Property(e => e.ProxyPayClientId)
-                .HasMaxLength(64)
-                .HasColumnName("proxypay_client_id");
-            entity.HasIndex(e => e.ProxyPayStoreId).HasDatabaseName("ix_monexup_networks_proxypay_store_id");
         });
 
         modelBuilder.Entity<NetworkInvite>(entity =>
@@ -168,21 +172,40 @@ public partial class MonexUpContext : DbContext
             entity.ToTable("monexup_orders");
 
             entity.Property(e => e.OrderId).HasColumnName("order_id");
-            entity.Property(e => e.CreatedAt)
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("created_at");
             entity.Property(e => e.NetworkId).HasColumnName("network_id");
             entity.Property(e => e.SellerId).HasColumnName("seller_id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.CustomerName).IsRequired().HasMaxLength(120).HasColumnName("customer_name");
+            entity.Property(e => e.CustomerEmail).IsRequired().HasMaxLength(180).HasColumnName("customer_email");
+            entity.Property(e => e.CustomerDocument).IsRequired().HasMaxLength(14).HasColumnName("customer_document");
+            entity.Property(e => e.CustomerPhone).HasMaxLength(20).HasColumnName("customer_phone");
+            entity.Property(e => e.Description).IsRequired().HasMaxLength(250).HasColumnName("description");
+            entity.Property(e => e.Amount).HasColumnType("numeric(12,2)").HasColumnName("amount");
+            entity.Property(e => e.Frequency).HasDefaultValue(0).HasColumnName("frequency");
+            entity.Property(e => e.StartDate).HasColumnType("date").HasColumnName("start_date");
+            entity.Property(e => e.PublicCode).IsRequired().HasMaxLength(32).HasColumnName("public_code");
             entity.Property(e => e.Status)
                 .HasDefaultValue(1)
                 .HasColumnName("status");
+            entity.Property(e => e.PaymentMethod).HasColumnName("payment_method");
+            entity.Property(e => e.GatewayCustomerId).HasMaxLength(64).HasColumnName("gateway_customer_id");
+            entity.Property(e => e.GatewaySubscriptionId).HasMaxLength(64).HasColumnName("gateway_subscription_id");
+            entity.Property(e => e.CardBrand).HasMaxLength(20).HasColumnName("card_brand");
+            entity.Property(e => e.CardLast4).HasMaxLength(4).IsFixedLength().HasColumnName("card_last4");
+            entity.Property(e => e.CanceledAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("canceled_at");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
             entity.Property(e => e.UpdatedAt)
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("updated_at");
-            entity.Property(e => e.UserId).HasColumnName("user_id");
-            entity.Property(e => e.ProxyPayInvoiceId).HasColumnName("proxypay_invoice_id");
-            entity.HasIndex(e => e.ProxyPayInvoiceId)
-                .HasDatabaseName("ix_monexup_orders_proxypay_invoice_id");
+
+            entity.HasIndex(e => e.PublicCode).IsUnique().HasDatabaseName("ux_monexup_orders_public_code");
+            entity.HasIndex(e => e.GatewaySubscriptionId).IsUnique().HasDatabaseName("ux_monexup_orders_gateway_subscription");
+            entity.HasIndex(e => new { e.NetworkId, e.Status }).HasDatabaseName("ix_monexup_orders_network_status");
+            entity.HasIndex(e => e.UserId).HasDatabaseName("ix_monexup_orders_user");
 
             entity.HasOne(d => d.Network).WithMany(p => p.Orders)
                 .HasForeignKey(d => d.NetworkId)
@@ -190,26 +213,96 @@ public partial class MonexUpContext : DbContext
                 .HasConstraintName("monexup_fk_order_network");
         });
 
-        modelBuilder.Entity<OrderItem>(entity =>
+        modelBuilder.Entity<OrderPayment>(entity =>
         {
-            entity.HasKey(e => e.ItemId).HasName("monexup_order_items_pkey");
+            entity.HasKey(e => e.PaymentId).HasName("monexup_order_payments_pkey");
 
-            entity.ToTable("monexup_order_items");
+            entity.ToTable("monexup_order_payments");
 
-            entity.Property(e => e.ItemId).HasColumnName("item_id");
+            entity.Property(e => e.PaymentId).HasColumnName("payment_id");
             entity.Property(e => e.OrderId).HasColumnName("order_id");
-            entity.Property(e => e.ProductId).HasColumnName("product_id");
-            entity.Property(e => e.Quantity)
-                .HasDefaultValue(1)
-                .HasColumnName("quantity");
-            entity.Property(e => e.Amount)
-                .HasColumnType("numeric")
-                .HasColumnName("amount");
+            entity.Property(e => e.GatewayPaymentId).IsRequired().HasMaxLength(64).HasColumnName("gateway_payment_id");
+            entity.Property(e => e.Method).HasColumnName("method");
+            entity.Property(e => e.Amount).HasColumnType("numeric(12,2)").HasColumnName("amount");
+            entity.Property(e => e.PaidAmount).HasColumnType("numeric(12,2)").HasColumnName("paid_amount");
+            entity.Property(e => e.DueDate).HasColumnType("date").HasColumnName("due_date");
+            entity.Property(e => e.Status).HasDefaultValue(1).HasColumnName("status");
+            entity.Property(e => e.PixCopyPaste).HasColumnType("text").HasColumnName("pix_copy_paste");
+            entity.Property(e => e.PixExpiresAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("pix_expires_at");
+            entity.Property(e => e.BoletoLine).HasMaxLength(60).HasColumnName("boleto_line");
+            entity.Property(e => e.CardBrand).HasMaxLength(20).HasColumnName("card_brand");
+            entity.Property(e => e.CardLast4).HasMaxLength(4).IsFixedLength().HasColumnName("card_last4");
+            entity.Property(e => e.PaidAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("paid_at");
+            entity.Property(e => e.AppliedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("applied_at");
+            entity.Property(e => e.ReversedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("reversed_at");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("updated_at");
 
-            entity.HasOne(d => d.Order).WithMany(p => p.OrderItems)
+            entity.HasIndex(e => e.GatewayPaymentId).IsUnique().HasDatabaseName("ux_order_payments_gateway");
+            entity.HasIndex(e => e.OrderId).HasDatabaseName("ix_order_payments_order");
+            entity.HasIndex(e => e.OrderId)
+                .IsUnique()
+                .HasDatabaseName("ux_order_payments_open_single")
+                .HasFilter("status = 1 AND method <> 3");
+
+            entity.HasOne(d => d.Order).WithMany(p => p.Payments)
                 .HasForeignKey(d => d.OrderId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("monexup_fk_order_item");
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("monexup_fk_order_payment_order");
+        });
+
+        modelBuilder.Entity<PaymentEvent>(entity =>
+        {
+            entity.HasKey(e => e.EventId).HasName("monexup_payment_events_pkey");
+
+            entity.ToTable("monexup_payment_events");
+
+            entity.Property(e => e.EventId).HasColumnName("event_id");
+            entity.Property(e => e.GatewayEventId).IsRequired().HasMaxLength(80).HasColumnName("gateway_event_id");
+            entity.Property(e => e.EventType).IsRequired().HasMaxLength(60).HasColumnName("event_type");
+            entity.Property(e => e.GatewayPaymentId).HasMaxLength(64).HasColumnName("gateway_payment_id");
+            entity.Property(e => e.ReceivedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("received_at");
+            entity.Property(e => e.ProcessedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("processed_at");
+            entity.Property(e => e.Error).HasMaxLength(250).HasColumnName("error");
+
+            entity.HasIndex(e => e.GatewayEventId).IsUnique().HasDatabaseName("ux_payment_events_gateway_event");
+        });
+
+        modelBuilder.Entity<PaymentCustomer>(entity =>
+        {
+            entity.HasKey(e => e.CustomerId).HasName("monexup_payment_customers_pkey");
+
+            entity.ToTable("monexup_payment_customers");
+
+            entity.Property(e => e.CustomerId).HasColumnName("customer_id");
+            entity.Property(e => e.Document).IsRequired().HasMaxLength(14).HasColumnName("document");
+            entity.Property(e => e.GatewayCustomerId).IsRequired().HasMaxLength(64).HasColumnName("gateway_customer_id");
+            entity.Property(e => e.Name).HasMaxLength(120).HasColumnName("name");
+            entity.Property(e => e.Email).HasMaxLength(180).HasColumnName("email");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("updated_at");
+
+            entity.HasIndex(e => e.Document).IsUnique().HasDatabaseName("ux_payment_customers_document");
         });
 
         modelBuilder.Entity<UserNetwork>(entity =>

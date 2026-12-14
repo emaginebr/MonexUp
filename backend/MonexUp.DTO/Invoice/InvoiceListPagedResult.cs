@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using MonexUp.DTO.Payment;
 
 namespace MonexUp.DTO.Invoice
 {
+    /// <summary>Resposta de POST /Billing/searchInvoices.</summary>
     public class InvoiceListPagedResult
     {
-        /// <summary>Page of invoice rows enriched with buyer/seller/order fields.</summary>
         [JsonPropertyName("invoices")]
-        public IList<InvoiceListItemInfo> Invoices { get; set; }
+        public IList<PaymentListItemInfo> Invoices { get; set; }
 
         [JsonPropertyName("pageNum")]
         public int PageNum { get; set; }
@@ -21,7 +22,6 @@ namespace MonexUp.DTO.Invoice
         [JsonPropertyName("totalPages")]
         public int TotalPages { get; set; }
 
-        // Legacy field kept for callers that used the previous shape; equal to TotalPages.
         [JsonPropertyName("pageCount")]
         public int PageCount { get; set; }
     }

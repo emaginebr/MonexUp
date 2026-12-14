@@ -1,13 +1,17 @@
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BillingPayment, BillingFrequency, PaymentMethod } from "proxypay-react";
+import { Copy } from "lucide-react";
+import { toast } from "sonner";
+
 import NetworkContext from "../../Contexts/Network/NetworkContext";
-import BillingContext from "../../Contexts/Billing/BillingContext";
 import { Button } from "../../Components/ui/button";
 import { Card, CardContent } from "../../Components/ui/card";
 import { Input } from "../../Components/ui/input";
 import { Label } from "../../Components/ui/label";
 import { Select } from "../../Components/ui/select";
+import ChargeService from "../../Services/ChargeService";
+import { CHARGE_FREQUENCIES, ChargeFrequency, MIN_CHARGE_AMOUNT } from "../../types/payment";
+import { copyText, errorMessageKey } from "../PayPage/payHelpers";
 
 interface Props {
   onCancel: () => void;
@@ -15,85 +19,97 @@ interface Props {
   onError: (msg: string) => void;
 }
 
-const COMPLETION_BASE = import.meta.env.VITE_PROXYPAY_COMPLETION_URL_BASE
-  || `${window.location.origin}/billing/payment-completed`;
-const RETURN_BASE = import.meta.env.VITE_PROXYPAY_RETURN_URL_BASE
-  || `${window.location.origin}/admin/billing`;
+const FREQUENCY_KEYS: Record<ChargeFrequency, [string, string]> = {
+  0: ["billing_frequency_once", "Avulsa"],
+  1: ["billing_frequency_monthly", "Mensal"],
+  3: ["billing_frequency_quarterly", "Trimestral"],
+  6: ["billing_frequency_semiannual", "Semestral"],
+  12: ["billing_frequency_annual", "Anual"],
+};
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 export default function NewBillingForm(props: Props) {
   const { t } = useTranslation();
   const networkContext = useContext(NetworkContext);
-  const billingContext = useContext(BillingContext);
 
   const [customerName, setCustomerName] = useState<string>("");
   const [customerEmail, setCustomerEmail] = useState<string>("");
-  const [customerCpf, setCustomerCpf] = useState<string>("");
+  const [customerDocument, setCustomerDocument] = useState<string>("");
   const [customerPhone, setCustomerPhone] = useState<string>("");
   const [description, setDescription] = useState<string>("");
-  const [unitPrice, setUnitPrice] = useState<number>(0);
-  const [frequency, setFrequency] = useState<BillingFrequency>(BillingFrequency.Monthly);
-  const [paymentMethod] = useState<PaymentMethod>(PaymentMethod.Pix);
-  const [billingStartDate, setBillingStartDate] = useState<string>(
-    new Date().toISOString().slice(0, 10)
-  );
-  const [provisioning, setProvisioning] = useState<boolean>(false);
-  const [readyToPay, setReadyToPay] = useState<boolean>(false);
+  const [amount, setAmount] = useState<string>("");
+  const [frequency, setFrequency] = useState<ChargeFrequency>(0);
+  const [startDate, setStartDate] = useState<string>(todayIso());
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [payUrl, setPayUrl] = useState<string | null>(null);
 
   const network = networkContext?.network;
   if (!network) return null;
 
-  const ensureStoreThenContinue = async () => {
-    if (!customerName || !customerEmail || !description || unitPrice <= 0) {
+  const amountValue = parseFloat(amount.replace(",", "."));
+
+  const submit = async () => {
+    const docDigits = customerDocument.replace(/\D/g, "");
+    if (
+      !customerName.trim() ||
+      !customerEmail.trim() ||
+      !description.trim() ||
+      (docDigits.length !== 11 && docDigits.length !== 14) ||
+      !isFinite(amountValue) ||
+      amountValue < MIN_CHARGE_AMOUNT
+    ) {
       props.onError(t("billing_form_invalid", "Preencha todos os campos obrigatórios."));
       return;
     }
-    if (!network.proxypayClientId) {
-      setProvisioning(true);
-      const r = await billingContext.ensureStore(network.networkId);
-      setProvisioning(false);
-      if (!r.sucesso) {
-        props.onError(r.mensagemErro || t("billing_ensure_store_error", "Falha ao provisionar a loja."));
-        return;
-      }
-      await networkContext.listByUser();
+    setSubmitting(true);
+    const ret = await ChargeService.create({
+      networkId: network.networkId,
+      customerName: customerName.trim(),
+      customerEmail: customerEmail.trim(),
+      customerDocument: docDigits,
+      customerPhone: customerPhone.replace(/\D/g, "") || undefined,
+      description: description.trim(),
+      amount: Math.round(amountValue * 100) / 100,
+      frequency,
+      startDate: frequency > 0 ? startDate : undefined,
+    });
+    setSubmitting(false);
+    if (ret.ok && ret.data) {
+      setPayUrl(ret.data.payUrl);
+      props.onSuccess(t("billing_created", "Cobrança criada."));
+    } else {
+      props.onError(t(errorMessageKey(ret.code), "Não foi possível criar a cobrança."));
     }
-    setReadyToPay(true);
   };
 
-  if (readyToPay && network.proxypayClientId) {
-    const completionUrl = `${COMPLETION_BASE}?n=${network.networkId}`;
-    const returnUrl = RETURN_BASE;
+  const copyLink = async () => {
+    if (!payUrl) return;
+    const ok = await copyText(payUrl);
+    if (ok) toast.success(t("pay.copied", "Copiado!"));
+  };
+
+  if (payUrl) {
     return (
       <Card>
-        <CardContent className="space-y-3 pt-6">
-          <h5 className="font-display text-lg font-semibold">{t("billing_review_title", "Confirme e siga para o pagamento")}</h5>
-          <p>
-            <strong>{t("billing_customer", "Cliente")}:</strong> {customerName} &lt;{customerEmail}&gt;
+        <CardContent className="space-y-4 pt-6">
+          <h5 className="font-display text-lg font-semibold">
+            {t("billing_link_ready", "Link de pagamento")}
+          </h5>
+          <p className="text-sm text-graphite-500">
+            {t("billing_link_hint", "Envie este link ao cliente para ele escolher a forma de pagamento.")}
           </p>
-          <p>
-            <strong>{t("billing_item", "Item")}:</strong> {description} — R$ {unitPrice.toFixed(2)}
-          </p>
-          <BillingPayment
-            customer={{
-              name: customerName,
-              documentId: customerCpf,
-              cellphone: customerPhone,
-              email: customerEmail,
-            }}
-            items={[{ description, quantity: 1, unitPrice, discount: 0 }]}
-            frequency={frequency}
-            paymentMethod={paymentMethod}
-            billingStartDate={billingStartDate}
-            completionUrl={completionUrl}
-            returnUrl={returnUrl}
-            onError={(err: Error) => props.onError(err.message)}
-          >
-            <Button variant="success" size="lg">
-              {t("billing_pay_now", "Pagar com ProxyPay")}
+          <div className="flex items-center gap-2">
+            <Input readOnly value={payUrl} aria-label={t("billing_link_ready", "Link de pagamento")} />
+            <Button type="button" onClick={copyLink}>
+              <Copy size={16} aria-hidden="true" className="mr-1" />
+              {t("pay.copy", "Copiar")}
             </Button>
-          </BillingPayment>
-          <Button variant="link" className="mt-2" onClick={() => setReadyToPay(false)}>
-            {t("back", "Voltar")}
+          </div>
+          <Button variant="link" className="mt-2" onClick={props.onCancel}>
+            {t("billing_close", "Fechar")}
           </Button>
         </CardContent>
       </Card>
@@ -107,46 +123,36 @@ export default function NewBillingForm(props: Props) {
 
         <div className="space-y-1">
           <Label>{t("billing_customer_name", "Nome do cliente")}</Label>
-          <Input
-            type="text"
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-          />
+          <Input type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
         </div>
 
         <div className="space-y-1">
           <Label>{t("billing_customer_email", "Email do cliente")}</Label>
-          <Input
-            type="email"
-            value={customerEmail}
-            onChange={(e) => setCustomerEmail(e.target.value)}
-          />
+          <Input type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} />
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
           <div className="space-y-1 md:col-span-3">
-            <Label>{t("billing_customer_cpf", "CPF")}</Label>
+            <Label>{t("billing_customer_document", "CPF/CNPJ")}</Label>
             <Input
               type="text"
-              value={customerCpf}
-              onChange={(e) => setCustomerCpf(e.target.value.replace(/\D/g, ""))}
-              maxLength={11}
+              inputMode="numeric"
+              value={customerDocument}
+              onChange={(e) => setCustomerDocument(e.target.value.replace(/\D/g, "").slice(0, 14))}
+              maxLength={14}
             />
           </div>
           <div className="space-y-1 md:col-span-3">
-            <Label>{t("billing_customer_phone", "Telefone")}</Label>
-            <Input
-              type="text"
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-            />
+            <Label>{t("billing_customer_phone_optional", "Telefone (opcional)")}</Label>
+            <Input type="text" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
           </div>
         </div>
 
         <div className="space-y-1">
-          <Label>{t("billing_item_description", "Descrição do item")}</Label>
+          <Label>{t("billing_item_description", "Descrição")}</Label>
           <Input
             type="text"
+            maxLength={250}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
@@ -158,43 +164,46 @@ export default function NewBillingForm(props: Props) {
             <Input
               type="number"
               step="0.01"
-              value={unitPrice}
-              onChange={(e) => setUnitPrice(parseFloat(e.target.value || "0"))}
+              min={MIN_CHARGE_AMOUNT}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
             />
+            <p className="text-xs text-graphite-500">
+              {t("billing_min_amount", "Valor mínimo: R$ 5,00")}
+            </p>
           </div>
           <div className="space-y-1 md:col-span-2">
-            <Label>{t("billing_frequency_label", "Frequência")}</Label>
+            <Label>{t("billing_frequency_label", "Periodicidade")}</Label>
             <Select
               value={frequency}
-              onChange={(e) => setFrequency(parseInt(e.target.value, 10) as BillingFrequency)}
+              onChange={(e) => setFrequency(parseInt(e.target.value, 10) as ChargeFrequency)}
             >
-              <option value={BillingFrequency.Monthly}>{t("billing_frequency_monthly", "Mensal")}</option>
-              <option value={BillingFrequency.Quarterly}>{t("billing_frequency_quarterly", "Trimestral")}</option>
-              <option value={BillingFrequency.Semiannual}>{t("billing_frequency_semiannual", "Semestral")}</option>
-              <option value={BillingFrequency.Annual}>{t("billing_frequency_annual", "Anual")}</option>
+              {CHARGE_FREQUENCIES.map((f) => (
+                <option key={f} value={f}>
+                  {t(FREQUENCY_KEYS[f][0], FREQUENCY_KEYS[f][1])}
+                </option>
+              ))}
             </Select>
           </div>
-          <div className="space-y-1 md:col-span-2">
-            <Label>{t("billing_start_date", "Início da cobrança")}</Label>
-            <Input
-              type="date"
-              value={billingStartDate}
-              onChange={(e) => setBillingStartDate(e.target.value)}
-            />
-          </div>
+          {frequency > 0 && (
+            <div className="space-y-1 md:col-span-2">
+              <Label>{t("billing_start_date", "Início da cobrança")}</Label>
+              <Input
+                type="date"
+                min={todayIso()}
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
+            </div>
+          )}
         </div>
 
-        <div className="flex gap-2">
-          <Button
-            onClick={ensureStoreThenContinue}
-            disabled={provisioning}
-          >
-            {provisioning
-              ? t("billing_provisioning", "Provisionando loja...")
-              : t("billing_continue", "Continuar")}
+        <div className="flex gap-2 pt-2">
+          <Button type="button" onClick={submit} disabled={submitting}>
+            {submitting ? t("billing_creating", "Criando...") : t("billing_create", "Criar cobrança")}
           </Button>
-          <Button variant="secondary" onClick={props.onCancel}>
-            {t("cancel", "Cancelar")}
+          <Button type="button" variant="outline" onClick={props.onCancel} disabled={submitting}>
+            {t("billing_cancel", "Cancelar")}
           </Button>
         </div>
       </CardContent>

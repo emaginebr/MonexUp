@@ -38,6 +38,7 @@ env:
   NAMESPACE: monexup
   API_IMAGE: ghcr.io/emaginebr/monexup-api
   WEB_IMAGE: ghcr.io/emaginebr/monexup-web
+  WORKER_IMAGE: ghcr.io/emaginebr/monexup-worker
 
 jobs:
   # ADAPTE AO PROJETO: troque os passos abaixo pelos testes/build reais da stack.
@@ -180,8 +181,12 @@ jobs:
           SHA: ${{ steps.meta.outputs.sha }}
         run: |
           set -euo pipefail
-          for name in api web; do
-            if [[ "$name" == "api" ]]; then image="$API_IMAGE"; else image="$WEB_IMAGE"; fi
+          for name in api web worker; do
+            case "$name" in
+              api) image="$API_IMAGE" ;;
+              web) image="$WEB_IMAGE" ;;
+              worker) image="$WORKER_IMAGE" ;;
+            esac
             if docker manifest inspect "$image:sha-$SHA" > /dev/null 2>&1; then
               echo "$image:sha-$SHA já existe — build pulado."
               echo "$name=true" >> "$GITHUB_OUTPUT"
@@ -191,7 +196,7 @@ jobs:
           done
 
       - name: Setup Buildx
-        if: ${{ steps.exists.outputs.api != 'true' || steps.exists.outputs.web != 'true' }}
+        if: ${{ steps.exists.outputs.api != 'true' || steps.exists.outputs.web != 'true' || steps.exists.outputs.worker != 'true' }}
         uses: docker/setup-buildx-action@v3
 
       - name: Build e push — API
@@ -206,6 +211,19 @@ jobs:
             ${{ env.API_IMAGE }}:${{ steps.meta.outputs.reftag }}
           cache-from: type=gha,scope=monexup-api
           cache-to: type=gha,mode=max,scope=monexup-api
+
+      - name: Build e push — worker
+        if: ${{ steps.exists.outputs.worker != 'true' }}
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/MonexUp.BackgroundService/Dockerfile
+          push: true
+          tags: |
+            ${{ env.WORKER_IMAGE }}:sha-${{ steps.meta.outputs.sha }}
+            ${{ env.WORKER_IMAGE }}:${{ steps.meta.outputs.reftag }}
+          cache-from: type=gha,scope=monexup-worker
+          cache-to: type=gha,mode=max,scope=monexup-worker
 
       - name: Build e push — frontend
         if: ${{ steps.exists.outputs.web != 'true' }}
@@ -259,6 +277,8 @@ jobs:
           MONEXUP_S3_ACCESS_KEY: ${{ secrets.MONEXUP_S3_ACCESS_KEY }}
           MONEXUP_S3_SECRET_KEY: ${{ secrets.MONEXUP_S3_SECRET_KEY }}
           MONEXUP_MAILERSEND_API_TOKEN: ${{ secrets.MONEXUP_MAILERSEND_API_TOKEN }}
+          MONEXUP_PAYMENT_API_KEY: ${{ secrets.MONEXUP_PAYMENT_API_KEY }}
+          MONEXUP_PAYMENT_WEBHOOK_TOKEN: ${{ secrets.MONEXUP_PAYMENT_WEBHOOK_TOKEN }}
         run: |
           set -euo pipefail
           missing=0
@@ -288,6 +308,18 @@ jobs:
               missing=1
             fi
           fi
+          # Pagamentos (Asaas): a chave é opcional (sem chave = pagamentos desligados). Se existir,
+          # em produção precisa ser de produção ($aact_prod_) e o token do webhook é obrigatório.
+          if [[ -n "${MONEXUP_PAYMENT_API_KEY:-}" ]]; then
+            if [[ "$MONEXUP_PAYMENT_API_KEY" != '$aact_prod_'* ]]; then
+              echo "::error::Secret MONEXUP_PAYMENT_API_KEY deve ser uma chave de produção do Asaas (prefixo \$aact_prod_)."
+              missing=1
+            fi
+            if [[ -z "${MONEXUP_PAYMENT_WEBHOOK_TOKEN:-}" ]]; then
+              echo "::error::Secret MONEXUP_PAYMENT_WEBHOOK_TOKEN é obrigatório quando MONEXUP_PAYMENT_API_KEY está definido."
+              missing=1
+            fi
+          fi
           exit "$missing"
 
       - name: Kubeconfig
@@ -313,6 +345,8 @@ jobs:
           MONEXUP_S3_ACCESS_KEY: ${{ secrets.MONEXUP_S3_ACCESS_KEY }}
           MONEXUP_S3_SECRET_KEY: ${{ secrets.MONEXUP_S3_SECRET_KEY }}
           MONEXUP_MAILERSEND_API_TOKEN: ${{ secrets.MONEXUP_MAILERSEND_API_TOKEN }}
+          MONEXUP_PAYMENT_API_KEY: ${{ secrets.MONEXUP_PAYMENT_API_KEY }}
+          MONEXUP_PAYMENT_WEBHOOK_TOKEN: ${{ secrets.MONEXUP_PAYMENT_WEBHOOK_TOKEN }}
           GHCR_PULL_USER: ${{ secrets.GHCR_PULL_USER || vars.GHCR_PULL_USER }}
           GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
         run: |
@@ -327,7 +361,9 @@ jobs:
             Invite__Secret:MONEXUP_INVITE_SECRET \
             S3__AccessKey:MONEXUP_S3_ACCESS_KEY \
             S3__SecretKey:MONEXUP_S3_SECRET_KEY \
-            MailerSend__ApiToken:MONEXUP_MAILERSEND_API_TOKEN; do
+            MailerSend__ApiToken:MONEXUP_MAILERSEND_API_TOKEN \
+            Asaas__ApiKey:MONEXUP_PAYMENT_API_KEY \
+            Asaas__WebhookToken:MONEXUP_PAYMENT_WEBHOOK_TOKEN; do
             key="${pair%%:*}"
             var="${pair#*:}"
             [[ -n "${!var:-}" ]] || continue
@@ -358,14 +394,15 @@ jobs:
           if command -v kustomize > /dev/null 2>&1; then
             kustomize edit set image "$API_IMAGE=$API_IMAGE:sha-$SHA"
             kustomize edit set image "$WEB_IMAGE=$WEB_IMAGE:sha-$SHA"
+            kustomize edit set image "$WORKER_IMAGE=$WORKER_IMAGE:sha-$SHA"
           else
             echo "kustomize não encontrado no runner; usando sed no kustomization.yaml."
-            for image in "$API_IMAGE" "$WEB_IMAGE"; do
+            for image in "$API_IMAGE" "$WEB_IMAGE" "$WORKER_IMAGE"; do
               sed -i "\#- name: ${image}\$#{n;s#newTag: .*#newTag: sha-${SHA}#}" kustomization.yaml
             done
           fi
           rendered="$(kubectl kustomize .)"
-          for image in "$API_IMAGE" "$WEB_IMAGE"; do
+          for image in "$API_IMAGE" "$WEB_IMAGE" "$WORKER_IMAGE"; do
             if ! grep -qF "image: $image:sha-$SHA" <<< "$rendered"; then
               echo "::error::A imagem $image:sha-$SHA não aparece nos manifestos renderizados."
               exit 1
@@ -380,6 +417,9 @@ jobs:
       - name: Rollout — API
         run: kubectl -n "$NAMESPACE" rollout status deployment/monexup-api --timeout=10m
 
+      - name: Rollout — worker
+        run: kubectl -n "$NAMESPACE" rollout status deployment/monexup-worker --timeout=5m
+
       - name: Rollout — frontend
         run: kubectl -n "$NAMESPACE" rollout status deployment/monexup-web --timeout=10m
 
@@ -392,9 +432,10 @@ jobs:
             exit 0
           fi
           kubectl -n "$NAMESPACE" get pods -o wide || true
-          kubectl -n "$NAMESPACE" describe deploy monexup-api monexup-web || true
-          kubectl -n "$NAMESPACE" describe pods -l 'app in (monexup-api,monexup-web)' || true
+          kubectl -n "$NAMESPACE" describe deploy monexup-api monexup-web monexup-worker || true
+          kubectl -n "$NAMESPACE" describe pods -l 'app in (monexup-api,monexup-web,monexup-worker)' || true
           kubectl -n "$NAMESPACE" logs -l app=monexup-api --tail=100 --all-containers --prefix || true
+          kubectl -n "$NAMESPACE" logs -l app=monexup-worker --tail=100 --all-containers --prefix || true
           kubectl -n "$NAMESPACE" logs -l app=monexup-web --tail=100 --all-containers --prefix || true
 
       - name: Resumo e limpeza
@@ -413,7 +454,7 @@ jobs:
             echo "- URL: https://monexup.com"
             echo "- Ref: \`$INPUT_REF\`"
             echo "- Commit: \`$SHA\`"
-            echo "- Imagens: \`$API_IMAGE:sha-$SHA\`, \`$WEB_IMAGE:sha-$SHA\`"
+            echo "- Imagens: \`$API_IMAGE:sha-$SHA\`, \`$WEB_IMAGE:sha-$SHA\`, \`$WORKER_IMAGE:sha-$SHA\`"
             echo "- Tag da ref (aplicada quando a imagem foi gerada nesta execução): \`$REFTAG\`"
             echo "- Disparado por: \`$ACTOR\`"
           } >> "$GITHUB_STEP_SUMMARY"

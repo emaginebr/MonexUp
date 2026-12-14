@@ -1,0 +1,21 @@
+meta {
+  name: Checkout
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/pay/:code/checkout
+  body: json
+  auth: none
+}
+
+params:path {
+  code: 
+}
+
+body:json {
+  {
+    "method": "pix"
+  }
+}

@@ -23,7 +23,7 @@ namespace DB.Infra.Repository
         {
             var md = factory.BuildInvoiceFeeModel();
             md.FeeId = row.FeeId;
-            md.ProxyPayInvoiceId = row.ProxyPayInvoiceId;
+            md.PaymentId = row.PaymentId;
             md.NetworkId = row.NetworkId;
             md.UserId = row.UserId;
             md.Amount = row.Amount;
@@ -36,12 +36,21 @@ namespace DB.Infra.Repository
         private void ModelToDb(IInvoiceFeeModel md, InvoiceFee row)
         {
             row.FeeId = md.FeeId;
-            row.ProxyPayInvoiceId = md.ProxyPayInvoiceId;
+            row.PaymentId = md.PaymentId;
             row.NetworkId = md.NetworkId;
             row.UserId = md.UserId;
             row.Amount = md.Amount;
             row.PaidAt = md.PaidAt;
             row.WithdrawalDueDate = md.WithdrawalDueDate;
+        }
+
+        public IEnumerable<IInvoiceFeeModel> ListByPayment(long paymentId, IInvoiceFeeDomainFactory factory)
+        {
+            return _ccsContext.InvoiceFees
+                .Where(x => x.PaymentId == paymentId)
+                .OrderBy(x => x.FeeId)
+                .ToList()
+                .Select(x => DbToModel(factory, x));
         }
 
         public IInvoiceFeeModel Insert(IInvoiceFeeModel model, IInvoiceFeeDomainFactory factory)

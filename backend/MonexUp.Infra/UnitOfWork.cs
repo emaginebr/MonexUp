@@ -1,4 +1,5 @@
 ﻿using System;
+using Microsoft.EntityFrameworkCore;
 using Core.Domain;
 using DB.Infra.Context;
 using MonexUp.Domain.Impl.Core;
@@ -16,6 +17,26 @@ namespace DB.Infra
         {
             this._ccsContext = ccsContext;
             _log = log;
+        }
+
+        public void ExecuteInTransaction(Action action)
+        {
+            if (action == null) throw new ArgumentNullException(nameof(action));
+            var strategy = _ccsContext.Database.CreateExecutionStrategy();
+            strategy.Execute(() =>
+            {
+                using var transaction = _ccsContext.Database.BeginTransaction();
+                try
+                {
+                    action();
+                    transaction.Commit();
+                }
+                catch
+                {
+                    transaction.Rollback();
+                    throw;
+                }
+            });
         }
 
         public ITransaction BeginTransaction()

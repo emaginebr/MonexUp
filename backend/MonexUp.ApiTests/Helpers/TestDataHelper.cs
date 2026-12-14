@@ -105,10 +105,9 @@ namespace MonexUp.ApiTests.Helpers
             {
                 OrderId = orderId,
                 NetworkId = networkId,
-                UserId = userId,
-                Status = OrderStatusEnum.Incoming,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
+                SellerId = userId,
+                Status = OrderStatusEnum.Pending,
+                CreatedAt = DateTime.UtcNow
             };
         }
 

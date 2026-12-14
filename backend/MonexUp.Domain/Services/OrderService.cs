@@ -1,11 +1,11 @@
-﻿using MonexUp.DTO.User;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Order;
-using MonexUp.Infra.Interfaces.AppServices;
-using System;
+using MonexUp.DTO.Payment;
+using MonexUp.DTO.Settings;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,69 +15,23 @@ namespace MonexUp.Domain.Impl.Services
     public class OrderService : IOrderService
     {
         private readonly IOrderDomainFactory _orderFactory;
-        private readonly IOrderItemDomainFactory _itemFactory;
+        private readonly IOrderPaymentDomainFactory _paymentFactory;
         private readonly IUserService _userService;
+        private readonly PaymentsSettings _paymentsSettings;
         private readonly ILogger<OrderService> _logger;
 
         public OrderService(
             IOrderDomainFactory orderFactory,
-            IOrderItemDomainFactory itemFactory,
+            IOrderPaymentDomainFactory paymentFactory,
             IUserService userService,
+            IOptions<PaymentsSettings> paymentsSettings,
             ILogger<OrderService> logger)
         {
             _orderFactory = orderFactory;
-            _itemFactory = itemFactory;
+            _paymentFactory = paymentFactory;
             _userService = userService;
+            _paymentsSettings = paymentsSettings.Value;
             _logger = logger;
-        }
-
-        public IOrderModel Insert(OrderInfo order)
-        {
-            if (!(order.NetworkId > 0))
-            {
-                throw new Exception("Network is empty");
-            }
-            if (!(order.UserId > 0))
-            {
-                throw new Exception("User is empty");
-            }
-            if (order.Items == null || order.Items.Count() <= 0)
-            {
-                throw new Exception("Order is empty");
-            }
-
-            var model = _orderFactory.BuildOrderModel();
-            model.NetworkId = order.NetworkId;
-            model.UserId = order.UserId;
-            model.SellerId = order.SellerId;
-            model.Status = order.Status;
-
-            var newOrder = model.Insert(_orderFactory);
-
-            foreach (var item in order.Items)
-            {
-                var mdItem = _itemFactory.BuildOrderItemModel();
-                mdItem.OrderId = newOrder.OrderId;
-                mdItem.ProductId = item.ProductId;
-                mdItem.Quantity = item.Quantity;
-                mdItem.Amount = item.Amount;
-
-                mdItem.Insert(_itemFactory);
-            }
-            return newOrder;
-        }
-
-        public IOrderModel Update(OrderInfo order)
-        {
-            if (!(order.OrderId > 0))
-            {
-                throw new Exception("Order ID is empty");
-            }
-            var model = _orderFactory.BuildOrderModel().GetById(order.OrderId, _orderFactory);
-
-            model.Status = order.Status;
-
-            return model.Update(_orderFactory);
         }
 
         public IOrderModel GetById(long orderId)
@@ -85,82 +39,48 @@ namespace MonexUp.Domain.Impl.Services
             return _orderFactory.BuildOrderModel().GetById(orderId, _orderFactory);
         }
 
-        public IOrderModel GetByProxyPayInvoiceId(long proxyPayInvoiceId)
+        public IOrderModel GetByPublicCode(string publicCode)
         {
-            return _orderFactory.BuildOrderModel().GetByProxyPayInvoiceId(proxyPayInvoiceId, _orderFactory);
+            return _orderFactory.BuildOrderModel().GetByPublicCode(publicCode, _orderFactory);
         }
 
-        public IOrderModel MarkPaidByInvoiceId(long proxyPayInvoiceId)
-        {
-            var order = _orderFactory.BuildOrderModel().GetByProxyPayInvoiceId(proxyPayInvoiceId, _orderFactory);
-            if (order == null)
-            {
-                return null;
-            }
-            // Idempotent: only advance from Incoming. Already-Active (or any other
-            // terminal state) is left untouched so a re-check never double-processes.
-            if (order.Status == OrderStatusEnum.Incoming)
-            {
-                order.Status = OrderStatusEnum.Active;
-                order.Update(_orderFactory);
-            }
-            return order;
-        }
-
-        public IOrderModel Get(long productId, long userId, long? sellerId, OrderStatusEnum status)
-        {
-            return _orderFactory.BuildOrderModel().Get(productId, userId, sellerId, status, _orderFactory);
-        }
-
-        public async Task<OrderInfo> GetOrderInfo(IOrderModel order, string token)
-        {
-            var items = new List<OrderItemInfo>();
-            foreach (var x in order.ListItems(_itemFactory))
-            {
-                items.Add(new OrderItemInfo
-                {
-                    ItemId = x.ItemId,
-                    OrderId = x.OrderId,
-                    ProductId = x.ProductId,
-                    Quantity = x.Quantity,
-                    Amount = x.Amount
-                });
-            }
-            return new OrderInfo
-            {
-                OrderId = order.OrderId,
-                NetworkId = order.NetworkId,
-                UserId = order.UserId,
-                SellerId = order.SellerId,
-                Status = order.Status,
-                CreatedAt = order.CreatedAt,
-                UpdatedAt = order.UpdatedAt,
-                User = await ResolveUser(order.UserId, token),
-                Seller = order.SellerId.HasValue ? await ResolveUser(order.SellerId.Value, token) : null,
-                Items = items
-            };
-        }
-
-        /// <summary>
-        /// Resolves a user for display; null when the account no longer exists
-        /// (an order outliving its user must not take down the whole listing).
-        /// </summary>
-        private Task<UserInfo> ResolveUser(long userId, string token) => _userService.GetByIdAsync(userId);
-
-        public IList<IOrderModel> List(long networkId, long userId, OrderStatusEnum? status)
+        public IList<IOrderModel> List(long networkId, long? userId, OrderStatusEnum? status)
         {
             return _orderFactory.BuildOrderModel().List(networkId, userId, status, _orderFactory).ToList();
         }
 
-        public async Task<OrderListPagedResult> Search(long networkId, long? userId, long? sellerId, int pageNum, string token)
+        public IList<PaymentInfo> ListPayments(long orderId)
         {
+            return _paymentFactory.BuildOrderPaymentModel().ListByOrder(orderId, _paymentFactory)
+                .Select(PaymentMapper.ToInfo).ToList();
+        }
+
+        public async Task<OrderInfo> GetOrderInfo(IOrderModel order, bool includePayments = false)
+        {
+            if (order == null)
+                return null;
+
+            string sellerName = null;
+            if (order.SellerId.HasValue)
+            {
+                // A cobrança sobrevive ao vendedor: usuário ausente não derruba a listagem.
+                var seller = await _userService.GetByIdAsync(order.SellerId.Value);
+                sellerName = seller?.Name;
+            }
+
+            var payments = _paymentFactory.BuildOrderPaymentModel().ListByOrder(order.OrderId, _paymentFactory);
+            return PaymentMapper.ToInfo(order, sellerName, _paymentsSettings.BuildPayUrl(order.PublicCode), payments, includePayments);
+        }
+
+        public async Task<OrderListPagedResult> Search(long networkId, long? userId, long? sellerId, int pageNum)
+        {
+            if (pageNum < 1) pageNum = 1;
             var model = _orderFactory.BuildOrderModel();
-            int pageCount = 0;
-            var orderModels = model.Search(networkId, userId, sellerId, pageNum, out pageCount, _orderFactory).ToList();
+            var orderModels = model.Search(networkId, userId, sellerId, pageNum, out var pageCount, _orderFactory).ToList();
             var orders = new List<OrderInfo>();
             foreach (var x in orderModels)
             {
-                orders.Add(await GetOrderInfo(x, token));
+                orders.Add(await GetOrderInfo(x));
             }
             return new OrderListPagedResult
             {

@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MonexUp.API.Extensions;
 using MonexUp.Domain.Interfaces.Services;
-using MonexUp.DTO.Billing;
 using MonexUp.DTO.Invoice;
 using MonexUp.DTO.User;
 using System.Threading;
@@ -23,17 +22,6 @@ namespace MonexUp.API.Controllers
         {
             _service = service;
             _networkService = networkService;
-        }
-
-        [Authorize]
-        [HttpGet("list")]
-        public IActionResult List([FromQuery] long networkId, [FromQuery] int pageNum = 1, [FromQuery] int pageSize = 20)
-        {
-            var session = HttpContext.GetUserSession();
-            if (session == null) return Unauthorized();
-
-            var result = _service.List(networkId, session.UserId, pageNum, pageSize);
-            return result.Sucesso ? Ok(result) : StatusCode(403, result);
         }
 
         /// <summary>
@@ -65,20 +53,6 @@ namespace MonexUp.API.Controllers
             var token = HttpContext.GetBearerToken();
             var result = await _service.SearchInvoicesAsync(param, session.UserId, token, ct);
             return Ok(result);
-        }
-
-        [AllowAnonymous]
-        [HttpPost("payment-completed")]
-        public async Task<IActionResult> PaymentCompleted([FromBody] EnsureCallbackBody body, CancellationToken ct)
-        {
-            var info = new MonexUp.DTO.Billing.PaymentCompletionInfo
-            {
-                NetworkId = body?.NetworkId ?? 0,
-                ProxyPayInvoiceId = body?.ProxyPayInvoiceId ?? 0,
-                Signature = body?.Signature
-            };
-            var result = await _service.ProcessPaymentCompletionAsync(info, ct);
-            return StatusCode(result.StatusCode, result.Body);
         }
 
         /// <summary>
@@ -163,22 +137,16 @@ namespace MonexUp.API.Controllers
             return Ok(_service.GetAvailableBalance(session.UserId));
         }
 
+        /// <summary>Detalhe de uma parcela (com comissões), respeitando o papel do chamador na rede.</summary>
         [Authorize]
-        [HttpGet("getInvoice/{networkId}/{proxypayInvoiceId}")]
-        public async Task<IActionResult> GetInvoice(long networkId, long proxypayInvoiceId, CancellationToken ct)
+        [HttpGet("getInvoice/{networkId}/{paymentId}")]
+        public async Task<IActionResult> GetInvoice(long networkId, long paymentId, CancellationToken ct)
         {
             var session = HttpContext.GetUserSession();
             if (session == null) return Unauthorized();
-            var inv = await _service.GetInvoice(networkId, proxypayInvoiceId, ct);
-            if (inv == null) return NotFound();
-            return Ok(inv);
-        }
-
-        public class EnsureCallbackBody
-        {
-            public long NetworkId { get; set; }
-            public long ProxyPayInvoiceId { get; set; }
-            public string Signature { get; set; }
+            var payment = await _service.GetPaymentDetailAsync(networkId, paymentId, session.UserId, ct);
+            if (payment == null) return NotFound();
+            return Ok(payment);
         }
     }
 }

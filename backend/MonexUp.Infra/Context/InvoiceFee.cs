@@ -15,7 +15,7 @@ public partial class InvoiceFee
 
     public DateTime? PaidAt { get; set; }
 
-    public long? ProxyPayInvoiceId { get; set; }
+    public long? PaymentId { get; set; }
 
     public DateTime? ReversedAt { get; set; }
 
@@ -26,4 +26,6 @@ public partial class InvoiceFee
     public DateTime? WithdrawalDueDate { get; set; }
 
     public virtual Network Network { get; set; }
+
+    public virtual OrderPayment Payment { get; set; }
 }

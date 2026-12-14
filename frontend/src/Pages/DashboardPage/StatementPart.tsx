@@ -178,7 +178,7 @@ export default function StatementPart({
 
             {!loading &&
               StatementResult?.statements?.map((statement) => (
-                <tr key={`${statement.proxyPayInvoiceId ?? 0}-${statement.feeId}`}>
+                <tr key={`${statement.feeId}`}>
                   <td>
                     <span
                       className="mnx-status-pill"

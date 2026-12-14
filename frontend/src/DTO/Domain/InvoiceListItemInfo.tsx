@@ -1,21 +1,15 @@
+import { PaymentInfo } from "../../types/payment";
+
 /**
- * InvoiceListItemInfo — flat row shape returned by POST /Billing/searchInvoices.
- * Backend joins invoice → parent order → buyer/seller so the row can render
- * without extra fetches. Kept intentionally loose (strings from ProxyPay may
- * come back as DateTime.MinValue, which invoiceHelpers.isValidDate guards).
+ * InvoiceListItemInfo — row returned by POST /Billing/searchInvoices
+ * (PaymentInfo plus the order context needed to render the row).
  */
-export default interface InvoiceListItemInfo {
-  invoiceId: number;
-  invoiceNumber?: string | null;
-  dueDate?: string | null;
-  paidAt?: string | null;
-  createdAt?: string | null;
-  status: number;
-  total: number;
+type InvoiceListItemInfo = PaymentInfo & {
   orderId: number;
-  buyerId: number;
-  buyerName?: string | null;
-  buyerEmail?: string | null;
-  sellerId: number;
+  customerName: string;
+  description: string;
+  networkId: number;
   sellerName?: string | null;
-}
+};
+
+export default InvoiceListItemInfo;

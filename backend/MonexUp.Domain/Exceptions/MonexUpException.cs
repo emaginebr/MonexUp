@@ -34,18 +34,4 @@ namespace MonexUp.Domain.Exceptions
     {
         public ValidationException(string message, IReadOnlyList<string> errors = null) : base(400, message, errors) { }
     }
-
-    /// <summary>
-    /// O ProxyPay ainda valida o token do NAuth; operações que repassam o token do usuário
-    /// ficam indisponíveis até a spec de integração (FR-015).
-    /// </summary>
-    public class ExternalAuthUnavailableException : MonexUpException
-    {
-        public const string MESSAGE = "Integração temporariamente indisponível.";
-
-        public ExternalAuthUnavailableException(Exception inner = null) : base(503, MESSAGE)
-        {
-            if (inner != null) Data["inner"] = inner.Message;
-        }
-    }
 }

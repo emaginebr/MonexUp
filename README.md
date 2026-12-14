@@ -8,16 +8,16 @@
 
 ## Overview
 
-**MonexUp** é uma plataforma de marketing multinível (MMN) com gerenciamento de doações/assinaturas, processamento de pagamentos PIX via ProxyPay e rastreamento de comissões multi-nível. Construída com **ASP.NET Core 8.0** no backend e **React 18 + TypeScript** no frontend, seguindo o padrão **Domain-Driven Design (DDD)** com arquitetura em camadas.
+**MonexUp** é uma plataforma de marketing multinível (MMN) com gerenciamento de doações/assinaturas, cobranças com PIX, boleto e cartão (provedor de pagamentos externo, invisível ao usuário) e rastreamento de comissões multi-nível. Construída com **ASP.NET Core 8.0** no backend e **React 18 + TypeScript** no frontend, seguindo o padrão **Domain-Driven Design (DDD)** com arquitetura em camadas.
 
-O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Templates ficam no **Dedalo** e pagamentos PIX (cobranças) no **ProxyPay** — serviços externos, sem submodules. A loja virtual de produtos foi removida; o histórico de pedidos, faturas e comissões é mantido (itens exibidos pelo código do produto) e uma futura API de vendas a substituirá. Imagens ficam no DigitalOcean Spaces (S3; pasta `monexup` em produção e `monexup-dev` no ambiente local) e emails saem pela MailerSend.
+O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Templates ficam no **Dedalo** (serviço externo, sem submodules) e as cobranças são pagas numa página pública do próprio MonexUp (veja [`docs/PAYMENTS.md`](docs/PAYMENTS.md)). A loja virtual de produtos foi removida; o histórico de pedidos, faturas e comissões é mantido (itens exibidos pelo código do produto) e uma futura API de vendas a substituirá. Imagens ficam no DigitalOcean Spaces (S3; pasta `monexup` em produção e `monexup-dev` no ambiente local) e emails saem pela MailerSend.
 
 ---
 
 ## 🚀 Features
 
 - 🔐 **Autenticação própria** - Cadastro, login e conta do usuário no próprio MonexUp (JWT Bearer HS256 de 90 dias, rate limit em login/cadastro e bloqueio após senhas erradas)
-- 💳 **Pagamentos PIX** - QR Code PIX via ProxyPay (sempre intermediado pelo backend do MonexUp)
+- 💳 **Pagamentos** - PIX, boleto e cartão de crédito numa página pública do MonexUp, cobrança avulsa ou recorrente, confirmação conferida no provedor e conciliação a cada 10 min (sempre intermediado pelo backend do MonexUp)
 - 🌐 **Multi-idioma** - Suporte a Português, Inglês, Espanhol e Francês (i18next)
 - 📱 **Mobile-ready** - Build Android via Capacitor 7
 - 🏗️ **Templates dinâmicos** - Sistema de templates customizáveis para redes
@@ -35,7 +35,7 @@ O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própri
 - **ASP.NET Core 8.0** - Web API com controllers REST
 - **Entity Framework Core 9.x** - ORM com PostgreSQL (Npgsql)
 - **JWT Bearer (HS256)** - Autenticação própria (`/Auth`, `/User`), senhas com hash PBKDF2
-- **ProxyPay** - Pagamentos PIX (API externa)
+- **Provedor de pagamentos** - PIX, boleto e cartão (API externa, conta única; ver `docs/PAYMENTS.md`)
 - **Swashbuckle** - Documentação Swagger/OpenAPI
 
 ### Frontend
@@ -45,7 +45,6 @@ O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própri
 - **React Router 6** - Roteamento SPA
 - **i18next** - Internacionalização (pt, en, es, fr)
 - **Axios** - Cliente HTTP
-- **proxypay-react** - Componente de pagamento PIX
 - **Capacitor 7** - Build mobile (Android)
 - **Quill** - Editor de texto rich
 
@@ -135,9 +134,9 @@ DB_NAME=monexup_db
 # --- Auth (JWT próprio do MonexUp, mín. 32 bytes: openssl rand -base64 48) ---
 JWT_SECRET=seu_jwt_secret_aqui
 
-# --- ProxyPay ---
-PROXYPAY_CLIENT_ID=...
-PROXYPAY_WEBHOOK_CALLBACK_SECRET=...
+# --- Pagamentos (sem a chave, o pagamento fica desligado) ---
+MONEXUP_PAYMENT_API_KEY=...
+MONEXUP_PAYMENT_WEBHOOK_TOKEN=...
 
 # --- Invite (assinatura dos links de convite) ---
 INVITE_SECRET=...
@@ -161,7 +160,7 @@ Este comando irá criar e iniciar os seguintes containers:
 | `monexup-api` | API principal MonexUp (inclui autenticação) | 5000 |
 | `monexup-app` | Frontend React (Nginx) | 3000 |
 
-> O `monexup-bg` (BackgroundService) está comentado no `docker-compose.yml`. Dedalo e ProxyPay são APIs externas, configuradas pelas variáveis `DEDALO_API_URL` e `PROXYPAY_API_URL`.
+> O `monexup-bg` (BackgroundService) está comentado no `docker-compose.yml`. O Dedalo é uma API externa, configurada pela variável `DEDALO_API_URL`.
 
 #### 5. Criar o schema do banco
 
@@ -278,12 +277,9 @@ cp .env.example .env
 | `MONEXUP_MAILERSEND_API_TOKEN` | Token da MailerSend; vazio = convite criado sem email | — |
 | `MAILERSEND_FROM_EMAIL` / `MAILERSEND_FROM_NAME` | Remetente dos emails no Docker local (produção: `noreply@monexup.com` no `appsettings.Production.json`) | — |
 | `INVITE_LINK_BASE_URL` | URL do frontend usada nos links dos emails de convite | — |
-| `PROXYPAY_API_URL` | URL da API do ProxyPay | — |
-| `PROXYPAY_CLIENT_ID` | Client ID do ProxyPay | ✅ |
-| `PROXYPAY_TENANT_ID` | Tenant do ProxyPay (padrão: `monexup`) | — |
-| `PROXYPAY_WEBHOOK_CALLBACK_SECRET` | Segredo HMAC do `/Billing/payment-completed` | ✅ |
-| `PROXYPAY_COMPLETION_URL_BASE` | URL pública após pagamento concluído | — |
-| `PROXYPAY_RETURN_URL_BASE` | URL pública se o pagamento for cancelado | — |
+| `MONEXUP_PAYMENT_API_KEY` | Chave da API do provedor de pagamentos (Sandbox em dev) → `Asaas__ApiKey`; vazia = pagamento desligado | — |
+| `MONEXUP_PAYMENT_WEBHOOK_TOKEN` | Token do webhook `/webhooks/payments` → `Asaas__WebhookToken` | — |
+| `Payments__PublicBaseUrl` | Base pública dos links de pagamento (produção: `https://monexup.com`) | — |
 | `DEDALO_API_URL` | URL da API do Dedalo (templates) | — |
 | `INVITE_SECRET` | Segredo HMAC dos links de convite | ✅ |
 
@@ -331,7 +327,7 @@ Todo commit usa o prefixo `fix:` (escopo opcional, ex.: `fix(api): correção no
 |---------|------|-----------|
 | **[MonexUp](https://github.com/emaginebr/MonexUp)** | Monorepo | Aplicação principal (API + Frontend) |
 | **Dedalo** | API externa | Templates / CMS |
-| **ProxyPay** | API externa | Pagamentos PIX |
+| **Provedor de pagamentos** | API externa | PIX, boleto e cartão (invisível ao usuário) |
 
 ### Grafo de Dependências
 
@@ -339,7 +335,7 @@ Todo commit usa o prefixo `fix:` (escopo opcional, ex.: `fix(api): correção no
 flowchart LR
     app["monexup-app (React)"] --> api["monexup-api<br/>(inclui /Auth e /User)"]
     api --> db[("PostgreSQL<br/>monexup_db")]
-    api --> proxypay["ProxyPay API"]
+    api --> payments["Provedor de pagamentos"]
     api --> s3[("DigitalOcean Spaces (S3)")]
     api --> mailersend["MailerSend"]
     app --> dedalo["Dedalo API"]
@@ -349,7 +345,7 @@ flowchart LR
 
 A autenticação é própria do MonexUp: `POST /Auth/register` (201), `POST /Auth/login`, `GET /Auth/me`, `PUT /User/update`, `POST /User/changePassword` (204) e `GET /User/getBySlug/{slug}` (público). JWT Bearer HS256 com validade de 90 dias; cadastro e login têm rate limit de 10 req/min por IP e a conta é bloqueada por 15 min após 5 senhas erradas. Recuperação de senha por email não existe nesta versão. No frontend, a sessão fica no `localStorage` (chave `mnx.auth`); um 401 limpa a sessão e redireciona para `/login`.
 
-O ProxyPay ainda não aceita o token do MonexUp. Até a resolução do `TODO(auth-integracoes)` da constitution, as operações que repassavam o token do usuário (criação de loja no ProxyPay e chave AbacatePay) respondem **503** "Integração temporariamente indisponível.". A geração de cobranças PIX ("Cobranças") com as credenciais do cliente continua funcionando.
+Os pagamentos usam uma conta única do provedor, configurada por `MONEXUP_PAYMENT_API_KEY` e `MONEXUP_PAYMENT_WEBHOOK_TOKEN`. Sem a chave, a plataforma sobe e as ações de cobrar respondem **503** (`payments_unavailable`). Fluxos, rotas, estados e cadastro do webhook: [`docs/PAYMENTS.md`](docs/PAYMENTS.md).
 
 ---
 

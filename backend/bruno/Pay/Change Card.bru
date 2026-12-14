@@ -1,0 +1,35 @@
+meta {
+  name: Change Card
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/pay/:code/card
+  body: json
+  auth: none
+}
+
+params:path {
+  code: 
+}
+
+body:json {
+  {
+    "creditCard": {
+      "holderName": "",
+      "number": "",
+      "expiryMonth": "",
+      "expiryYear": "",
+      "ccv": ""
+    },
+    "holder": {
+      "name": "",
+      "email": "",
+      "document": "",
+      "postalCode": "",
+      "addressNumber": "",
+      "phone": ""
+    }
+  }
+}

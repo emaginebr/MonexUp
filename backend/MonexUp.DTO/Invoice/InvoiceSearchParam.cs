@@ -20,11 +20,11 @@ namespace MonexUp.DTO.Invoice
         [JsonPropertyName("pageSize")]
         public int PageSize { get; set; } = 20;
 
-        /// <summary>Free-text keyword matched against invoiceNumber, buyer name/email, seller name.</summary>
+        /// <summary>Free-text keyword matched against customer name/email, description, seller name.</summary>
         [JsonPropertyName("keyword")]
         public string Keyword { get; set; }
 
-        /// <summary>Numeric <see cref="InvoiceStatusEnum"/> value (1..6) or null for all statuses.</summary>
+        /// <summary>Numeric PaymentStatusEnum value (1..7) or null for all statuses.</summary>
         [JsonPropertyName("status")]
         public int? Status { get; set; }
 

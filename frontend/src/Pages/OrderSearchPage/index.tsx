@@ -14,7 +14,7 @@ import OrderContext from "../../Contexts/Order/OrderContext";
 import MessageToast from "../../Components/MessageToast";
 import { Skeleton } from "../../Components/ui/skeleton";
 import { MessageToastEnum } from "../../DTO/Enum/MessageToastEnum";
-import { OrderStatusEnum } from "../../DTO/Enum/OrderStatusEnum";
+import { orderStatusPill } from "../InvoiceDetailPage/invoiceHelpers";
 import { UserRoleEnum } from "../../DTO/Enum/UserRoleEnum";
 import OrderInfo from "../../DTO/Domain/OrderInfo";
 import FormField from "../NetworkEditPage/FormField";
@@ -101,22 +101,7 @@ export default function OrderSearchPage() {
   }, []);
 
   // ---------------- Translation helpers ---------------------------------
-  const showStatus = (status: OrderStatusEnum): string => {
-    switch (status) {
-      case OrderStatusEnum.Incoming:
-        return t("order_status_incoming");
-      case OrderStatusEnum.Active:
-        return t("order_status_active");
-      case OrderStatusEnum.Suspended:
-        return t("order_status_suspended");
-      case OrderStatusEnum.Finished:
-        return t("order_status_finished");
-      case OrderStatusEnum.Expired:
-        return t("order_status_expired");
-      default:
-        return "";
-    }
-  };
+  const showStatus = (status: number): string => orderStatusPill(status, t).label;
 
   // BRL-style total. Reuses the legacy "R$ {total}" rendering convention
   // but adds thousands/decimals for readability.
@@ -163,10 +148,10 @@ export default function OrderSearchPage() {
     if (!term) return true;
     const haystack = [
       `#${order.orderId}`,
-      order.user?.name ?? "",
-      order.user?.email ?? "",
-      order.seller?.name ?? "",
-      ...(order.items?.map((it) => `produto ${it.productId}`) ?? []),
+      order.customerName ?? "",
+      order.customerEmail ?? "",
+      order.sellerName ?? "",
+      order.description ?? "",
     ]
       .join(" ")
       .toLowerCase();

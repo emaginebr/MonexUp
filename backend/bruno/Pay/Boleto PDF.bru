@@ -1,0 +1,16 @@
+meta {
+  name: Boleto PDF
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/pay/:code/boleto/:paymentId.pdf
+  body: none
+  auth: none
+}
+
+params:path {
+  code: 
+  paymentId: 1
+}

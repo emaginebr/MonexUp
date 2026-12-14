@@ -9,19 +9,11 @@ namespace MonexUp.ApiTests.Fixtures
     public class ApiTestFixture : IAsyncLifetime
     {
         public string BaseUrl { get; private set; } = string.Empty;
-        public string AbacatePayApiKey { get; private set; } = string.Empty;
         public string AuthToken { get; private set; } = string.Empty;
         public string Email { get; private set; } = string.Empty;
         public AuthUserResponse? RegisteredUser { get; private set; }
 
         public const string DefaultPassword = "ApiTests2026";
-
-        /// <summary>
-        /// ProxyPay still validates NAuth tokens (spec 013, FR-015). With the MonexUp
-        /// own JWT, flows that provision ProxyPay stores cannot run.
-        /// </summary>
-        public const string ExternalAuthPendingSkipReason =
-            "ProxyPay still validates NAuth tokens (spec 013 FR-015); MonexUp JWT is rejected until the provider accepts it.";
 
         private IConfiguration _configuration = null!;
         private string _userAgent = "MonexUp.ApiTests/1.0";
@@ -37,7 +29,6 @@ namespace MonexUp.ApiTests.Fixtures
                 .Build();
 
             BaseUrl = _configuration["ApiBaseUrl"] ?? throw new Exception("ApiBaseUrl not configured");
-            AbacatePayApiKey = _configuration["AbacatePayApiKey"] ?? string.Empty;
 
             _tenant = _configuration["Auth:Tenant"] ?? "monexup";
             _userAgent = _configuration["Auth:UserAgent"] ?? "MonexUp.ApiTests/1.0";
