@@ -33,8 +33,8 @@ Backend:
 - Autenticação própria com JWT Bearer HS256 (skill dotnet-auth), usuários em monexup_users
 
 Frontend:
-- React 18 + TypeScript (CRA)
-- Bootstrap 5 + Material-UI 6
+- React 18 + TypeScript (Vite)
+- Tailwind CSS 4 + componentes próprios (Radix UI)
 - i18next (pt, en, es, fr)
 
 Integrações externas:

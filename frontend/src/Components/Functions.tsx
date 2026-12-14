@@ -1,7 +1,7 @@
 import UserNetworkInfo from "../DTO/Domain/UserNetworkInfo";
 import { LanguageEnum } from "../DTO/Enum/LanguageEnum";
 import { UserRoleEnum } from "../DTO/Enum/UserRoleEnum";
-import NavDropdown from 'react-bootstrap/NavDropdown';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { useTranslation } from 'react-i18next';
 import { getLangInfo } from "../i18n";
 
@@ -84,6 +84,10 @@ function formatPhoneNumber(phone: string) {
     );
 }
 
+/** Classes do gatilho de dropdown dentro da Navbar (equivale ao nav-link dropdown-toggle). */
+const navDropdownTriggerClass =
+    'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-inherit transition-colors hover:text-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 data-[state=open]:text-white';
+
 const MenuLanguage = () => {
     const { i18n, t } = useTranslation();
     const currentLangInfo = getLangInfo(i18n.language);
@@ -100,26 +104,30 @@ const MenuLanguage = () => {
     ];
 
     return (
-        <NavDropdown title={
-            <>
-                <img 
-                    src={`${process.env.PUBLIC_URL}/flags/${currentLangInfo.flag}`} 
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                className={navDropdownTriggerClass}
+                aria-label={t(currentLangInfo.nameKey)}
+            >
+                <img
+                    src={`${import.meta.env.BASE_URL}flags/${currentLangInfo.flag}`}
                     alt={t(currentLangInfo.nameKey)}
-                    style={{ width: "21px", height: "21px" }} 
+                    className="size-[21px]"
                 />
-            </>
-        } id="language-nav-dropdown" align="end">
-            {supportedLanguages.map(lang => (
-                <NavDropdown.Item key={lang.code} onClick={() => changeLanguage(lang.code)}>
-                    <img 
-                        src={`${process.env.PUBLIC_URL}/flags/${lang.flag}`} 
-                        alt={t(lang.nameKey)}
-                        style={{ width: "21px", height: "21px" }} 
-                    />
-                    &nbsp;{t(lang.nameKey)}
-                </NavDropdown.Item>
-            ))}
-        </NavDropdown>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                {supportedLanguages.map(lang => (
+                    <DropdownMenuItem key={lang.code} onSelect={() => changeLanguage(lang.code)}>
+                        <img
+                            src={`${import.meta.env.BASE_URL}flags/${lang.flag}`}
+                            alt=""
+                            className="size-[21px]"
+                        />
+                        {t(lang.nameKey)}
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 };
 
@@ -128,7 +136,7 @@ const langToStr = (lang: LanguageEnum) => {
     return getLangInfo(lang).code;
 };
 
-export { showFrequencyMin, showFrequencyMax, showProfile, formatPhoneNumber, MenuLanguage, langToStr };
+export { showFrequencyMin, showFrequencyMax, showProfile, formatPhoneNumber, MenuLanguage, langToStr, navDropdownTriggerClass };
 
 // Note: Functions like showFrequencyMin, showFrequencyMax, showProfile now expect 't' as an argument.
 // You'll need to call them like this from your components:

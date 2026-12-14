@@ -1093,5 +1093,11 @@
   "vendor_storefront_empty_subtitle_b": "No public products here yet. Come back soon — or follow the store to get a heads-up the moment the first card appears.",
   "vendor_storefront_empty_badge": "Coming soon · first release",
   "vendor_storefront_product_donation_label": "Donation",
-  "vendor_storefront_badge_cause": "Cause"
+  "vendor_storefront_badge_cause": "Cause",
+  "toast_yes": "Yes",
+  "toast_no": "No",
+  "navbar_toggle": "Toggle navigation",
+  "pagination_label": "Pagination",
+  "pagination_first": "First",
+  "pagination_last": "Last"
 }

@@ -1046,5 +1046,11 @@
   "vendor_storefront_empty_subtitle_b": "Aucun produit public ici pour l'instant. Revenez bientôt — ou suivez la boutique pour être averti dès que la première carte apparaît.",
   "vendor_storefront_empty_badge": "Bientôt · première sortie",
   "vendor_storefront_product_donation_label": "Don",
-  "vendor_storefront_badge_cause": "Cause"
+  "vendor_storefront_badge_cause": "Cause",
+  "toast_yes": "Oui",
+  "toast_no": "Non",
+  "navbar_toggle": "Basculer la navigation",
+  "pagination_label": "Pagination",
+  "pagination_first": "Première",
+  "pagination_last": "Dernière"
 }

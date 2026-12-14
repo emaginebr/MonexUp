@@ -6,6 +6,7 @@ import type { ProductInfo } from "lofn-react";
 import NetworkContext from "../../../Contexts/Network/NetworkContext";
 import AuthContext from "../../../Contexts/Auth/AuthContext";
 import ProductLinkContext from "../../../Contexts/ProductLink/ProductLinkContext";
+import { Button } from "../../../Components/ui/button";
 import MessageToast from "../../../Components/MessageToast";
 import { MessageToastEnum } from "../../../DTO/Enum/MessageToastEnum";
 
@@ -44,7 +45,7 @@ export default function ProductManagePage() {
 
   if (!network) {
     return (
-      <div className="container py-4">
+      <div className="mx-auto w-full max-w-7xl px-4 py-4">
         <p>{t("product_manage_no_network", "Nenhuma rede selecionada.")}</p>
       </div>
     );
@@ -52,7 +53,7 @@ export default function ProductManagePage() {
 
   if (!session) {
     return (
-      <div className="container py-4">
+      <div className="mx-auto w-full max-w-7xl px-4 py-4">
         <p>{t("product_manage_no_session", "Sessão expirada.")}</p>
       </div>
     );
@@ -74,8 +75,8 @@ export default function ProductManagePage() {
   };
 
   return (
-    <div className="container py-4">
-      <h2>{t("product_manage_title", "Produtos")}</h2>
+    <div className="mx-auto w-full max-w-7xl px-4 py-4">
+      <h2 className="mb-4 text-3xl font-bold">{t("product_manage_title", "Produtos")}</h2>
       {creating || editing ? (
         <ProductForm
           storeSlug={String(network.lofnStoreId ?? network.networkId)}
@@ -88,9 +89,9 @@ export default function ProductManagePage() {
         />
       ) : (
         <>
-          <button className="btn btn-primary mb-3" onClick={() => navigate("/admin/products/new")}>
+          <Button className="mb-4" onClick={() => navigate("/admin/products/new")}>
             {t("admin_product_new", "Novo produto")}
-          </button>
+          </Button>
           <ProductList
             storeId={network.lofnStoreId ?? undefined}
             onEdit={(p) => navigate(`/admin/products/${p.productId}/edit`)}

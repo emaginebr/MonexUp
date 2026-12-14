@@ -20,7 +20,7 @@ O MonexUp migrou seu sistema de templates para o projeto Dedalo (CMS separado). 
 O frontend do MonexUp precisa da variável:
 
 ```
-REACT_APP_DEDALO_API_URL=http://localhost:5002
+VITE_DEDALO_API_URL=http://localhost:5002
 ```
 
 ### Header de Tenant

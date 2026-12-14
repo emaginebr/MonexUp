@@ -1,19 +1,19 @@
 # Development Dockerfile - Multi-stage build, HTTP only (no SSL)
-FROM node:18-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 
 COPY package*.json .npmrc ./
 RUN npm install
 
-ARG REACT_APP_API_URL=http://localhost:5000
-ARG REACT_APP_PROXYPAY_API_URL=http://localhost:5100
-ARG REACT_APP_PROXYPAY_CLIENT_ID
-ARG REACT_APP_PROXYPAY_TENANT_ID=monexup
-ARG REACT_APP_LOFN_API_URL=http://localhost:5003
-ARG REACT_APP_DEDALO_API_URL=http://localhost:5002
-ARG REACT_APP_PRODUCTION=0
-ARG REACT_APP_SITE_BASENAME=/
-ARG REACT_APP_PROJECT_NAME=MonexUp.com
+ARG VITE_API_URL=http://localhost:5000
+ARG VITE_PROXYPAY_API_URL=http://localhost:5100
+ARG VITE_PROXYPAY_CLIENT_ID
+ARG VITE_PROXYPAY_TENANT_ID=monexup
+ARG VITE_LOFN_API_URL=http://localhost:5003
+ARG VITE_DEDALO_API_URL=http://localhost:5002
+ARG VITE_PRODUCTION=0
+ARG VITE_SITE_BASENAME=/
+ARG VITE_PROJECT_NAME=MonexUp.com
 
 COPY . .
 RUN npm run build

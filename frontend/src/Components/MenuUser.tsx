@@ -1,20 +1,17 @@
 import React, { useContext, useEffect, useState } from 'react';
-import Container from 'react-bootstrap/Container';
-import Button from 'react-bootstrap/esm/Button';
-import Nav from 'react-bootstrap/Nav';
-import Navbar from 'react-bootstrap/Navbar';
+import { Button } from './ui/button';
+import { Navbar, NavbarBrand, NavbarToggle, NavbarCollapse, NavLink } from './ui/navbar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AuthContext from '../Contexts/Auth/AuthContext';
-import NavDropdown from 'react-bootstrap/NavDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheckCircle, faCircle, faCircleUser, faClose, faHome, faLock, faPencil, faSignInAlt } from '@fortawesome/free-solid-svg-icons';
 import MessageToast from './MessageToast';
 import { MessageToastEnum } from '../DTO/Enum/MessageToastEnum';
-import Skeleton from 'react-loading-skeleton';
-import 'react-loading-skeleton/dist/skeleton.css';
+import { Skeleton } from './ui/skeleton';
 import UserContext from '../Contexts/User/UserContext';
 import { TemplateContext } from '../packages/template';
-import { MenuLanguage } from './Functions';
+import { MenuLanguage, navDropdownTriggerClass } from './Functions';
 import { useTranslation } from 'react-i18next';
 
 
@@ -56,17 +53,16 @@ export default function MenuUser() {
         messageText={messageText}
         onClose={() => setShowMessage(false)}
       ></MessageToast>
-      <Navbar expand="lg" className="navbar-dark mnx-navbar">
-        <Container>
-          <Link className='navbar-brand' to={"/"}>
-            {userContext.loading ? <Skeleton width={140} /> : userContext.user?.name}
-          </Link>
-          <Navbar.Toggle aria-controls="basic-navbar-nav" />
-          <Navbar.Collapse id="basic-navbar-nav">
-            <Nav className="me-auto">
-              <Link className='nav-link' to={"/@/" + sellerSlug}><FontAwesomeIcon icon={faHome} fixedWidth /> {t('home')}</Link>
+      <Navbar expand="lg">
+          <NavbarBrand asChild><Link to={"/"}>
+            {userContext.loading ? <Skeleton className="h-5 w-36" /> : userContext.user?.name}
+          </Link></NavbarBrand>
+          <NavbarToggle />
+          <NavbarCollapse>
+            <div className="flex flex-col gap-1 lg:mr-auto lg:flex-row lg:items-center">
+              <NavLink asChild><Link to={"/@/" + sellerSlug}><FontAwesomeIcon icon={faHome} fixedWidth /> {t('home')}</Link></NavLink>
               {/*
-              <Link className='nav-link' to={
+              <NavLink asChild><Link to={
                 authContext.sessionInfo ?
                   sellerSlug ?
                     "/" + networkSlug + "/@/" + sellerSlug + "/request-access"
@@ -77,16 +73,16 @@ export default function MenuUser() {
                     "/" + networkSlug + "/@/" + sellerSlug + "/new-seller"
                     :
                     "/" + networkSlug + "/new-seller"
-              }><FontAwesomeIcon icon={faUser} fixedWidth /> Seja um representante</Link>
+              }><FontAwesomeIcon icon={faUser} fixedWidth /> Seja um representante</Link></NavLink>
               */}
-            </Nav>
-          </Navbar.Collapse>
-          <Navbar.Collapse>
+            </div>
+          
 
-            <Nav className="ms-auto justify-content-end">
+            <div className="flex flex-col gap-1 lg:ml-auto lg:flex-row lg:items-center lg:justify-end">
               {authContext.sessionInfo && authContext.sessionInfo?.userId === userContext.user?.userId &&
                 <>
-                  <NavDropdown title={
+                  <DropdownMenu>
+<DropdownMenuTrigger className={navDropdownTriggerClass}>{
                     <>
                       {templateContext.editMode ?
                         <><FontAwesomeIcon icon={faCheckCircle} />&nbsp;{t('edit_mode_on')}</>
@@ -94,56 +90,60 @@ export default function MenuUser() {
                         <><FontAwesomeIcon icon={faCircle} />&nbsp;{t('edit_mode_off')}</>
                       }
                     </>
-                  } id="basic-nav-dropdown">
-                    <NavDropdown.ItemText className='small'>{t('role_description')}</NavDropdown.ItemText>
-                    <NavDropdown.Divider />
-                    <NavDropdown.Item onClick={(e) => {
+                  }</DropdownMenuTrigger>
+<DropdownMenuContent align="end">
+                    <DropdownMenuLabel className="normal-case tracking-normal">{t('role_description')}</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => {
                       templateContext.setEditMode(true);
-                    }}><FontAwesomeIcon icon={faCheckCircle} />&nbsp;{t('edit_mode_on')}</NavDropdown.Item>
-                    <NavDropdown.Item onClick={(e) => {
+                    }}><FontAwesomeIcon icon={faCheckCircle} />&nbsp;{t('edit_mode_on')}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => {
                       templateContext.setEditMode(false);
-                    }}><FontAwesomeIcon icon={faCircle} />&nbsp;{t('edit_mode_off')}</NavDropdown.Item>
-                  </NavDropdown>
+                    }}><FontAwesomeIcon icon={faCircle} />&nbsp;{t('edit_mode_off')}</DropdownMenuItem>
+                  </DropdownMenuContent>
+</DropdownMenu>
                 </>
               }
               <MenuLanguage />
               {
                 authContext.sessionInfo ?
-                  <NavDropdown title={
+                  <DropdownMenu>
+<DropdownMenuTrigger className={navDropdownTriggerClass}>{
                     <>
                       <FontAwesomeIcon icon={faCircleUser} />&nbsp;
                       <span>{authContext.sessionInfo.name}</span>
                     </>
-                  } id="basic-nav-dropdown">
-                    <NavDropdown.Item onClick={async () => {
+                  }</DropdownMenuTrigger>
+<DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={async () => {
                       navigate("/@/" + sellerSlug + "/account/edit-account"); // Apply t() to texts
-                    }}><FontAwesomeIcon icon={faPencil} fixedWidth /> {t('edit_account')}</NavDropdown.Item>
-                    <NavDropdown.Item onClick={async () => {
+                    }}><FontAwesomeIcon icon={faPencil} fixedWidth /> {t('edit_account')}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={async () => {
                       navigate("/@/" + sellerSlug + "/account/change-password"); // Apply t() to texts
-                    }}><FontAwesomeIcon icon={faLock} fixedWidth /> {t('change_password')}</NavDropdown.Item>
-                    <NavDropdown.Divider />
-                    <NavDropdown.Item onClick={async () => {
+                    }}><FontAwesomeIcon icon={faLock} fixedWidth /> {t('change_password')}</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={async () => {
                       let ret = authContext.logout();
                       if (!ret.sucesso) {
                         throwError(ret.mensagemErro);
                       }
                       navigate("/@/" + sellerSlug); // Apply t() to texts
-                    }}><FontAwesomeIcon icon={faClose} fixedWidth /> {t('logout')}</NavDropdown.Item>
-                  </NavDropdown>
+                    }}><FontAwesomeIcon icon={faClose} fixedWidth /> {t('logout')}</DropdownMenuItem>
+                  </DropdownMenuContent>
+</DropdownMenu>
                   :
                   <>
-                    <Nav.Item>
-                      <Button variant="primary" onClick={async () => {
+                    <div>
+                      <Button onClick={async () => {
                         navigate("/@/" + sellerSlug + "/account/login");
                       }}>
                         <FontAwesomeIcon icon={faSignInAlt} fixedWidth /> {t('sign_in')}
                       </Button>
-                    </Nav.Item>
+                    </div>
                   </>
               }
-            </Nav>
-          </Navbar.Collapse>
-        </Container>
+            </div>
+          </NavbarCollapse>
       </Navbar>
     </>
   );

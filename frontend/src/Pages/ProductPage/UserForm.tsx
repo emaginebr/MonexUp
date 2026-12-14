@@ -1,7 +1,8 @@
-import Form from 'react-bootstrap/Form';
-import Button from "react-bootstrap/esm/Button";
-import Card from 'react-bootstrap/Card';
-import InputGroup from 'react-bootstrap/InputGroup';
+import { Button } from "../../Components/ui/button";
+import { Card, CardContent, CardHeader } from "../../Components/ui/card";
+import { Input } from "../../Components/ui/input";
+import { Label } from "../../Components/ui/label";
+import { InputGroup, InputGroupText } from "../../Components/ui/input-group";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faEnvelope, faIdCard, faLock, faPhone, faRightFromBracket, faUser } from "@fortawesome/free-solid-svg-icons";
 import { useContext, useState } from "react";
@@ -38,16 +39,16 @@ export default function UserForm(param: IUserParam) {
         <>
 
             <Card>
-                <Card.Header>
-                    <h3 className="text-center">{t('user_form_registration_title')}</h3>
-                </Card.Header>
-                <Card.Body>
-                    <Form>
-                        <Form.Group className="mb-1">
-                            <Form.Label sm="2">{t('form_label_name')}:</Form.Label>
+                <CardHeader>
+                    <h3 className="text-center text-xl font-semibold">{t('user_form_registration_title')}</h3>
+                </CardHeader>
+                <CardContent>
+                    <form>
+                        <div className="mb-1">
+                            <Label htmlFor="uf-name">{t('form_label_name')}:</Label>
                             <InputGroup>
-                                <InputGroup.Text><FontAwesomeIcon icon={faUser} fixedWidth /></InputGroup.Text>
-                                <Form.Control type="text"
+                                <InputGroupText><FontAwesomeIcon icon={faUser} fixedWidth /></InputGroupText>
+                                <Input id="uf-name" type="text"
                                     placeholder={t('form_placeholder_your_name')}
                                     value={userContext.user?.name}
                                     onChange={(e) => {
@@ -57,12 +58,12 @@ export default function UserForm(param: IUserParam) {
                                         });
                                     }} />
                             </InputGroup>
-                        </Form.Group>
-                        <Form.Group className="mb-1">
-                            <Form.Label sm="2">{t('form_label_email')}:</Form.Label>
+                        </div>
+                        <div className="mb-1">
+                            <Label htmlFor="uf-email">{t('form_label_email')}:</Label>
                             <InputGroup>
-                                <InputGroup.Text><FontAwesomeIcon icon={faEnvelope} fixedWidth /></InputGroup.Text>
-                                <Form.Control type="text"
+                                <InputGroupText><FontAwesomeIcon icon={faEnvelope} fixedWidth /></InputGroupText>
+                                <Input id="uf-email" type="text"
                                     placeholder={t('form_placeholder_your_email')}
                                     value={userContext.user?.email}
                                     onChange={(e) => {
@@ -72,12 +73,12 @@ export default function UserForm(param: IUserParam) {
                                         });
                                     }} />
                             </InputGroup>
-                        </Form.Group>
-                        <Form.Group className="mb-1">
-                            <Form.Label sm="2">{t('auth.fields.phone')}:</Form.Label>
+                        </div>
+                        <div className="mb-1">
+                            <Label htmlFor="uf-phone">{t('auth.fields.phone')}:</Label>
                             <InputGroup>
-                                <InputGroup.Text><FontAwesomeIcon icon={faPhone} fixedWidth /></InputGroup.Text>
-                                <Form.Control type="tel"
+                                <InputGroupText><FontAwesomeIcon icon={faPhone} fixedWidth /></InputGroupText>
+                                <Input id="uf-phone" type="tel"
                                     inputMode="numeric"
                                     placeholder={t('auth.fields.phone_placeholder')}
                                     value={userContext.user?.phone ?? ""}
@@ -88,12 +89,12 @@ export default function UserForm(param: IUserParam) {
                                         });
                                     }} />
                             </InputGroup>
-                        </Form.Group>
-                        <Form.Group className="mb-1">
-                            <Form.Label sm="2">{t('auth.fields.id_document')}:</Form.Label>
+                        </div>
+                        <div className="mb-1">
+                            <Label htmlFor="uf-doc">{t('auth.fields.id_document')}:</Label>
                             <InputGroup>
-                                <InputGroup.Text><FontAwesomeIcon icon={faIdCard} fixedWidth /></InputGroup.Text>
-                                <Form.Control type="text"
+                                <InputGroupText><FontAwesomeIcon icon={faIdCard} fixedWidth /></InputGroupText>
+                                <Input id="uf-doc" type="text"
                                     inputMode="numeric"
                                     placeholder={t('auth.fields.id_document_placeholder')}
                                     value={userContext.user?.idDocument ?? ""}
@@ -104,12 +105,12 @@ export default function UserForm(param: IUserParam) {
                                         });
                                     }} />
                             </InputGroup>
-                        </Form.Group>
-                        <Form.Group className="mb-1">
-                            <Form.Label sm="2">{t('form_label_password')}:</Form.Label>
+                        </div>
+                        <div className="mb-1">
+                            <Label htmlFor="uf-pass">{t('form_label_password')}:</Label>
                             <InputGroup>
-                                <InputGroup.Text><FontAwesomeIcon icon={faLock} fixedWidth /></InputGroup.Text>
-                                <Form.Control type="password"
+                                <InputGroupText><FontAwesomeIcon icon={faLock} fixedWidth /></InputGroupText>
+                                <Input id="uf-pass" type="password"
                                     placeholder={t('form_placeholder_your_password')}
                                     value={userContext.user?.password}
                                     onChange={(e) => {
@@ -119,21 +120,21 @@ export default function UserForm(param: IUserParam) {
                                         });
                                     }} />
                             </InputGroup>
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label sm="2">{t('form_label_confirm_password')}:</Form.Label>
+                        </div>
+                        <div className="mb-4">
+                            <Label htmlFor="uf-confirm">{t('form_label_confirm_password')}:</Label>
                             <InputGroup>
-                                <InputGroup.Text><FontAwesomeIcon icon={faLock} fixedWidth /></InputGroup.Text>
-                                <Form.Control type="password"
+                                <InputGroupText><FontAwesomeIcon icon={faLock} fixedWidth /></InputGroupText>
+                                <Input id="uf-confirm" type="password"
                                     placeholder={t('form_placeholder_confirm_your_password')}
                                     value={confirmPassword}
                                     onChange={(e) => {
                                         setConfirmPassword(e.target.value);
                                     }} />
                             </InputGroup>
-                        </Form.Group>
-                        <div className="d-grid gap-2 d-md-flex justify-content-md-end">
-                            <Button variant="outline-secondary" onClick={() => {
+                        </div>
+                        <div className="grid gap-2 md:flex md:justify-end">
+                            <Button type="button" variant="outline-secondary" onClick={() => {
                                 navigate({
                                     pathname: "/account/login",
                                     search: createSearchParams({
@@ -141,7 +142,7 @@ export default function UserForm(param: IUserParam) {
                                     }).toString()
                                 });
                             }}><FontAwesomeIcon icon={faRightFromBracket} fixedWidth /> {t('sign_in_button')}</Button>
-                            <Button variant="primary" onClick={async (e) => {
+                            <Button type="button" variant="primary" onClick={async (e) => {
                                 const u = userContext.user;
                                 const validationKey =
                                     validateName(u?.name) ||
@@ -177,8 +178,8 @@ export default function UserForm(param: IUserParam) {
                                 <FontAwesomeIcon icon={faArrowRight} fixedWidth />
                             </Button>
                         </div>
-                    </Form>
-                </Card.Body>
+                    </form>
+                </CardContent>
             </Card>
         </>
     );

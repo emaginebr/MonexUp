@@ -1,6 +1,6 @@
 /**
  * VendorProductSkeleton — shimmering placeholder shown while the vendor
- * product page bootstraps (network + seller + product fetches).
+ * product page loads (network + seller + product fetches).
  *
  * Mirrors the Vibrant/Editorial template skeleton: store-header strip
  * (logo + title + back affordance) → wide hero (16/10) + 4 thumbs →

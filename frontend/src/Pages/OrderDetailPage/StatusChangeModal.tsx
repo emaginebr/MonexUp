@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Modal from "react-bootstrap/Modal";
-import Form from "react-bootstrap/Form";
-import Button from "react-bootstrap/Button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../Components/ui/dialog";
+import { Button } from "../../Components/ui/button";
+import { Label } from "../../Components/ui/label";
+import { Select } from "../../Components/ui/select";
 
 import { OrderStatusEnum } from "../../DTO/Enum/OrderStatusEnum";
 
 /**
- * StatusChangeModal — plain react-bootstrap dialog used inside /admin/orders/:id.
+ * StatusChangeModal — Radix Dialog (ui/dialog) used inside /admin/orders/:id.
  * Kept intentionally simple (no scoped CSS): admin surface already provides
  * the visual chrome, so this modal focuses on a single select + save.
  */
@@ -55,18 +56,25 @@ export default function StatusChangeModal({
     ];
 
     return (
-        <Modal show={show} onHide={handleClose} centered backdrop="static">
-            <Modal.Header closeButton={!submitting}>
-                <Modal.Title>
-                    {t("orderDetailPage.change_status_modal_title", "Alterar status da assinatura")}
-                </Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
-                <Form.Group controlId="order-status-select">
-                    <Form.Label>
+        <Dialog open={show} onOpenChange={(open) => { if (!open) handleClose(); }}>
+            <DialogContent
+                size="md"
+                showClose={!submitting}
+                aria-describedby={undefined}
+                onInteractOutside={(e) => e.preventDefault()}
+                onEscapeKeyDown={(e) => { if (submitting) e.preventDefault(); }}
+            >
+                <DialogHeader>
+                    <DialogTitle>
+                        {t("orderDetailPage.change_status_modal_title", "Alterar status da assinatura")}
+                    </DialogTitle>
+                </DialogHeader>
+                <div className="space-y-1">
+                    <Label htmlFor="order-status-select">
                         {t("orderDetailPage.change_status_label", "Novo status")}
-                    </Form.Label>
-                    <Form.Select
+                    </Label>
+                    <Select
+                        id="order-status-select"
                         value={selected}
                         onChange={(e) => setSelected(Number(e.target.value) as OrderStatusEnum)}
                         disabled={submitting}
@@ -76,32 +84,23 @@ export default function StatusChangeModal({
                                 {t(opt.labelKey)}
                             </option>
                         ))}
-                    </Form.Select>
-                </Form.Group>
-            </Modal.Body>
-            <Modal.Footer>
-                <Button
-                    variant="outline-secondary"
-                    onClick={handleClose}
-                    disabled={submitting}
-                >
-                    {t("orderDetailPage.change_status_cancel", "Cancelar")}
-                </Button>
-                <Button
-                    onClick={handleSave}
-                    disabled={submitting}
-                    style={{
-                        backgroundColor: "#f97316",
-                        borderColor: "#f97316",
-                        color: "#fff",
-                        fontWeight: 600,
-                    }}
-                >
-                    {submitting
-                        ? t("loading")
-                        : t("orderDetailPage.change_status_save", "Salvar")}
-                </Button>
-            </Modal.Footer>
-        </Modal>
+                    </Select>
+                </div>
+                <DialogFooter>
+                    <Button
+                        variant="outline-secondary"
+                        onClick={handleClose}
+                        disabled={submitting}
+                    >
+                        {t("orderDetailPage.change_status_cancel", "Cancelar")}
+                    </Button>
+                    <Button onClick={handleSave} disabled={submitting}>
+                        {submitting
+                            ? t("loading")
+                            : t("orderDetailPage.change_status_save", "Salvar")}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }

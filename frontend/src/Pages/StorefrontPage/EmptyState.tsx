@@ -8,10 +8,10 @@ interface EmptyStateProps {
 
 export default function EmptyState({ title, message, icon }: EmptyStateProps) {
     return (
-        <div className="text-center py-5">
-            {icon && <div className="mb-3 fs-1 text-muted">{icon}</div>}
-            <h4 className="mb-2">{title}</h4>
-            {message && <p className="text-muted mb-0">{message}</p>}
+        <div className="text-center py-12">
+            {icon && <div className="mb-4 text-4xl text-muted-foreground">{icon}</div>}
+            <h4 className="mb-2 text-xl font-semibold">{title}</h4>
+            {message && <p className="text-muted-foreground mb-0">{message}</p>}
         </div>
     );
 }

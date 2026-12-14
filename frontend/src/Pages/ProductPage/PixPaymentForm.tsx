@@ -3,6 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import OrderContext from "../../Contexts/Order/OrderContext";
 import IOrderProvider from "../../DTO/Contexts/IOrderProvider";
+import { Button } from "../../Components/ui/button";
+import { Input } from "../../Components/ui/input";
+import { Label } from "../../Components/ui/label";
 import PixQrView from "../StorefrontPage/PixQrView";
 
 interface PixPaymentFormProps {
@@ -39,8 +42,8 @@ export default function PixPaymentForm(props: PixPaymentFormProps) {
     if (showQrCode && orderContext.pixPaymentResult?.qrCode) {
         const qr = orderContext.pixPaymentResult.qrCode;
         return (
-            <div className="text-center p-4">
-                <h5 className="mb-3">{t('pix_payment_title')}</h5>
+            <div className="text-center p-6">
+                <h5 className="mb-4 text-lg font-semibold">{t('pix_payment_title')}</h5>
                 <PixQrView
                     invoiceId={qr.invoiceId}
                     brCode={qr.brCode}
@@ -60,25 +63,26 @@ export default function PixPaymentForm(props: PixPaymentFormProps) {
     }
 
     return (
-        <div className="p-3">
-            <div className="mb-3">
-                <label className="form-label">{t('cpf_label')}</label>
-                <input
+        <div className="p-4">
+            <div className="mb-4">
+                <Label htmlFor="pix-cpf">{t('cpf_label')}</Label>
+                <Input
+                    id="pix-cpf"
                     type="text"
-                    className="form-control"
                     placeholder={t('cpf_placeholder')}
                     value={cpf}
                     onChange={(e) => setCpf(e.target.value.replace(/\D/g, ''))}
                     maxLength={11}
                 />
             </div>
-            <button
-                className="btn btn-primary w-100"
+            <Button
+                type="button"
+                className="w-full"
                 onClick={handleSubmit}
                 disabled={loading}
             >
                 {loading ? t('processing') : t('continue_to_payment')}
-            </button>
+            </Button>
         </div>
     );
 }

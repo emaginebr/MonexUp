@@ -24,10 +24,10 @@ import IInviteService from './Interfaces/IInviteService';
 import InviteService from './Impl/InviteService';
 import { TemplateFactory } from '../packages/template';
 
-const TENANT_HEADERS = { 'X-Tenant-Id': process.env.REACT_APP_TENANT_ID || 'monexup' };
+const TENANT_HEADERS = { 'X-Tenant-Id': import.meta.env.VITE_TENANT_ID || 'monexup' };
 
 const httpClientAuth : IHttpClient = HttpClient();
-httpClientAuth.init(process.env.REACT_APP_API_URL, TENANT_HEADERS);
+httpClientAuth.init(import.meta.env.VITE_API_URL, TENANT_HEADERS);
 
 // Accounts/auth (`/Auth/*`, `/User/*`) live in the MonexUp API itself.
 const userServiceImpl : IUserService = UserService;
@@ -42,7 +42,7 @@ profileServiceImpl.init(httpClientAuth);
 // Initialize product package (Lofn API)
 const httpClientLofn: IHttpClient = HttpClient();
 httpClientLofn.init(
-  process.env.REACT_APP_LOFN_API_URL || process.env.REACT_APP_API_URL,
+  import.meta.env.VITE_LOFN_API_URL || import.meta.env.VITE_API_URL,
   TENANT_HEADERS,
   // A 401 from Lofn does not mean the MonexUp session is invalid.
   { logoutOn401: false }
@@ -53,13 +53,13 @@ productServiceImpl.init(httpClientLofn);
 // Initialize ProxyPay direct client (frontend talks straight to ProxyPay API)
 const PROXYPAY_TENANT_HEADERS = {
   'X-Tenant-Id':
-    process.env.REACT_APP_PROXYPAY_TENANT_ID ||
-    process.env.REACT_APP_TENANT_ID ||
+    import.meta.env.VITE_PROXYPAY_TENANT_ID ||
+    import.meta.env.VITE_TENANT_ID ||
     'monexup',
 };
 const httpClientProxyPay: IHttpClient = HttpClient();
 httpClientProxyPay.init(
-  process.env.REACT_APP_PROXYPAY_API_URL || '',
+  import.meta.env.VITE_PROXYPAY_API_URL || '',
   PROXYPAY_TENANT_HEADERS,
   { logoutOn401: false }
 );
@@ -92,7 +92,7 @@ inviteServiceImpl.init(httpClientAuth);
 // Initialize template package (Dedalo API)
 const httpClientDedalo: IHttpClient = HttpClient();
 httpClientDedalo.init(
-  process.env.REACT_APP_DEDALO_API_URL || process.env.REACT_APP_API_URL,
+  import.meta.env.VITE_DEDALO_API_URL || import.meta.env.VITE_API_URL,
   TENANT_HEADERS,
   { logoutOn401: false }
 );

@@ -33,7 +33,7 @@ i18n
   .init({
     supportedLngs: ['en', 'pt', 'es', 'fr'],
     fallbackLng: 'en',
-    debug: process.env.NODE_ENV === 'development', // Enable debug output in development
+    debug: import.meta.env.DEV, // Enable debug output in development
     detection: {
       order: ['querystring', 'cookie', 'localStorage', 'sessionStorage', 'navigator', 'htmlTag'],
       caches: ['localStorage', 'cookie'],

@@ -1,7 +1,4 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Col from "react-bootstrap/esm/Col";
-import Container from "react-bootstrap/esm/Container";
-import Row from "react-bootstrap/esm/Row";
 import { faFacebook, faInstagram, faTwitter } from '@fortawesome/free-brands-svg-icons';
 import { Link, useParams } from "react-router-dom";
 import { useContext } from "react";
@@ -17,62 +14,62 @@ export default function Footer() {
     const authContext = useContext(AuthContext);
 
     return (
-        <footer className="bg-dark text-light mnx-footer">
-            <Container className="py-5">
-                <Row>
-                    <Col md={3}>
-                        <div className="lc-block small">
-                            <p>{t('footer_description')}</p>
+        <footer className="bg-graphite-900 text-mnx-neutral-100 mnx-footer">
+            <div className="mx-auto w-full max-w-7xl px-4 py-12">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+                    <div className="md:col-span-3">
+                        <div className="lc-block text-sm">
+                            <p className="mb-4">{t('footer_description')}</p>
                         </div>
                         <div className="lc-block py-2">
-                            <a className="text-decoration-none me-3" href="#" aria-label={t('footer_social_facebook')}>
+                            <a className="mr-4 no-underline" href="#" aria-label={t('footer_social_facebook')}>
                                 <FontAwesomeIcon icon={faFacebook} size="2x" fixedWidth />
                             </a>
-                            <a className="text-decoration-none me-3" href="#" aria-label={t('footer_social_twitter')}>
+                            <a className="mr-4 no-underline" href="#" aria-label={t('footer_social_twitter')}>
                                 <FontAwesomeIcon icon={faTwitter} size="2x" fixedWidth />
                             </a>
-                            <a className="text-decoration-none" href="#" aria-label={t('footer_social_instagram')}>
+                            <a className="no-underline" href="#" aria-label={t('footer_social_instagram')}>
                                 <FontAwesomeIcon icon={faInstagram} size="2x" fixedWidth />
                             </a>
                         </div>
-                    </Col>
+                    </div>
 
-                    <Col md={2} className="offset-md-1">
-                        <div className="lc-block small">
-                            <p><Link to={"/" + networkSlug}>{t("home")}</Link></p>
-                            <p><a href="#plans">{t('footer_plans')}</a></p>
+                    <div className="md:col-span-2 md:col-start-5">
+                        <div className="lc-block text-sm">
+                            <p className="mb-4"><Link className="hover:underline" to={"/" + networkSlug}>{t("home")}</Link></p>
+                            <p className="mb-4"><a className="hover:underline" href="#plans">{t('footer_plans')}</a></p>
                         </div>
-                    </Col>
+                    </div>
 
-                    <Col md={2} className="offset-md-1">
-                        <div className="lc-block small">
-                            <p><Link to={"/network"}>{t("create_your_network")}</Link></p>
-                            <p>{authContext.sessionInfo ?
-                                <Link to={"/" + networkSlug + "/request-access"}>{t("be_a_representative")}</Link> 
+                    <div className="md:col-span-2 md:col-start-8">
+                        <div className="lc-block text-sm">
+                            <p className="mb-4"><Link className="hover:underline" to={"/network"}>{t("create_your_network")}</Link></p>
+                            <p className="mb-4">{authContext.sessionInfo ?
+                                <Link className="hover:underline" to={"/" + networkSlug + "/request-access"}>{t("be_a_representative")}</Link> 
                                 :
-                                <Link to={"/" + networkSlug + "/new-seller"}>{t("be_a_representative")}</Link>
+                                <Link className="hover:underline" to={"/" + networkSlug + "/new-seller"}>{t("be_a_representative")}</Link>
                             }</p>
                         </div>
-                    </Col>
+                    </div>
 
-                    <Col md={2} className="offset-md-1">
-                        <div className="lc-block small">
-                            <p><Link to={"/" + networkSlug + "/account/login?returnUrl=%2Fadmin%2Fdashboard"}>{t('footer_dashboard')}</Link></p>
+                    <div className="md:col-span-2 md:col-start-11">
+                        <div className="lc-block text-sm">
+                            <p className="mb-4"><Link className="hover:underline" to={"/" + networkSlug + "/account/login?returnUrl=%2Fadmin%2Fdashboard"}>{t('footer_dashboard')}</Link></p>
                         </div>
-                    </Col>
-                </Row>
-            </Container>
+                    </div>
+                </div>
+            </div>
 
-            <Container className="py-4 border-top border-secondary">
-                <Row>
-                    <Col md={6} className="small">
+            <div className="mx-auto w-full max-w-7xl border-t border-graphite-500 px-4 py-6">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+                    <div className="md:col-span-6 text-sm">
                         <p className="mb-0">{t('footer_copyright_current_year', { year: new Date().getFullYear() })}</p>
-                    </Col>
-                    <Col md={6} className="text-end small">
+                    </div>
+                    <div className="md:col-span-6 text-sm md:text-right">
                         <p className="mb-0">{t('footer_all_rights_reserved')}</p>
-                    </Col>
-                </Row>
-            </Container>
+                    </div>
+                </div>
+            </div>
         </footer>
     );
 }

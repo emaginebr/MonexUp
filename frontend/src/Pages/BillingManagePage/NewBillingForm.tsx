@@ -3,6 +3,11 @@ import { useTranslation } from "react-i18next";
 import { BillingPayment, BillingFrequency, PaymentMethod } from "proxypay-react";
 import NetworkContext from "../../Contexts/Network/NetworkContext";
 import BillingContext from "../../Contexts/Billing/BillingContext";
+import { Button } from "../../Components/ui/button";
+import { Card, CardContent } from "../../Components/ui/card";
+import { Input } from "../../Components/ui/input";
+import { Label } from "../../Components/ui/label";
+import { Select } from "../../Components/ui/select";
 
 interface Props {
   onCancel: () => void;
@@ -10,9 +15,9 @@ interface Props {
   onError: (msg: string) => void;
 }
 
-const COMPLETION_BASE = process.env.REACT_APP_PROXYPAY_COMPLETION_URL_BASE
+const COMPLETION_BASE = import.meta.env.VITE_PROXYPAY_COMPLETION_URL_BASE
   || `${window.location.origin}/billing/payment-completed`;
-const RETURN_BASE = process.env.REACT_APP_PROXYPAY_RETURN_URL_BASE
+const RETURN_BASE = import.meta.env.VITE_PROXYPAY_RETURN_URL_BASE
   || `${window.location.origin}/admin/billing`;
 
 export default function NewBillingForm(props: Props) {
@@ -59,9 +64,9 @@ export default function NewBillingForm(props: Props) {
     const completionUrl = `${COMPLETION_BASE}?n=${network.networkId}`;
     const returnUrl = RETURN_BASE;
     return (
-      <div className="card">
-        <div className="card-body">
-          <h5>{t("billing_review_title", "Confirme e siga para o pagamento")}</h5>
+      <Card>
+        <CardContent className="space-y-3 pt-6">
+          <h5 className="font-display text-lg font-semibold">{t("billing_review_title", "Confirme e siga para o pagamento")}</h5>
           <p>
             <strong>{t("billing_customer", "Cliente")}:</strong> {customerName} &lt;{customerEmail}&gt;
           </p>
@@ -83,90 +88,83 @@ export default function NewBillingForm(props: Props) {
             returnUrl={returnUrl}
             onError={(err: Error) => props.onError(err.message)}
           >
-            <button className="btn btn-success btn-lg">
+            <Button variant="success" size="lg">
               {t("billing_pay_now", "Pagar com ProxyPay")}
-            </button>
+            </Button>
           </BillingPayment>
-          <button className="btn btn-link mt-2" onClick={() => setReadyToPay(false)}>
+          <Button variant="link" className="mt-2" onClick={() => setReadyToPay(false)}>
             {t("back", "Voltar")}
-          </button>
-        </div>
-      </div>
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="card">
-      <div className="card-body">
-        <h5>{t("billing_new", "Nova cobrança")}</h5>
+    <Card>
+      <CardContent className="space-y-4 pt-6">
+        <h5 className="font-display text-lg font-semibold">{t("billing_new", "Nova cobrança")}</h5>
 
-        <div className="mb-3">
-          <label className="form-label">{t("billing_customer_name", "Nome do cliente")}</label>
-          <input
+        <div className="space-y-1">
+          <Label>{t("billing_customer_name", "Nome do cliente")}</Label>
+          <Input
             type="text"
-            className="form-control"
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
           />
         </div>
 
-        <div className="mb-3">
-          <label className="form-label">{t("billing_customer_email", "Email do cliente")}</label>
-          <input
+        <div className="space-y-1">
+          <Label>{t("billing_customer_email", "Email do cliente")}</Label>
+          <Input
             type="email"
-            className="form-control"
             value={customerEmail}
             onChange={(e) => setCustomerEmail(e.target.value)}
           />
         </div>
 
-        <div className="row">
-          <div className="col-md-6 mb-3">
-            <label className="form-label">{t("billing_customer_cpf", "CPF")}</label>
-            <input
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+          <div className="space-y-1 md:col-span-3">
+            <Label>{t("billing_customer_cpf", "CPF")}</Label>
+            <Input
               type="text"
-              className="form-control"
               value={customerCpf}
               onChange={(e) => setCustomerCpf(e.target.value.replace(/\D/g, ""))}
               maxLength={11}
             />
           </div>
-          <div className="col-md-6 mb-3">
-            <label className="form-label">{t("billing_customer_phone", "Telefone")}</label>
-            <input
+          <div className="space-y-1 md:col-span-3">
+            <Label>{t("billing_customer_phone", "Telefone")}</Label>
+            <Input
               type="text"
-              className="form-control"
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
             />
           </div>
         </div>
 
-        <div className="mb-3">
-          <label className="form-label">{t("billing_item_description", "Descrição do item")}</label>
-          <input
+        <div className="space-y-1">
+          <Label>{t("billing_item_description", "Descrição do item")}</Label>
+          <Input
             type="text"
-            className="form-control"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
 
-        <div className="row">
-          <div className="col-md-4 mb-3">
-            <label className="form-label">{t("billing_unit_price", "Valor (R$)")}</label>
-            <input
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+          <div className="space-y-1 md:col-span-2">
+            <Label>{t("billing_unit_price", "Valor (R$)")}</Label>
+            <Input
               type="number"
               step="0.01"
-              className="form-control"
               value={unitPrice}
               onChange={(e) => setUnitPrice(parseFloat(e.target.value || "0"))}
             />
           </div>
-          <div className="col-md-4 mb-3">
-            <label className="form-label">{t("billing_frequency_label", "Frequência")}</label>
-            <select
-              className="form-select"
+          <div className="space-y-1 md:col-span-2">
+            <Label>{t("billing_frequency_label", "Frequência")}</Label>
+            <Select
               value={frequency}
               onChange={(e) => setFrequency(parseInt(e.target.value, 10) as BillingFrequency)}
             >
@@ -174,34 +172,32 @@ export default function NewBillingForm(props: Props) {
               <option value={BillingFrequency.Quarterly}>{t("billing_frequency_quarterly", "Trimestral")}</option>
               <option value={BillingFrequency.Semiannual}>{t("billing_frequency_semiannual", "Semestral")}</option>
               <option value={BillingFrequency.Annual}>{t("billing_frequency_annual", "Anual")}</option>
-            </select>
+            </Select>
           </div>
-          <div className="col-md-4 mb-3">
-            <label className="form-label">{t("billing_start_date", "Início da cobrança")}</label>
-            <input
+          <div className="space-y-1 md:col-span-2">
+            <Label>{t("billing_start_date", "Início da cobrança")}</Label>
+            <Input
               type="date"
-              className="form-control"
               value={billingStartDate}
               onChange={(e) => setBillingStartDate(e.target.value)}
             />
           </div>
         </div>
 
-        <div className="d-flex gap-2">
-          <button
-            className="btn btn-primary"
+        <div className="flex gap-2">
+          <Button
             onClick={ensureStoreThenContinue}
             disabled={provisioning}
           >
             {provisioning
               ? t("billing_provisioning", "Provisionando loja...")
               : t("billing_continue", "Continuar")}
-          </button>
-          <button className="btn btn-secondary" onClick={props.onCancel}>
+          </Button>
+          <Button variant="secondary" onClick={props.onCancel}>
             {t("cancel", "Cancelar")}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

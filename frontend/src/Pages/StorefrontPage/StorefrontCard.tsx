@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import Card from "react-bootstrap/Card";
-import Button from "react-bootstrap/Button";
+import { Card, CardContent } from "../../Components/ui/card";
+import { Button } from "../../Components/ui/button";
 import { StorefrontProductInfo, isDonation } from "./types";
 
 interface StorefrontCardProps {
@@ -24,7 +24,7 @@ export default function StorefrontCard({ product, onAction, disabled }: Storefro
     const variant = donation ? "success" : "primary";
 
     return (
-        <Card className="h-100 shadow-sm">
+        <Card className="h-full overflow-hidden">
             <div
                 style={{
                     aspectRatio: "1 / 1",
@@ -36,26 +36,25 @@ export default function StorefrontCard({ product, onAction, disabled }: Storefro
                 }}
             >
                 {product.imageUrl ? (
-                    <Card.Img
+                    <img
                         loading="lazy"
-                        variant="top"
                         src={product.imageUrl}
                         alt={product.name}
                         style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     />
                 ) : (
-                    <span className="text-muted small">—</span>
+                    <span className="text-sm text-muted-foreground">—</span>
                 )}
             </div>
-            <Card.Body className="d-flex flex-column">
-                <Card.Title as="h5" className="mb-1">
+            <CardContent className="flex flex-col pt-4">
+                <h5 className="mb-1 text-lg font-semibold">
                     {product.name}
-                </Card.Title>
-                <Card.Text className="text-muted small flex-grow-1">
+                </h5>
+                <p className="mb-4 flex-grow text-sm text-muted-foreground">
                     {truncate(product.description)}
-                </Card.Text>
-                <div className="d-flex justify-content-between align-items-center mt-2">
-                    <strong className="fs-5">{fmtBrl(product.price)}</strong>
+                </p>
+                <div className="mt-2 flex items-center justify-between">
+                    <strong className="text-xl">{fmtBrl(product.price)}</strong>
                     <Button
                         variant={variant}
                         onClick={() => onAction(product)}
@@ -64,7 +63,7 @@ export default function StorefrontCard({ product, onAction, disabled }: Storefro
                         {label}
                     </Button>
                 </div>
-            </Card.Body>
+            </CardContent>
         </Card>
     );
 }

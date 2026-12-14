@@ -210,15 +210,15 @@ jobs:
       - name: Build e push — frontend
         if: ${{ steps.exists.outputs.web != 'true' }}
         uses: docker/build-push-action@v6
-        # Build args são PÚBLICOS (vão para o navegador); os demais REACT_APP_* vêm de
+        # Build args são PÚBLICOS (vão para o navegador); os demais VITE_* vêm de
         # frontend/.env.production. A API fica na mesma origem (o ingress encaminha /api).
         with:
           context: frontend
           file: frontend/Dockerfile.prod
           push: true
           build-args: |
-            REACT_APP_API_URL=https://monexup.com/api
-            REACT_APP_PRODUCTION=1
+            VITE_API_URL=https://monexup.com/api
+            VITE_PRODUCTION=1
           tags: |
             ${{ env.WEB_IMAGE }}:sha-${{ steps.meta.outputs.sha }}
             ${{ env.WEB_IMAGE }}:${{ steps.meta.outputs.reftag }}

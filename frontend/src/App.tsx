@@ -60,6 +60,7 @@ import MenuUser from './Components/MenuUser';
 import ImageProvider from './Contexts/Image/ImageProvider';
 import { TemplateProvider } from './packages/template';
 import { ProxyPayProvider } from 'proxypay-react';
+import { Toaster } from 'sonner';
 import {
   LofnProvider,
   ProductProvider as LofnProductProvider,
@@ -67,7 +68,6 @@ import {
   CategoryProvider as LofnCategoryProvider,
   StoreProvider as LofnStoreProvider,
 } from 'lofn-react';
-import 'lofn-react/styles';
 import CheckoutSuccessPage from './Pages/CheckoutSuccessPage';
 
 function Layout() {
@@ -145,26 +145,26 @@ function LayoutDashboard() {
   );
 }
 
-const tenantId = process.env.REACT_APP_TENANT_ID || 'monexup';
+const tenantId = import.meta.env.VITE_TENANT_ID || 'monexup';
 
 const lofnConfig = {
-  apiUrl: process.env.REACT_APP_LOFN_API_URL || '',
+  apiUrl: import.meta.env.VITE_LOFN_API_URL || '',
   tenantId,
   headers: { 'X-Tenant-Id': tenantId },
   getToken: () => getStoredToken(),
 };
 
 const proxyPayConfig = {
-  baseUrl: process.env.REACT_APP_PROXYPAY_API_URL || '',
-  clientId: process.env.REACT_APP_PROXYPAY_CLIENT_ID || '',
-  tenantId: process.env.REACT_APP_PROXYPAY_TENANT_ID || tenantId,
+  baseUrl: import.meta.env.VITE_PROXYPAY_API_URL || '',
+  clientId: import.meta.env.VITE_PROXYPAY_CLIENT_ID || '',
+  tenantId: import.meta.env.VITE_PROXYPAY_TENANT_ID || tenantId,
 };
 
 function App() {
   // ContextBuilder reduces left-to-right: the LAST item in this array becomes
   // the OUTERMOST provider in the JSX tree. AuthProvider must wrap the rest
   // because NetworkProvider (and other providers) consumes AuthContext to
-  // bootstrap data after refresh. ActiveNetworkProvider depends on
+  // initial data after refresh. ActiveNetworkProvider depends on
   // NetworkProvider (reads `userNetworks`), so it goes inside Network.
   const ContextContainer = ContextBuilder([
     TemplateProvider, ImageProvider, InvoiceProvider, OrderProvider, BillingProvider,
@@ -180,6 +180,7 @@ function App() {
     <LofnProductProvider>
     <LofnImageProvider>
     <ContextContainer>
+      <Toaster position="bottom-right" closeButton richColors />
       <NetworkAwareProxyPayProvider>
       <Routes>
         {/* Marketing-shell routes (Tailwind dark Header/Footer) — keep

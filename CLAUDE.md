@@ -44,14 +44,14 @@ dotnet run --project backend/MonexUp.BackgroundService/MonexUp.BackgroundService
 dotnet publish backend/MonexUp.API/MonexUp.API.csproj -c Release
 ```
 
-### Frontend (React / CRA)
+### Frontend (React / Vite)
 
 ```bash
 cd frontend
 npm install
-npm start          # Dev server on port 3000
-npm run build      # Production build
-npm test           # Jest tests
+npm start          # Vite dev server on port 3000
+npm run build      # Production build (build/)
+npm test           # Vitest
 ```
 
 ### Docker
@@ -78,7 +78,7 @@ MonexUp.API                    → ASP.NET Core Web API (controllers, auth middl
 
 MonexUp.BackgroundService      → Hosted service for scheduled tasks (NCrontab)
 
-frontend/                   → React 18 + TypeScript frontend (CRA)
+frontend/                   → React 18 + TypeScript frontend (Vite)
 ```
 
 ### Key architectural decisions
@@ -100,16 +100,16 @@ Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Orders
 - **Auth:** own session in `localStorage` key `mnx.auth` (`{ token, expiresAt, user }`); 401 → clears session and redirects to `/login`
 - **Payment:** `proxypay-react` with PIX QR Code payment
 - **i18n:** `i18next` with languages: pt, en, es, fr (files in `public/locales/{lang}/translation.json`)
-- **UI:** Bootstrap 5 + Material-UI 6 + FontAwesome
+- **UI:** Tailwind CSS 4 (`@tailwindcss/vite`, config CSS-first in `src/styles/globals.css`, tokens in `src/styles/tokens.css`) + shadcn/ui-style components in `src/Components/ui/` (Radix UI) + FontAwesome; toasts via `sonner`. No Bootstrap/React-Bootstrap/MUI
 - **Mobile:** Capacitor 7 for Android builds
-- **Env vars:** React CRA convention — prefix with `REACT_APP_` (e.g., `REACT_APP_PROXYPAY_API_URL`)
+- **Env vars:** prefix `VITE_`, read with `import.meta.env.VITE_*` (typed in `src/vite-env.d.ts`); build-time only (Docker build args `VITE_*`)
 
 ### Lofn Integration (Products/E-commerce)
 
 Products are managed by the separate **Lofn** project (external API). MonexUp owns the cross-link table only. See `docs/LOFN_INTEGRATION.md` for details.
 
 - **Backend config:** `Lofn:ApiURL` in appsettings.json
-- **Frontend env var:** `REACT_APP_LOFN_API_URL` — URL of the Lofn API
+- **Frontend env var:** `VITE_LOFN_API_URL` — URL of the Lofn API
 - **Header:** All requests include `X-Tenant-Id: monexup`
 - **Do NOT add product CRUD code to this backend** — it belongs in the Lofn project
 - **Backend reads** for checkout still go through `LofnProductRepository` (HTTP shim — used by `OrderService`/`ProxyPayService` to fetch a product before issuing a PIX invoice)
@@ -122,7 +122,7 @@ Products are managed by the separate **Lofn** project (external API). MonexUp ow
 
 Templates are managed by the separate **Dedalo** project (external API). The frontend `packages/template` package calls Dedalo's REST API for website pages, content parts, and variables. See `docs/DEDALO_INTEGRATION.md` for details.
 
-- **Frontend env var:** `REACT_APP_DEDALO_API_URL` — URL of the Dedalo API
+- **Frontend env var:** `VITE_DEDALO_API_URL` — URL of the Dedalo API
 - **Header:** All requests include `X-Tenant-Id: monexup`
 - **Do NOT add template/CMS code to this backend** — it belongs in the Dedalo project
 
@@ -131,14 +131,14 @@ Templates are managed by the separate **Dedalo** project (external API). The fro
 All secrets are in `.env` at the repo root (gitignored). Key variables:
 
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` — PostgreSQL connection
-- `REACT_APP_PROXYPAY_API_URL` — ProxyPay API URL (frontend, in `frontend/.env`)
-- `REACT_APP_PROXYPAY_CLIENT_ID` — ProxyPay Client ID (frontend, in `frontend/.env`)
-- `REACT_APP_PROXYPAY_TENANT_ID` — ProxyPay Tenant ID (frontend, in `frontend/.env`)
+- `VITE_PROXYPAY_API_URL` — ProxyPay API URL (frontend, in `frontend/.env`)
+- `VITE_PROXYPAY_CLIENT_ID` — ProxyPay Client ID (frontend, in `frontend/.env`)
+- `VITE_PROXYPAY_TENANT_ID` — ProxyPay Tenant ID (frontend, in `frontend/.env`)
 - `MONEXUP_MAILERSEND_API_TOKEN` — MailerSend (`MailerSend` section, skill `dotnet-mailersend`); empty token = invite created without email
 - `MONEXUP_S3_ACCESS_KEY`, `MONEXUP_S3_SECRET_KEY` — S3 storage (`S3` section, skill `dotnet-s3`): DigitalOcean Spaces in every environment (no MinIO): production writes to folder `monexup`, local Docker/Development to `monexup-dev` of bucket `emagine`
 - Non-secret values (bucket, public URL, sender email, invite link base URL) are NOT secrets: in production they live in `appsettings.Production.json` (bucket `emagine`, folder `monexup`, `https://emagine.nyc3.digitaloceanspaces.com`, `noreply@monexup.com`, `https://monexup.com`); `MAILERSEND_FROM_EMAIL` and `INVITE_LINK_BASE_URL` exist only in the local `.env` for Docker
-- `REACT_APP_DEDALO_API_URL` — Dedalo CMS API URL (frontend, in `frontend/.env`)
-- `REACT_APP_LOFN_API_URL` — Lofn e-commerce API URL (frontend, in `frontend/.env`)
+- `VITE_DEDALO_API_URL` — Dedalo CMS API URL (frontend, in `frontend/.env`)
+- `VITE_LOFN_API_URL` — Lofn e-commerce API URL (frontend, in `frontend/.env`)
 
 Copy `.env.example` to `.env` and fill in values.
 

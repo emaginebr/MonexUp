@@ -1,6 +1,10 @@
 import { useContext, useEffect, useState } from "react";
-import Modal from "react-bootstrap/Modal";
-import Button from "react-bootstrap/esm/Button";
+import { Button } from "../../../Components/ui/button";
+import { Input } from "../../../Components/ui/input";
+import { Label } from "../../../Components/ui/label";
+import { Alert } from "../../../Components/ui/alert";
+import { InputGroup, InputGroupText } from "../../../Components/ui/input-group";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../../Components/ui/dialog";
 import { useTranslation } from "react-i18next";
 import { Copy, Check, Mail, Link2, UserCheck, UserPlus } from "lucide-react";
 import InviteContext from "../../../Contexts/Invite/InviteContext";
@@ -91,132 +95,118 @@ export default function InviteModal(param: IInviteModalParam) {
 
     return (
         <>
-            <Modal show={param.show} onHide={param.onClose} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title className="d-flex align-items-center gap-2">
-                        <Mail size={18} aria-hidden="true" />
-                        <span>{t("inviteModal.title")}</span>
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <form onSubmit={handleGenerate}>
-                        <label
-                            htmlFor="invite-email"
-                            className="form-label fw-semibold small text-uppercase text-secondary"
-                        >
-                            {t("inviteModal.emailLabel")}
-                        </label>
-                        <div className="input-group">
-                            <span className="input-group-text">
-                                <Mail size={16} aria-hidden="true" />
-                            </span>
-                            <input
-                                id="invite-email"
-                                type="email"
-                                className="form-control"
-                                placeholder={t("inviteModal.emailPlaceholder")}
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                disabled={inviteContext.loading}
-                            />
-                            <Button
-                                variant="primary"
-                                type="submit"
-                                disabled={inviteContext.loading}
+            <Dialog open={param.show} onOpenChange={(open) => { if (!open) param.onClose(); }}>
+                <DialogContent size="md" aria-describedby={undefined}>
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Mail size={18} aria-hidden="true" />
+                            <span>{t("inviteModal.title")}</span>
+                        </DialogTitle>
+                    </DialogHeader>
+                    <div>
+                        <form onSubmit={handleGenerate}>
+                            <Label
+                                htmlFor="invite-email"
+                                className="mb-2 block text-sm font-semibold uppercase text-muted-foreground"
                             >
-                                {inviteContext.loading
-                                    ? t("inviteModal.generating")
-                                    : t("inviteModal.generateButton")}
-                            </Button>
-                        </div>
-                    </form>
+                                {t("inviteModal.emailLabel")}
+                            </Label>
+                            <InputGroup>
+                                <InputGroupText>
+                                    <Mail size={16} aria-hidden="true" />
+                                </InputGroupText>
+                                <Input
+                                    id="invite-email"
+                                    type="email"
+                                    placeholder={t("inviteModal.emailPlaceholder")}
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    disabled={inviteContext.loading}
+                                    className="min-w-0 flex-1"
+                                />
+                                <Button
+                                    variant="primary"
+                                    type="submit"
+                                    disabled={inviteContext.loading}
+                                >
+                                    {inviteContext.loading
+                                        ? t("inviteModal.generating")
+                                        : t("inviteModal.generateButton")}
+                                </Button>
+                            </InputGroup>
+                        </form>
 
-                    {result && (
-                        <div className="mt-4">
-                            {result.alreadyMember ? (
-                                <div className="alert alert-info d-flex align-items-start gap-2 mb-0">
-                                    <UserCheck size={18} aria-hidden="true" className="mt-1" />
-                                    <span>{t("inviteModal.alreadyMember")}</span>
-                                </div>
-                            ) : (
-                                <>
-                                    <div
-                                        className={
-                                            "alert d-flex align-items-start gap-2 " +
-                                            (result.hasAccount
-                                                ? "alert-primary"
-                                                : "alert-success")
-                                        }
-                                    >
-                                        {result.hasAccount ? (
-                                            <UserCheck
-                                                size={18}
-                                                aria-hidden="true"
-                                                className="mt-1"
-                                            />
-                                        ) : (
-                                            <UserPlus
-                                                size={18}
-                                                aria-hidden="true"
-                                                className="mt-1"
-                                            />
-                                        )}
-                                        <span>
-                                            {result.hasAccount
-                                                ? t("inviteModal.existingAccountHint")
-                                                : t("inviteModal.newAccountHint")}
-                                        </span>
-                                    </div>
-
-                                    <label className="form-label fw-semibold small text-uppercase text-secondary d-flex align-items-center gap-1">
-                                        <Link2 size={14} aria-hidden="true" />
-                                        {t("inviteModal.linkLabel")}
-                                    </label>
-                                    <div className="input-group">
-                                        <input
-                                            type="text"
-                                            readOnly
-                                            value={inviteUrl}
-                                            onFocus={(e) => e.currentTarget.select()}
-                                            className="form-control font-monospace small"
-                                        />
-                                        <Button
-                                            variant={copied ? "success" : "outline-secondary"}
-                                            onClick={handleCopy}
-                                            type="button"
+                        {result && (
+                            <div className="mt-6">
+                                {result.alreadyMember ? (
+                                    <Alert variant="info" className="flex items-start gap-2">
+                                        <UserCheck size={18} aria-hidden="true" className="mt-1 shrink-0" />
+                                        <span>{t("inviteModal.alreadyMember")}</span>
+                                    </Alert>
+                                ) : (
+                                    <>
+                                        <Alert
+                                            variant={result.hasAccount ? "info" : "success"}
+                                            className="mb-4 flex items-start gap-2"
                                         >
-                                            {copied ? (
-                                                <>
-                                                    <Check
-                                                        size={16}
-                                                        className="me-1"
-                                                        aria-hidden="true"
-                                                    />
-                                                    {t("inviteModal.copied")}
-                                                </>
+                                            {result.hasAccount ? (
+                                                <UserCheck size={18} aria-hidden="true" className="mt-1 shrink-0" />
                                             ) : (
-                                                <>
-                                                    <Copy
-                                                        size={16}
-                                                        className="me-1"
-                                                        aria-hidden="true"
-                                                    />
-                                                    {t("inviteModal.copyButton")}
-                                                </>
+                                                <UserPlus size={18} aria-hidden="true" className="mt-1 shrink-0" />
                                             )}
-                                        </Button>
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={param.onClose}>
-                        {t("inviteModal.close")}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                                            <span>
+                                                {result.hasAccount
+                                                    ? t("inviteModal.existingAccountHint")
+                                                    : t("inviteModal.newAccountHint")}
+                                            </span>
+                                        </Alert>
+
+                                        <Label
+                                            htmlFor="invite-link"
+                                            className="mb-2 flex items-center gap-1 text-sm font-semibold uppercase text-muted-foreground"
+                                        >
+                                            <Link2 size={14} aria-hidden="true" />
+                                            {t("inviteModal.linkLabel")}
+                                        </Label>
+                                        <InputGroup>
+                                            <Input
+                                                id="invite-link"
+                                                type="text"
+                                                readOnly
+                                                value={inviteUrl}
+                                                onFocus={(e) => e.currentTarget.select()}
+                                                className="min-w-0 flex-1 font-mono text-sm"
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant={copied ? "success" : "outline-secondary"}
+                                                onClick={handleCopy}
+                                            >
+                                                {copied ? (
+                                                    <>
+                                                        <Check size={16} className="mr-1" aria-hidden="true" />
+                                                        {t("inviteModal.copied")}
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Copy size={16} className="mr-1" aria-hidden="true" />
+                                                        {t("inviteModal.copyButton")}
+                                                    </>
+                                                )}
+                                            </Button>
+                                        </InputGroup>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={param.onClose}>
+                            {t("inviteModal.close")}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <MessageToast
                 dialog={dialog}

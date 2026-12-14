@@ -50,8 +50,8 @@ export default function StorefrontPage() {
         setToastShow(true);
     }, []);
 
-    // Centralised search so pagination and bootstrap fire the same code path.
-    // Accepts optional `storeIdOverride` because the bootstrap useEffect runs
+    // Centralised search so pagination and initial load fire the same code path.
+    // Accepts optional `storeIdOverride` because the initial-load useEffect runs
     // BEFORE React commits the network state from `getBySlug` (the closure
     // would capture stale `networkContext.network = null`).
     const searchProducts = useCallback(

@@ -1,5 +1,11 @@
 <!--
 Sync Impact Report
+- Version change: 2.1.4 → 2.1.5 (PATCH — 2026-12-13)
+- Resolved: TODO(frontend-ui) — frontend só com Tailwind CSS 4 (sem Bootstrap/React-Bootstrap/MUI);
+  TODO(frontend-env) — variáveis `VITE_*` via `import.meta.env`, sem mapeamento no `vite.config.ts`
+  (spec 018)
+- Templates: ✅ sem mudança
+- Previous amendment:
 - Version change: 2.1.3 → 2.1.4 (PATCH — 2026-12-13)
 - Resolved: TODO(deploy) — deploy via SSH + docker compose removido; produção no cluster Kubernetes
   (skill `k8s-deploy`, `deploy/k8s/`, `.github/workflows/deploy-prod.yml`)
@@ -49,7 +55,7 @@ Sync Impact Report
   - ✅ .specify/templates/spec-template.md — sem referência a princípios; sem mudança
   - ✅ .specify/templates/tasks-template.md — já prevê layout backend/ + frontend/; sem mudança
   - ⚠ CLAUDE.md — referenciar a constitution e alinhar stack (via /generate-constitution)
-- Deferred TODOs: estrutura, auth, frontend-ui, frontend-env, vite
+- Deferred TODOs: estrutura, auth, vite
   (ver seção "Estado Atual e Migração")
 -->
 # MonexUp Constitution
@@ -369,10 +375,6 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
   isso, as operações que repassavam o token do usuário (administração de produtos no Lofn, criação
   de loja no Lofn e no ProxyPay, chave AbacatePay) respondem 503 e a cobrança PIX fica sem loja
   provisionada por rede (spec 013, FR-015). Definir a credencial de serviço do MonexUp nessas APIs.
-- TODO(frontend-ui): migrar Bootstrap 5, React-Bootstrap e Material UI 6 para Tailwind CSS 4
-  (hoje o projeto usa Tailwind 3.x junto com Bootstrap/MUI).
-- TODO(frontend-env): renomear as variáveis `REACT_APP_*` para `VITE_*` e remover o mapeamento de
-  `REACT_APP_*` em `vite.config.ts`.
 - TODO(vite): atualizar Vite 5.x para 6.x.
 
 ---
@@ -386,4 +388,4 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
 
-**Version**: 2.1.4 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-13
+**Version**: 2.1.5 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-13

@@ -1,11 +1,9 @@
 import React, { useContext, useEffect, useState } from 'react';
-import Container from 'react-bootstrap/Container';
-import Button from 'react-bootstrap/esm/Button';
-import Nav from 'react-bootstrap/Nav';
-import Navbar from 'react-bootstrap/Navbar';
+import { Button } from './ui/button';
+import { Navbar, NavbarBrand, NavbarToggle, NavbarCollapse, NavLink } from './ui/navbar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthContext from '../Contexts/Auth/AuthContext';
-import NavDropdown from 'react-bootstrap/NavDropdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBox, faBuilding, faCancel, faCircleUser, faClose, faCog, faDollar, faFileWord, faHome, faLock, faPencil, faSearch, faSignInAlt, faUser, faUserCog, faUserGear, faUserGroup, faUserMd } from '@fortawesome/free-solid-svg-icons';
 import MessageToast from './MessageToast';
@@ -15,7 +13,7 @@ import NetworkContext from '../Contexts/Network/NetworkContext';
 import InvoiceContext from '../Contexts/Invoice/InvoiceContext';
 import StatementSearchParam from '../DTO/Domain/StatementSearchParam';
 import { useTranslation } from 'react-i18next';
-import { MenuLanguage } from './Functions';
+import { MenuLanguage, navDropdownTriggerClass } from './Functions';
 
 
 export default function Menu() {
@@ -90,62 +88,64 @@ export default function Menu() {
         messageText={messageText}
         onClose={() => setShowMessage(false)}
       ></MessageToast>
-      <Navbar expand="lg" className="navbar-dark mnx-navbar">
-        <Container>
-          <Link className='navbar-brand' to="/">
-            <img src={process.env.PUBLIC_URL + '/logo.png'} alt="MonexUp" style={{ height: '32px' }} />
-          </Link>
-          <Navbar.Toggle aria-controls="basic-navbar-nav" />
-          <Navbar.Collapse id="basic-navbar-nav">
-            <Nav className="me-auto"> {/* Apply t() to link texts */}
-              <Link className='nav-link' to="/"><FontAwesomeIcon icon={faHome} fixedWidth /> {t('home')}</Link>
+      <Navbar expand="lg">
+          <NavbarBrand asChild><Link to="/">
+            <img src={import.meta.env.BASE_URL + 'logo.png'} alt="MonexUp" className="h-8" />
+          </Link></NavbarBrand>
+          <NavbarToggle />
+          <NavbarCollapse>
+            <div className="flex flex-col gap-1 lg:mr-auto lg:flex-row lg:items-center"> {/* Apply t() to link texts */}
+              <NavLink asChild><Link to="/"><FontAwesomeIcon icon={faHome} fixedWidth /> {t('home')}</Link></NavLink>
               {!authContext.sessionInfo &&
-                <Link className='nav-link' to="/new-seller"><FontAwesomeIcon icon={faUser} fixedWidth /> {t('be_a_representative')}</Link>
+                <NavLink asChild><Link to="/new-seller"><FontAwesomeIcon icon={faUser} fixedWidth /> {t('be_a_representative')}</Link></NavLink>
               }
-              <Link className='nav-link' to="/network"><FontAwesomeIcon icon={faBuilding} fixedWidth /> {t('create_your_network')}</Link>
+              <NavLink asChild><Link to="/network"><FontAwesomeIcon icon={faBuilding} fixedWidth /> {t('create_your_network')}</Link></NavLink>
               {authContext.sessionInfo && networkContext.currentRole >= UserRoleEnum.Seller &&
-                <NavDropdown title={
+                <DropdownMenu>
+<DropdownMenuTrigger className={navDropdownTriggerClass}>{
                   <>
                     <FontAwesomeIcon icon={faUserGroup} />&nbsp;{t('my_network')}
                   </>
-                } id="basic-nav-dropdown">
+                }</DropdownMenuTrigger>
+<DropdownMenuContent align="end">
                   {networkContext.currentRole === UserRoleEnum.NetworkManager &&
                     <>
-                      <NavDropdown.ItemText className='small text-center'>{t('network_manager')}</NavDropdown.ItemText> {/* Or a more generic "Network" key */}
-                      <NavDropdown.Item onClick={() => {
+                      <DropdownMenuLabel className="normal-case tracking-normal">{t('network_manager')}</DropdownMenuLabel> {/* Or a more generic "Network" key */}
+                      <DropdownMenuItem onSelect={() => {
                         navigate("/admin/network");
-                      }}><FontAwesomeIcon icon={faCog} fixedWidth />&nbsp;{t('preferences')}</NavDropdown.Item>
-                      <NavDropdown.Item onClick={() => {
+                      }}><FontAwesomeIcon icon={faCog} fixedWidth />&nbsp;{t('preferences')}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => {
                         navigate("/admin/team-structure");
-                      }}><FontAwesomeIcon icon={faUserCog} fixedWidth />&nbsp;{t('team_structure')}</NavDropdown.Item>
-                      <NavDropdown.Item onClick={() => {
+                      }}><FontAwesomeIcon icon={faUserCog} fixedWidth />&nbsp;{t('team_structure')}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => {
                         navigate("/admin/teams");
-                      }}><FontAwesomeIcon icon={faUserGroup} fixedWidth />&nbsp;{t('teams')}</NavDropdown.Item>
-                      <NavDropdown.Divider />
+                      }}><FontAwesomeIcon icon={faUserGroup} fixedWidth />&nbsp;{t('teams')}</DropdownMenuItem>
+                      <DropdownMenuSeparator />
                     </>
                   }
                   {networkContext.currentRole >= UserRoleEnum.Seller &&
                     <>
-                      <NavDropdown.ItemText className='small text-center'>{t('finances')}</NavDropdown.ItemText>
-                      <NavDropdown.Item onClick={() => {
+                      <DropdownMenuLabel className="normal-case tracking-normal">{t('finances')}</DropdownMenuLabel>
+                      <DropdownMenuItem onSelect={() => {
                         navigate("/admin/orders");
-                      }}><FontAwesomeIcon icon={faFileWord} fixedWidth />&nbsp;{t('orders')}</NavDropdown.Item>
-                      <NavDropdown.Item onClick={() => {
+                      }}><FontAwesomeIcon icon={faFileWord} fixedWidth />&nbsp;{t('orders')}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => {
                         navigate("/admin/products");
-                      }}><FontAwesomeIcon icon={faBox} fixedWidth />&nbsp;{t('products')}</NavDropdown.Item>
+                      }}><FontAwesomeIcon icon={faBox} fixedWidth />&nbsp;{t('products')}</DropdownMenuItem>
                     </>
                   }
-                </NavDropdown>
+                </DropdownMenuContent>
+</DropdownMenu>
               }
-            </Nav>
-          </Navbar.Collapse>
-          <Navbar.Collapse>
+            </div>
+          
 
-            <Nav className="ms-auto justify-content-end">
+            <div className="flex flex-col gap-1 lg:ml-auto lg:flex-row lg:items-center lg:justify-end">
               {authContext.sessionInfo &&
                 <>
                   {networkContext.userNetworks && networkContext.userNetworks.length > 0 &&
-                    <NavDropdown title={
+                    <DropdownMenu>
+<DropdownMenuTrigger className={navDropdownTriggerClass}>{
                       <>
                         {networkContext.userNetwork ?
                           <>
@@ -157,36 +157,38 @@ export default function Menu() {
                           </>
                         }
                       </>
-                    } id="basic-nav-dropdown"> {/* Use t() for texts */}
-                      <NavDropdown.ItemText className='small'>{t('select_network_to_connect')}</NavDropdown.ItemText>
-                      <NavDropdown.Divider />
+                    }</DropdownMenuTrigger>
+<DropdownMenuContent align="end"> {/* Use t() for texts */}
+                      <DropdownMenuLabel className="normal-case tracking-normal">{t('select_network_to_connect')}</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
                       {networkContext.userNetworks.map((network) => {
                         return (
-                          <NavDropdown.Item onClick={() => {
+                          <DropdownMenuItem onSelect={() => {
                             networkContext.setUserNetwork(network);
                             navigate("/admin/dashboard");
-                          }}><FontAwesomeIcon icon={faUserGroup} />&nbsp;{network.network.name}</NavDropdown.Item>
+                          }}><FontAwesomeIcon icon={faUserGroup} />&nbsp;{network.network.name}</DropdownMenuItem>
                         )
                       })}
-                      <NavDropdown.Divider />
-                      <NavDropdown.Item onClick={() => {
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onSelect={() => {
                         navigate("/network/search"); // This text also needs translation
-                      }}><FontAwesomeIcon icon={faSearch} />&nbsp;{t('search_for_a_network')}</NavDropdown.Item>
-                    </NavDropdown>
+                      }}><FontAwesomeIcon icon={faSearch} />&nbsp;{t('search_for_a_network')}</DropdownMenuItem>
+                    </DropdownMenuContent>
+</DropdownMenu>
                   }
-                  <NavDropdown title={showRoleText(networkContext.currentRole)} id="basic-nav-dropdown">
-                    <NavDropdown.ItemText className='small'>{t('role_description')}</NavDropdown.ItemText>
-                    <NavDropdown.Divider />
+                  <DropdownMenu>
+<DropdownMenuTrigger className={navDropdownTriggerClass}>{showRoleText(networkContext.currentRole)}</DropdownMenuTrigger>
+<DropdownMenuContent align="end">
+                    <DropdownMenuLabel className="normal-case tracking-normal">{t('role_description')}</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
                     {networkContext.userNetwork?.role >= UserRoleEnum.User &&
-                      <NavDropdown.Item onClick={(e) => {
-                        e.preventDefault();
+                      <DropdownMenuItem onSelect={() => {
                         networkContext.setCurrentRole(UserRoleEnum.User);
                         navigate("/admin/dashboard");
-                      }}>{showRoleText(UserRoleEnum.User)}</NavDropdown.Item>
+                      }}>{showRoleText(UserRoleEnum.User)}</DropdownMenuItem>
                     }
                     {networkContext.userNetwork?.role >= UserRoleEnum.Seller &&
-                      <NavDropdown.Item onClick={async (e) => {
-                        e.preventDefault();
+                      <DropdownMenuItem onSelect={async () => {
                         networkContext.setCurrentRole(UserRoleEnum.Seller);
                         var retBal = await invoiceContext.getBalance();
                         if (!retBal.sucesso) {
@@ -207,11 +209,10 @@ export default function Menu() {
                           throwError(ret.mensagemErro);
                         }
                         navigate("/admin/dashboard");
-                      }}>{showRoleText(UserRoleEnum.Seller)}</NavDropdown.Item>
+                      }}>{showRoleText(UserRoleEnum.Seller)}</DropdownMenuItem>
                     }
                     {networkContext.userNetwork?.role >= UserRoleEnum.NetworkManager &&
-                      <NavDropdown.Item onClick={async (e) => {
-                        e.preventDefault();
+                      <DropdownMenuItem onSelect={async () => {
                         networkContext.setCurrentRole(UserRoleEnum.NetworkManager);
                         var retBal = await invoiceContext.getBalance(networkContext.userNetwork.networkId);
                         if (!retBal.sucesso) {
@@ -230,68 +231,58 @@ export default function Menu() {
                         }
 
                         navigate("/admin/dashboard");
-                      }}>{showRoleText(UserRoleEnum.NetworkManager)}</NavDropdown.Item>
+                      }}>{showRoleText(UserRoleEnum.NetworkManager)}</DropdownMenuItem>
                     }
                     {networkContext.userNetwork?.role >= UserRoleEnum.Administrator &&
-                      <NavDropdown.Item onClick={(e) => {
-                        e.preventDefault();
+                      <DropdownMenuItem onSelect={() => {
                         networkContext.setCurrentRole(UserRoleEnum.Administrator);
                         navigate("/admin/dashboard");
-                      }}>{showRoleText(UserRoleEnum.Administrator)}</NavDropdown.Item>
+                      }}>{showRoleText(UserRoleEnum.Administrator)}</DropdownMenuItem>
                     }
-                  </NavDropdown>
-                  {/*
-                  <NavDropdown title={
-                    <>
-                      <FontAwesomeIcon icon={faCheckCircle} />&nbsp;Edição Ativada
-                    </>
-                  } id="basic-nav-dropdown">
-                    <NavDropdown.ItemText className='small'>Ative o modo de edição para alterar as páginas da rede</NavDropdown.ItemText>
-                    <NavDropdown.Divider />
-                    <NavDropdown.Item><FontAwesomeIcon icon={faCheckCircle} />&nbsp;Ativar Edição</NavDropdown.Item>
-                    <NavDropdown.Item><FontAwesomeIcon icon={faCircle} />&nbsp;Desativar Edição</NavDropdown.Item>
-                  </NavDropdown>
-                  */}
+                  </DropdownMenuContent>
+</DropdownMenu>
                 </>
               }
               <MenuLanguage />
               {
                 authContext.sessionInfo ?
-                  <NavDropdown title={
+                  <DropdownMenu>
+<DropdownMenuTrigger className={navDropdownTriggerClass}>{
                     <>
                       <FontAwesomeIcon icon={faCircleUser} />&nbsp;
                       <span>{authContext.sessionInfo.name}</span>
                     </>
-                  } id="basic-nav-dropdown">
-                    <NavDropdown.Item onClick={async () => {
+                  }</DropdownMenuTrigger>
+<DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={async () => {
                       navigate("/admin/edit-account");
-                    }}><FontAwesomeIcon icon={faPencil} fixedWidth /> {t('edit_account')}</NavDropdown.Item>
-                    <NavDropdown.Item onClick={async () => {
+                    }}><FontAwesomeIcon icon={faPencil} fixedWidth /> {t('edit_account')}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={async () => {
                       navigate("/account/change-password");
-                    }}><FontAwesomeIcon icon={faLock} fixedWidth /> {t('change_password')}</NavDropdown.Item>
-                    <NavDropdown.Divider />
-                    <NavDropdown.Item onClick={async () => {
+                    }}><FontAwesomeIcon icon={faLock} fixedWidth /> {t('change_password')}</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={async () => {
                       let ret = authContext.logout();
                       if (!ret.sucesso) {
                         throwError(ret.mensagemErro);
                       }
                       navigate(0);
-                    }}><FontAwesomeIcon icon={faClose} fixedWidth /> {t('logout')}</NavDropdown.Item>
-                  </NavDropdown>
+                    }}><FontAwesomeIcon icon={faClose} fixedWidth /> {t('logout')}</DropdownMenuItem>
+                  </DropdownMenuContent>
+</DropdownMenu>
                   :
                   <>
-                    <Nav.Item>
-                      <Button variant="primary" onClick={async () => {
+                    <div>
+                      <Button onClick={async () => {
                         navigate("/account/login");
                       }}>
                         <FontAwesomeIcon icon={faSignInAlt} fixedWidth /> {t('sign_in')}
                       </Button>
-                    </Nav.Item>
+                    </div>
                   </>
               }
-            </Nav>
-          </Navbar.Collapse>
-        </Container>
+            </div>
+          </NavbarCollapse>
       </Navbar>
     </>
   );
