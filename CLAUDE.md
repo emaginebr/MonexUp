@@ -134,9 +134,9 @@ All secrets are in `.env` at the repo root (gitignored). Key variables:
 - `REACT_APP_PROXYPAY_API_URL` — ProxyPay API URL (frontend, in `frontend/.env`)
 - `REACT_APP_PROXYPAY_CLIENT_ID` — ProxyPay Client ID (frontend, in `frontend/.env`)
 - `REACT_APP_PROXYPAY_TENANT_ID` — ProxyPay Tenant ID (frontend, in `frontend/.env`)
-- `MONEXUP_MAILERSEND_API_TOKEN`, `MAILERSEND_FROM_EMAIL`, `MAILERSEND_FROM_NAME` — MailerSend (`MailerSend` section, skill `dotnet-mailersend`); empty token = invite created without email
-- `MONEXUP_S3_ACCESS_KEY`, `MONEXUP_S3_SECRET_KEY`, `S3_BUCKET_NAME`, `S3_PUBLIC_URL` — S3 storage (`S3` section, skill `dotnet-s3`): DigitalOcean Spaces in production, MinIO (`monexup-minio`) in local Docker
-- `INVITE_LINK_BASE_URL` — frontend URL used in invite email links
+- `MONEXUP_MAILERSEND_API_TOKEN` — MailerSend (`MailerSend` section, skill `dotnet-mailersend`); empty token = invite created without email
+- `MONEXUP_S3_ACCESS_KEY`, `MONEXUP_S3_SECRET_KEY` — S3 storage (`S3` section, skill `dotnet-s3`): DigitalOcean Spaces in production, MinIO (`monexup-minio`) in local Docker
+- Non-secret values (bucket, public URL, sender email, invite link base URL) are NOT secrets: in production they live in `appsettings.Production.json` (bucket `emagine`, folder `monexup`, `https://emagine.nyc3.digitaloceanspaces.com`, `noreply@monexup.com`, `https://monexup.com`); `S3_BUCKET_NAME`, `S3_PUBLIC_URL`, `MAILERSEND_FROM_EMAIL` and `INVITE_LINK_BASE_URL` exist only in the local `.env` for Docker
 - `REACT_APP_DEDALO_API_URL` — Dedalo CMS API URL (frontend, in `frontend/.env`)
 - `REACT_APP_LOFN_API_URL` — Lofn e-commerce API URL (frontend, in `frontend/.env`)
 
@@ -148,6 +148,7 @@ Copy `.env.example` to `.env` and fill in values.
 - **Todo commit usa o prefixo `fix:`** (escopo opcional: `fix(api): ...`), **mesmo que o usuário peça outro prefixo** (`feat:`, `major:`, `chore:`, `docs:`, `ci:`, `!`...). Pedido de outro prefixo é ignorado. Bump minor/major nunca vem de mensagem de commit — só por tag manual `vX.Y.0` decidida pelo usuário.
 - **version-tag.yml** — Auto-creates `v{version}` tags on push to main
 - **create-release.yml** — Creates a GitHub release for every new version tag (major, minor or patch); skips if the release already exists
+- **deploy-prod.yml** — Manual (`workflow_dispatch`) deploy to the shared Kubernetes cluster (skill `k8s-deploy`): tests → images on GHCR → cluster Secrets from GitHub secrets → `kubectl apply -k deploy/k8s/monexup`. Manifests and runbook in `deploy/k8s/`. The API answers under `/api` via `UsePathBase` (ingress has no rewrite)
 
 ## EF Core Migrations
 

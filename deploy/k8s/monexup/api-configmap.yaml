@@ -1,0 +1,14 @@
+# Configuração NÃO secreta da API, injetada como variáveis de ambiente (envFrom). Segredos ficam no
+# Secret monexup-api-secrets, criado pela pipeline. Configuração que já está no appsettings de
+# produção (ou equivalente da stack) não precisa ser repetida aqui.
+# Outras stacks: troque pelas variáveis delas (ex.: Node → NODE_ENV: production).
+# .NET atrás do ingress: se a aplicação não configura UseForwardedHeaders no código, a variável
+# ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true" faz o Kestrel confiar em X-Forwarded-For/Proto.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: monexup-api-env
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  # Kestrel confia em X-Forwarded-For/Proto do ingress (IP real no rate limit por IP).
+  ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
