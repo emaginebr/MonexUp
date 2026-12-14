@@ -199,6 +199,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: backend
+          file: backend/MonexUp.API/Dockerfile
           push: true
           tags: |
             ${{ env.API_IMAGE }}:sha-${{ steps.meta.outputs.sha }}
