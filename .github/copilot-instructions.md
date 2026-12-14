@@ -52,7 +52,7 @@ MonexUp.ApiTests              → xUnit + Flurl.Http + FluentAssertions, hits a 
 frontend/                  → React 18 + TypeScript (CRA), see structure below
 ```
 
-File storage uses S3 (`IS3AppService`, `S3` section; DigitalOcean Spaces in production, MinIO in local Docker) and email uses MailerSend (`IMailerSendAppService`, `MailerSend` section). Slugs and document validation are local helpers. zTools was removed (spec 014).
+File storage uses S3 (`IS3AppService`, `S3` section; DigitalOcean Spaces in every environment; local Docker writes to folder `monexup-dev`) and email uses MailerSend (`IMailerSendAppService`, `MailerSend` section). Slugs and document validation are local helpers. zTools was removed (spec 014).
 
 **Factory pattern:** every domain entity has an `I<Entity>DomainFactory` interface (`backend/MonexUp.Domain/Factory/`, e.g. `OrderDomainFactory`, `NetworkDomainFactory`). Models are created/updated by passing a factory into model methods rather than models calling repositories directly.
 

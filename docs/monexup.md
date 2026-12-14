@@ -142,7 +142,7 @@
 10. Integrações Externas
 	- **Autenticação**: própria do MonexUp (não é integração externa) — usuários em `monexup_users`, JWT Bearer HS256 de 90 dias (`/Auth/register`, `/Auth/login`, `/Auth/me`); sessão do frontend no `localStorage` (`mnx.auth`);
 	- **Lofn/ProxyPay e o token do usuário**: as operações que repassavam o token do usuário (admin de produtos no Lofn, criação de loja no Lofn/ProxyPay, chave AbacatePay) respondem 503 até `TODO(auth-integracoes)` da constitution;
-	- **Storage S3** (DigitalOcean Spaces; MinIO no Docker local): imagens das redes. **MailerSend**: email de convite de rede (best-effort);
+	- **Storage S3** (DigitalOcean Spaces, bucket `emagine`): imagens das redes. **MailerSend**: email de convite de rede (best-effort);
 	- **Lofn**: Gerenciamento de produtos via API externa (LofnProductRepository no backend, lofn-react no frontend);
 	- **Dedalo**: Templates de páginas via API externa (frontend consome diretamente);
 	- **ProxyPay**: Processamento de pagamentos PIX via API externa (proxypay-react no frontend, ver item 9);

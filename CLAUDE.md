@@ -135,8 +135,8 @@ All secrets are in `.env` at the repo root (gitignored). Key variables:
 - `REACT_APP_PROXYPAY_CLIENT_ID` — ProxyPay Client ID (frontend, in `frontend/.env`)
 - `REACT_APP_PROXYPAY_TENANT_ID` — ProxyPay Tenant ID (frontend, in `frontend/.env`)
 - `MONEXUP_MAILERSEND_API_TOKEN` — MailerSend (`MailerSend` section, skill `dotnet-mailersend`); empty token = invite created without email
-- `MONEXUP_S3_ACCESS_KEY`, `MONEXUP_S3_SECRET_KEY` — S3 storage (`S3` section, skill `dotnet-s3`): DigitalOcean Spaces in production, MinIO (`monexup-minio`) in local Docker
-- Non-secret values (bucket, public URL, sender email, invite link base URL) are NOT secrets: in production they live in `appsettings.Production.json` (bucket `emagine`, folder `monexup`, `https://emagine.nyc3.digitaloceanspaces.com`, `noreply@monexup.com`, `https://monexup.com`); `S3_BUCKET_NAME`, `S3_PUBLIC_URL`, `MAILERSEND_FROM_EMAIL` and `INVITE_LINK_BASE_URL` exist only in the local `.env` for Docker
+- `MONEXUP_S3_ACCESS_KEY`, `MONEXUP_S3_SECRET_KEY` — S3 storage (`S3` section, skill `dotnet-s3`): DigitalOcean Spaces in every environment (no MinIO): production writes to folder `monexup`, local Docker/Development to `monexup-dev` of bucket `emagine`
+- Non-secret values (bucket, public URL, sender email, invite link base URL) are NOT secrets: in production they live in `appsettings.Production.json` (bucket `emagine`, folder `monexup`, `https://emagine.nyc3.digitaloceanspaces.com`, `noreply@monexup.com`, `https://monexup.com`); `MAILERSEND_FROM_EMAIL` and `INVITE_LINK_BASE_URL` exist only in the local `.env` for Docker
 - `REACT_APP_DEDALO_API_URL` — Dedalo CMS API URL (frontend, in `frontend/.env`)
 - `REACT_APP_LOFN_API_URL` — Lofn e-commerce API URL (frontend, in `frontend/.env`)
 

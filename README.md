@@ -10,7 +10,7 @@
 
 **MonexUp** é uma plataforma de marketing multinível (MMN) com gerenciamento de doações/assinaturas, processamento de pagamentos PIX via ProxyPay e rastreamento de comissões multi-nível. Construída com **ASP.NET Core 8.0** no backend e **React 18 + TypeScript** no frontend, seguindo o padrão **Domain-Driven Design (DDD)** com arquitetura em camadas.
 
-O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Produtos ficam no **Lofn**, templates no **Dedalo**, pagamentos PIX no **ProxyPay** — serviços externos, sem submodules. Imagens ficam em storage S3 (DigitalOcean Spaces em produção, MinIO local) e emails saem pela MailerSend.
+O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Produtos ficam no **Lofn**, templates no **Dedalo**, pagamentos PIX no **ProxyPay** — serviços externos, sem submodules. Imagens ficam no DigitalOcean Spaces (S3; pasta `monexup` em produção e `monexup-dev` no ambiente local) e emails saem pela MailerSend.
 
 ---
 
@@ -161,8 +161,6 @@ Este comando irá criar e iniciar os seguintes containers:
 | `monexup-postgres` | PostgreSQL 16 (banco `monexup_db`) | 5432 |
 | `monexup-api` | API principal MonexUp (inclui autenticação) | 5000 |
 | `monexup-app` | Frontend React (Nginx) | 3000 |
-| `monexup-minio` | Storage S3 local (MinIO; console em 9001) | 9000 |
-| `monexup-minio-init` | Cria o bucket `monexup` com leitura pública (roda e sai) | — |
 
 > O `monexup-bg` (BackgroundService) está comentado no `docker-compose.yml`. Lofn, Dedalo e ProxyPay são APIs externas, configuradas pelas variáveis `LOFN_API_URL`, `DEDALO_API_URL` e `PROXYPAY_API_URL`.
 
@@ -277,9 +275,7 @@ cp .env.example .env
 | `DB_PASSWORD` | Senha do PostgreSQL | ✅ |
 | `DB_NAME` | Nome do banco (padrão: `monexup_db`) | — |
 | `JWT_SECRET` | Segredo do JWT próprio do MonexUp (mín. 32 bytes) → `Jwt__Secret` | ✅ |
-| `MONEXUP_S3_ACCESS_KEY` / `MONEXUP_S3_SECRET_KEY` | Credenciais do storage S3 (no Docker local também são usuário/senha do MinIO) → `S3__AccessKey` / `S3__SecretKey` | ✅ |
-| `S3_BUCKET_NAME` | Bucket das imagens no Docker local (padrão: `monexup`; produção usa `emagine` no `appsettings.Production.json`) | — |
-| `S3_PUBLIC_URL` | URL pública base das imagens no Docker local (padrão: `http://localhost:9000/monexup`) | — |
+| `MONEXUP_S3_ACCESS_KEY` / `MONEXUP_S3_SECRET_KEY` | Credenciais do DigitalOcean Spaces (as mesmas da produção) → `S3__AccessKey` / `S3__SecretKey` | ✅ |
 | `MONEXUP_MAILERSEND_API_TOKEN` | Token da MailerSend; vazio = convite criado sem email | — |
 | `MAILERSEND_FROM_EMAIL` / `MAILERSEND_FROM_NAME` | Remetente dos emails no Docker local (produção: `noreply@monexup.com` no `appsettings.Production.json`) | — |
 | `INVITE_LINK_BASE_URL` | URL do frontend usada nos links dos emails de convite | — |
@@ -348,7 +344,7 @@ flowchart LR
     api --> db[("PostgreSQL<br/>monexup_db")]
     api --> lofn["Lofn API"]
     api --> proxypay["ProxyPay API"]
-    api --> s3[("S3 / MinIO")]
+    api --> s3[("DigitalOcean Spaces (S3)")]
     api --> mailersend["MailerSend"]
     app --> dedalo["Dedalo API"]
     app --> lofn
