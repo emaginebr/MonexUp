@@ -31,7 +31,6 @@ namespace MonexUp.Domain.Impl.Services
         private readonly IProxyPayService _proxyPayService;
         private readonly IBillingFeeService _billingFeeService;
         private readonly IUserService _userService;
-        private readonly ILofnProductClient _lofnProductClient;
         private readonly IConfiguration _configuration;
         private readonly ILogger<BillingService> _logger;
 
@@ -47,7 +46,6 @@ namespace MonexUp.Domain.Impl.Services
             IProxyPayService proxyPayService,
             IBillingFeeService billingFeeService,
             IUserService userService,
-            ILofnProductClient lofnProductClient,
             IConfiguration configuration,
             ILogger<BillingService> logger)
         {
@@ -62,7 +60,6 @@ namespace MonexUp.Domain.Impl.Services
             _proxyPayService = proxyPayService;
             _billingFeeService = billingFeeService;
             _userService = userService;
-            _lofnProductClient = lofnProductClient;
             _configuration = configuration;
             _logger = logger;
         }
@@ -657,8 +654,7 @@ namespace MonexUp.Domain.Impl.Services
                     var descriptions = new List<string>();
                     foreach (var x in items)
                     {
-                        var product = await _lofnProductClient.GetByIdAsync(x.ProductId);
-                        descriptions.Add((product?.Name ?? "?") + " (" + x.Quantity.ToString() + ")");
+                        descriptions.Add("Produto #" + x.ProductId.ToString() + " (" + x.Quantity.ToString() + ")");
                     }
                     description = string.Join(", ", descriptions);
                 }

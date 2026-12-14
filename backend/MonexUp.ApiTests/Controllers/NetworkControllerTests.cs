@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 using FluentAssertions;
 using Flurl.Http;
 using MonexUp.ApiTests.Fixtures;
@@ -69,7 +69,6 @@ namespace MonexUp.ApiTests.Controllers
             created.Plan.Should().Be(param.Plan);
             created.Status.Should().Be(NetworkStatusEnum.Active);
             created.Slug.Should().NotBeNullOrEmpty();
-            created.LofnStoreId.Should().BeNull("Lofn store is provisioned lazily on first product create, not on network insert");
         }
 
         [Fact]

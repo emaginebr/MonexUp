@@ -10,7 +10,7 @@
 
 **MonexUp** é uma plataforma de marketing multinível (MMN) com gerenciamento de doações/assinaturas, processamento de pagamentos PIX via ProxyPay e rastreamento de comissões multi-nível. Construída com **ASP.NET Core 8.0** no backend e **React 18 + TypeScript** no frontend, seguindo o padrão **Domain-Driven Design (DDD)** com arquitetura em camadas.
 
-O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Produtos ficam no **Lofn**, templates no **Dedalo**, pagamentos PIX no **ProxyPay** — serviços externos, sem submodules. Imagens ficam no DigitalOcean Spaces (S3; pasta `monexup` em produção e `monexup-dev` no ambiente local) e emails saem pela MailerSend.
+O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Templates ficam no **Dedalo** e pagamentos PIX (cobranças) no **ProxyPay** — serviços externos, sem submodules. A loja virtual de produtos foi removida; o histórico de pedidos, faturas e comissões é mantido (itens exibidos pelo código do produto) e uma futura API de vendas a substituirá. Imagens ficam no DigitalOcean Spaces (S3; pasta `monexup` em produção e `monexup-dev` no ambiente local) e emails saem pela MailerSend.
 
 ---
 
@@ -21,7 +21,7 @@ O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própri
 - 🌐 **Multi-idioma** - Suporte a Português, Inglês, Espanhol e Francês (i18next)
 - 📱 **Mobile-ready** - Build Android via Capacitor 7
 - 🏗️ **Templates dinâmicos** - Sistema de templates customizáveis para redes
-- 📊 **Gestão de redes** - Gerenciamento de redes, produtos, pedidos e faturas
+- 📊 **Gestão de redes** - Gerenciamento de redes, pedidos e faturas (histórico)
 - 💰 **Comissões multi-nível** - Rastreamento e cálculo de comissões em cascata
 - 📧 **Envio de emails** - Convites de rede via MailerSend
 - ☁️ **Upload de arquivos** - Armazenamento S3-compatible (DigitalOcean Spaces)
@@ -46,7 +46,6 @@ O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própri
 - **i18next** - Internacionalização (pt, en, es, fr)
 - **Axios** - Cliente HTTP
 - **proxypay-react** - Componente de pagamento PIX
-- **lofn-react** - Administração de produtos (Lofn)
 - **Capacitor 7** - Build mobile (Android)
 - **Quill** - Editor de texto rich
 
@@ -162,7 +161,7 @@ Este comando irá criar e iniciar os seguintes containers:
 | `monexup-api` | API principal MonexUp (inclui autenticação) | 5000 |
 | `monexup-app` | Frontend React (Nginx) | 3000 |
 
-> O `monexup-bg` (BackgroundService) está comentado no `docker-compose.yml`. Lofn, Dedalo e ProxyPay são APIs externas, configuradas pelas variáveis `LOFN_API_URL`, `DEDALO_API_URL` e `PROXYPAY_API_URL`.
+> O `monexup-bg` (BackgroundService) está comentado no `docker-compose.yml`. Dedalo e ProxyPay são APIs externas, configuradas pelas variáveis `DEDALO_API_URL` e `PROXYPAY_API_URL`.
 
 #### 5. Criar o schema do banco
 
@@ -285,7 +284,6 @@ cp .env.example .env
 | `PROXYPAY_WEBHOOK_CALLBACK_SECRET` | Segredo HMAC do `/Billing/payment-completed` | ✅ |
 | `PROXYPAY_COMPLETION_URL_BASE` | URL pública após pagamento concluído | — |
 | `PROXYPAY_RETURN_URL_BASE` | URL pública se o pagamento for cancelado | — |
-| `LOFN_API_URL` | URL da API do Lofn (produtos) | — |
 | `DEDALO_API_URL` | URL da API do Dedalo (templates) | — |
 | `INVITE_SECRET` | Segredo HMAC dos links de convite | ✅ |
 
@@ -332,7 +330,6 @@ Todo commit usa o prefixo `fix:` (escopo opcional, ex.: `fix(api): correção no
 | Projeto | Tipo | Descrição |
 |---------|------|-----------|
 | **[MonexUp](https://github.com/emaginebr/MonexUp)** | Monorepo | Aplicação principal (API + Frontend) |
-| **Lofn** | API externa | Produtos / e-commerce |
 | **Dedalo** | API externa | Templates / CMS |
 | **ProxyPay** | API externa | Pagamentos PIX |
 
@@ -342,19 +339,17 @@ Todo commit usa o prefixo `fix:` (escopo opcional, ex.: `fix(api): correção no
 flowchart LR
     app["monexup-app (React)"] --> api["monexup-api<br/>(inclui /Auth e /User)"]
     api --> db[("PostgreSQL<br/>monexup_db")]
-    api --> lofn["Lofn API"]
     api --> proxypay["ProxyPay API"]
     api --> s3[("DigitalOcean Spaces (S3)")]
     api --> mailersend["MailerSend"]
     app --> dedalo["Dedalo API"]
-    app --> lofn
 ```
 
 ### Autenticação e integrações
 
 A autenticação é própria do MonexUp: `POST /Auth/register` (201), `POST /Auth/login`, `GET /Auth/me`, `PUT /User/update`, `POST /User/changePassword` (204) e `GET /User/getBySlug/{slug}` (público). JWT Bearer HS256 com validade de 90 dias; cadastro e login têm rate limit de 10 req/min por IP e a conta é bloqueada por 15 min após 5 senhas erradas. Recuperação de senha por email não existe nesta versão. No frontend, a sessão fica no `localStorage` (chave `mnx.auth`); um 401 limpa a sessão e redireciona para `/login`.
 
-Lofn e ProxyPay ainda não aceitam o token do MonexUp. Até a resolução do `TODO(auth-integracoes)` da constitution, as operações que repassavam o token do usuário (administração de produtos no Lofn, criação de loja no Lofn/ProxyPay e chave AbacatePay) respondem **503** "Integração temporariamente indisponível.". Leitura de produtos e geração de PIX com as credenciais do cliente continuam funcionando.
+O ProxyPay ainda não aceita o token do MonexUp. Até a resolução do `TODO(auth-integracoes)` da constitution, as operações que repassavam o token do usuário (criação de loja no ProxyPay e chave AbacatePay) respondem **503** "Integração temporariamente indisponível.". A geração de cobranças PIX ("Cobranças") com as credenciais do cliente continua funcionando.
 
 ---
 

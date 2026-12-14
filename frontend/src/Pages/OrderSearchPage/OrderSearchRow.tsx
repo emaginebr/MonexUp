@@ -118,16 +118,14 @@ export default function OrderSearchRow({
   const productLine =
     order.items && order.items.length > 0
       ? order.items
-          .filter((it) => !!it.product)
-          .map((it) => `${it.product.name} (${it.quantity})`)
+          .map((it) => `Produto #${it.productId} (${it.quantity})`)
           .join(", ")
       : "";
 
   // Build total (preserves legacy showTotal).
   const totalAmount =
     order.items?.reduce((acc, it) => {
-      const price = it.product?.price ?? 0;
-      return acc + price * it.quantity;
+      return acc + (it.amount ?? 0);
     }, 0) ?? 0;
 
   const dateText = formatDate(order.updatedAt || order.createdAt);

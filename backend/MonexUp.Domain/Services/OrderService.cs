@@ -16,20 +16,17 @@ namespace MonexUp.Domain.Impl.Services
     {
         private readonly IOrderDomainFactory _orderFactory;
         private readonly IOrderItemDomainFactory _itemFactory;
-        private readonly ILofnProductClient _lofnProductClient;
         private readonly IUserService _userService;
         private readonly ILogger<OrderService> _logger;
 
         public OrderService(
             IOrderDomainFactory orderFactory,
             IOrderItemDomainFactory itemFactory,
-            ILofnProductClient lofnProductClient,
             IUserService userService,
             ILogger<OrderService> logger)
         {
             _orderFactory = orderFactory;
             _itemFactory = itemFactory;
-            _lofnProductClient = lofnProductClient;
             _userService = userService;
             _logger = logger;
         }
@@ -126,8 +123,7 @@ namespace MonexUp.Domain.Impl.Services
                     OrderId = x.OrderId,
                     ProductId = x.ProductId,
                     Quantity = x.Quantity,
-                    Amount = x.Amount,
-                    Product = await _lofnProductClient.GetByIdAsync(x.ProductId)
+                    Amount = x.Amount
                 });
             }
             return new OrderInfo

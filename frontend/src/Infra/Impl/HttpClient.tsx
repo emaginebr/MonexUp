@@ -51,7 +51,7 @@ const HttpClient = (): IHttpClient => {
       if (requiresAuth && logoutOn401 && status === 401) {
         forceLogin(logoff);
       }
-      // 503 = an integration (Lofn/ProxyPay) refused the user's token on the
+      // 503 = an integration (ProxyPay) refused the user's token on the
       // backend side. Every screen that shows `mensagemErro` gets the
       // friendly, translated text instead of the raw API message.
       const messageError = status === 503

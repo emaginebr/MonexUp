@@ -1,5 +1,21 @@
 <!--
 Sync Impact Report
+- Version change: 2.2.0 → 2.2.1 (PATCH — 2026-12-14)
+- Modified: IV. Responsabilidades dos Agentes — regra explícita para o `/speckit.implement`: tarefas
+  de `backend/` com o `dotnet-developer`, de `frontend/` com o `react-developer` (demais pastas com o
+  agente dono), comando e agentes disparados por ele com o model `sonnet`.
+- Templates: `.claude/commands/speckit.implement.md` ✅ (model sonnet + delegação por agente).
+- Deferred TODOs: TODO(auth-integracoes), TODO(api-vendas), TODO(vite).
+
+- Version change: 2.1.5 → 2.2.0 (MINOR — 2026-12-14)
+- Modified: V. Integrações Externas — Lofn removido (spec 019); só Dedalo e ProxyPay. Nova regra:
+  MonexUp não tem catálogo/loja de produtos (itens de pedido guardam só o código do produto).
+- Modified: Variáveis de Ambiente (frontend) — `VITE_LOFN_API_URL` removida.
+- Modified: TODO(auth-integracoes) passa a citar só o ProxyPay.
+- Added: TODO(api-vendas) — venda de produtos via API futura, a definir.
+- Templates: plan/spec/tasks-template sem referência ao Lofn ✅; CLAUDE.md ✅ atualizado.
+- Deferred TODOs: TODO(auth-integracoes), TODO(api-vendas), TODO(vite).
+
 - Version change: 2.1.4 → 2.1.5 (PATCH — 2026-12-13)
 - Resolved: TODO(frontend-ui) — frontend só com Tailwind CSS 4 (sem Bootstrap/React-Bootstrap/MUI);
   TODO(frontend-env) — variáveis `VITE_*` via `import.meta.env`, sem mapeamento no `vite.config.ts`
@@ -141,6 +157,11 @@ escopo DEVE declarar que ela está fora do escopo, indicar o agente responsável
 - Ajustes de aplicação exigidos pelo deploy (endpoint `/health`, forwarded headers, variáveis de
   ambiente) são feitos pelo desenvolvedor do componente, a pedido do `devops-engineer`.
 - O `ux-designer` entrega especificações; quem converte em código é o `react-developer`.
+- **`/speckit.implement`** roda com o model **`sonnet`** e **delega** cada tarefa ao agente dono da
+  pasta: `backend/` → `dotnet-developer`; `frontend/` → `react-developer`; testes →
+  `qa-developer`; `deploy/`, workflows, Dockerfiles, compose e `appsettings.*.json` →
+  `devops-engineer`; `docs/` e `README.md` → `analyst`. Os agentes disparados também usam o model
+  `sonnet`. O orquestrador não implementa código de backend ou frontend diretamente.
 
 ### V. Integrações Externas (Inegociável)
 
@@ -148,12 +169,15 @@ Domínios abaixo pertencem a projetos externos e **NUNCA** são implementados ne
 
 | Projeto | Domínio | Integração no MonexUp |
 |---|---|---|
-| **Lofn** | Produtos e e-commerce | Backend: só leitura via `LofnProductRepository` (checkout) e `LofnStoreClient` (provisionamento lazy de loja). Frontend: pacote `lofn-react`. MonexUp só guarda os vínculos (`monexup_networks.lofn_store_id`, `monexup_product_links`). **NÃO** criar CRUD de produto no backend. |
 | **Dedalo** | Templates e CMS | Só frontend, via API REST do Dedalo. **NÃO** criar código de template/CMS no backend. |
 | **ProxyPay** | Pagamentos (PIX) | Só o backend chama o ProxyPay. O frontend **NUNCA** chama o ProxyPay diretamente — sempre via endpoints do MonexUp. |
 
 - Todas as requisições para APIs externas enviam o header `X-Tenant-Id: monexup`.
-- Detalhes em `docs/LOFN_INTEGRATION.md` e `docs/DEDALO_INTEGRATION.md`.
+- Detalhes em `docs/DEDALO_INTEGRATION.md`.
+- O MonexUp **não** tem catálogo nem loja de produtos (a integração com o Lofn foi retirada na
+  spec 019). Itens de pedido guardam só o código do produto. **NÃO** reintroduzir CRUD de
+  produto, vitrine, página de produto ou checkout de produto; as vendas virão pela API futura de
+  `TODO(api-vendas)`.
 - zTools é legado e **NÃO** pode ser usado: armazenamento de arquivos pela skill `dotnet-s3`
   (`IS3AppService`; DigitalOcean Spaces em todos os ambientes, pasta `monexup-dev` no local) e email pela skill
   `dotnet-mailersend` (`IMailerSendAppService`). Slugs e validação de documento são helpers locais.
@@ -328,7 +352,6 @@ Responsável: `react-developer` (design: `ux-designer`).
 |---|---|---|
 | `VITE_API_URL` | Sim | URL base da API (vazio = mesma origem, atrás do mesmo Ingress) |
 | `VITE_SITE_BASENAME` | Não | Base path do React Router |
-| `VITE_LOFN_API_URL` | Sim | URL da API do Lofn |
 | `VITE_DEDALO_API_URL` | Sim | URL da API do Dedalo |
 
 **Prefixo obrigatório `VITE_`** — acessar via `import.meta.env.VITE_*`. **NÃO** usar `REACT_APP_`.
@@ -371,10 +394,11 @@ Em 2026-12-12 o código **não está em conformidade** com as regras abaixo. Có
 constitution; o legado é migrado nas tarefas listadas. Até a migração, alterações no legado não
 podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, nenhum uso novo de NAuth).
 
-- TODO(auth-integracoes): Lofn e ProxyPay ainda validam o token do usuário pelo NAuth. Enquanto
-  isso, as operações que repassavam o token do usuário (administração de produtos no Lofn, criação
-  de loja no Lofn e no ProxyPay, chave AbacatePay) respondem 503 e a cobrança PIX fica sem loja
-  provisionada por rede (spec 013, FR-015). Definir a credencial de serviço do MonexUp nessas APIs.
+- TODO(auth-integracoes): o ProxyPay ainda valida o token do usuário pelo NAuth. Enquanto isso,
+  as operações que repassavam o token do usuário (criação de loja no ProxyPay, chave AbacatePay)
+  respondem 503 (spec 013, FR-015). Definir a credencial de serviço do MonexUp no ProxyPay.
+- TODO(api-vendas): as interações de venda de produtos (catálogo, pedido, cobrança) serão feitas
+  por uma API futura, a definir. Até lá não há venda de produto pelo MonexUp.
 - TODO(vite): atualizar Vite 5.x para 6.x.
 
 ---
@@ -388,4 +412,4 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
 
-**Version**: 2.1.5 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-13
+**Version**: 2.2.1 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-14

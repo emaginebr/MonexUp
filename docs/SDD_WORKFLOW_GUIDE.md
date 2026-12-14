@@ -42,8 +42,6 @@ Integrações externas:
 - Email via MailerSend — use a skill dotnet-mailersend
 - ProxyPay (pagamentos, use o pacote npm proxypay-react)
     - Se preciso consulte o diretório c:/repos/ProxyPay/ProxyPay para o backend e c:/repos/ProxyPay/proxypay-react para o frontend
-- Lofn (produtos — API externa, use o pacote npm lofn-react)
-    - Se preciso consulte o diretório c:/repos/Lofn/Lofn para o backend e c:/repos/Lofn/lofn-react para o frontend
 - Dedalo (templates/CMS — API externa)
     - Se preciso consulte o diretório c:/repos/Dedalo/Dedalo para o backend e c:/repos/Dedalo/dedalo-app
     - Será necessário fazer implementações no Dedalo, NÃO implemente nesse projeto
@@ -62,7 +60,7 @@ Frontend:
 ### Regras Inegociáveis
 ```
 - Autenticação e cadastro de usuários são do próprio MonexUp (skill dotnet-auth); o usuário logado vem da claim sub do JWT, nunca do body/query
-- Produtos: gerenciados pelo Lofn — não criar CRUD de produto neste backend
+- Produtos/loja: removidos (uma futura API de vendas os substituirá) — não criar CRUD de produto nem checkout neste backend
 - Templates: gerenciados pelo Dedalo — não criar CMS neste backend
 - Secrets: sempre via appsettings.{Environment}.json ou .env, nunca Environment.GetEnvironmentVariable()
 - Docker: NÃO acessível no ambiente CLI — fornecer SQL/comandos para execução manual
@@ -156,7 +154,7 @@ Forneça a descrição em linguagem natural. O agente vai estruturar em uma spec
 ```
 - Stripe: novos métodos no StripeService?
 - Email: novos emails via MailerSend (`IMailerSendAppService`)?
-- Lofn/Dedalo: novas chamadas necessárias?
+- Dedalo/ProxyPay: novas chamadas necessárias?
 ```
 
 ### Definição de API
@@ -258,7 +256,7 @@ O agente lê o plano e gera as tarefas ordenadas com dependências.
 - As tasks cobrem todo o plano?
 - Há dependências circulares nas tasks?
 - As convenções de código estão sendo seguidas?
-- As integrações externas (Lofn, Dedalo) não estão sendo violadas?
+- As integrações externas (Dedalo, ProxyPay) não estão sendo violadas?
 
 ### Comando
 ```

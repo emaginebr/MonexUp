@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Moq;
 using MonexUp.Domain.Impl.Services;
 using MonexUp.Domain.Interfaces.Factory;
@@ -15,7 +15,6 @@ namespace MonexUp.UnitTests.Services
     {
         private readonly Mock<IOrderDomainFactory> _orderFactory;
         private readonly Mock<IOrderItemDomainFactory> _itemFactory;
-        private readonly Mock<ILofnProductClient> _lofnProductClient;
         private readonly Mock<IUserService> _userService;
         private readonly OrderService _service;
 
@@ -23,13 +22,11 @@ namespace MonexUp.UnitTests.Services
         {
             _orderFactory = new Mock<IOrderDomainFactory>();
             _itemFactory = new Mock<IOrderItemDomainFactory>();
-            _lofnProductClient = new Mock<ILofnProductClient>();
             _userService = new Mock<IUserService>();
 
             _service = new OrderService(
                 _orderFactory.Object,
                 _itemFactory.Object,
-                _lofnProductClient.Object,
                 _userService.Object,
                 new Mock<ILogger<OrderService>>().Object);
         }

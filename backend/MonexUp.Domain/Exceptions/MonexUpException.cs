@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace MonexUp.Domain.Exceptions
@@ -36,7 +36,7 @@ namespace MonexUp.Domain.Exceptions
     }
 
     /// <summary>
-    /// Lofn/ProxyPay ainda validam o token do NAuth; operações que repassam o token do usuário
+    /// O ProxyPay ainda valida o token do NAuth; operações que repassam o token do usuário
     /// ficam indisponíveis até a spec de integração (FR-015).
     /// </summary>
     public class ExternalAuthUnavailableException : MonexUpException

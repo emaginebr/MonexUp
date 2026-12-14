@@ -25,7 +25,6 @@ namespace MonexUp.API.Controllers
         private readonly IUserService _userService;
         private readonly INetworkService _networkService;
         private readonly IProfileService _profileService;
-        private readonly ILofnStoreProvisioningService _lofnStoreProvisioning;
         private readonly IBillingService _billingService;
         private readonly IValidator<EnsureStoreRequest> _ensureStoreValidator;
         private readonly IProxyPayService _proxyPayService;
@@ -36,7 +35,6 @@ namespace MonexUp.API.Controllers
             IUserService userService,
             INetworkService networkService,
             IProfileService profileService,
-            ILofnStoreProvisioningService lofnStoreProvisioning,
             IBillingService billingService,
             IValidator<EnsureStoreRequest> ensureStoreValidator,
             IProxyPayService proxyPayService
@@ -47,7 +45,6 @@ namespace MonexUp.API.Controllers
             _userService = userService;
             _networkService = networkService;
             _profileService = profileService;
-            _lofnStoreProvisioning = lofnStoreProvisioning;
             _billingService = billingService;
             _ensureStoreValidator = ensureStoreValidator;
             _proxyPayService = proxyPayService;
@@ -202,33 +199,6 @@ namespace MonexUp.API.Controllers
 
             var result = await _billingService.EnsureStoreAsync(request.NetworkId, session.UserId, token, ct);
             return StatusCode(result.StatusCode, result.Body);
-        }
-
-        [Authorize]
-        [HttpPost("ensure-lofn-store/{networkId}")]
-        public async Task<IActionResult> EnsureLofnStore(long networkId, CancellationToken ct)
-        {
-            var userSession = HttpContext.GetUserSession();
-            if (userSession == null) return Unauthorized();
-
-            var token = HttpContext.GetBearerToken();
-            if (string.IsNullOrEmpty(token)) return Unauthorized();
-
-            try
-            {
-                await _lofnStoreProvisioning.EnsureStoreAsync(networkId, token, ct);
-            }
-            catch (MonexUp.Domain.Exceptions.ExternalAuthUnavailableException)
-            {
-                throw;
-            }
-            catch (System.Exception ex)
-            {
-                return StatusCode(503, new { sucesso = false, mensagemErro = ex.Message });
-            }
-
-            var network = _networkService.GetById(networkId);
-            return Ok(await _networkService.GetNetworkInfo(network));
         }
 
         [Authorize]

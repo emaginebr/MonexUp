@@ -27,7 +27,6 @@ public partial class Network
 
     public string Image { get; set; }
 
-    public long? LofnStoreId { get; set; }
 
     public long? ProxyPayStoreId { get; set; }
 
@@ -37,7 +36,6 @@ public partial class Network
 
     public virtual ICollection<NetworkInvite> NetworkInvites { get; set; } = new List<NetworkInvite>();
 
-    public virtual ICollection<ProductLink> ProductLinks { get; set; } = new List<ProductLink>();
 
     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
 

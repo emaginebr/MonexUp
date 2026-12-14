@@ -6,16 +6,12 @@ import INetworkService from './Interfaces/INetworkService';
 import NetworkService from './Impl/NetworkService';
 import IProfileService from './Interfaces/IProfileService';
 import ProfileService from './Impl/ProfileService';
-import IProductService from './Interfaces/IProductService';
-import ProductService from './Impl/ProductService';
 import IOrderService from './Interfaces/IOrderService';
 import OrderService from './Impl/OrderService';
 import IInvoiceService from './Interfaces/IInvoiceService';
 import InvoiceService from './Impl/InvoiceService';
 import IImageService from './Interfaces/IImageService';
 import ImageService from './Impl/ImageService';
-import IProductLinkService from './Interfaces/IProductLinkService';
-import ProductLinkService from './Impl/ProductLinkService';
 import IBillingService from './Interfaces/IBillingService';
 import BillingService from './Impl/BillingService';
 import IProxyPayStoreService from './Interfaces/IProxyPayStoreService';
@@ -39,17 +35,6 @@ networkServiceImpl.init(httpClientAuth);
 const profileServiceImpl : IProfileService = ProfileService;
 profileServiceImpl.init(httpClientAuth);
 
-// Initialize product package (Lofn API)
-const httpClientLofn: IHttpClient = HttpClient();
-httpClientLofn.init(
-  import.meta.env.VITE_LOFN_API_URL || import.meta.env.VITE_API_URL,
-  TENANT_HEADERS,
-  // A 401 from Lofn does not mean the MonexUp session is invalid.
-  { logoutOn401: false }
-);
-const productServiceImpl : IProductService = ProductService;
-productServiceImpl.init(httpClientLofn);
-
 // Initialize ProxyPay direct client (frontend talks straight to ProxyPay API)
 const PROXYPAY_TENANT_HEADERS = {
   'X-Tenant-Id':
@@ -72,9 +57,6 @@ invoiceServiceImpl.init(httpClientAuth);
 
 const imageServiceImpl : IImageService = ImageService;
 imageServiceImpl.init(httpClientAuth);
-
-const productLinkServiceImpl : IProductLinkService = ProductLinkService;
-productLinkServiceImpl.init(httpClientAuth);
 
 const billingServiceImpl : IBillingService = BillingService;
 billingServiceImpl.init(httpClientAuth);
@@ -102,11 +84,9 @@ const ServiceFactory = {
   UserService: userServiceImpl,
   NetworkService: networkServiceImpl,
   ProfileService: profileServiceImpl,
-  ProductService: productServiceImpl,
   OrderService: orderServiceImpl,
   InvoiceService: invoiceServiceImpl,
   ImageService: imageServiceImpl,
-  ProductLinkService: productLinkServiceImpl,
   BillingService: billingServiceImpl,
   ProxyPayStoreService: proxyPayStoreServiceImpl,
   InviteService: inviteServiceImpl,

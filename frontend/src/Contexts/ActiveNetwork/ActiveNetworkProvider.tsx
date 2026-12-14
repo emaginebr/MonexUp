@@ -39,15 +39,10 @@ const ActiveNetworkProvider: React.FC<PropsWithChildren> = ({ children }) => {
         return userNetworks.find((un) => un.networkId === activeNetworkId) ?? null;
     }, [userNetworks, activeNetworkId]);
 
-    const isProvisioned = useMemo(() => {
-        return activeNetwork?.network?.lofnStoreId != null && activeNetwork.network.lofnStoreId > 0;
-    }, [activeNetwork]);
-
     const value: ActiveNetworkState = {
         activeNetwork,
         availableNetworks: userNetworks,
         setActiveNetwork,
-        isProvisioned,
     };
 
     return (

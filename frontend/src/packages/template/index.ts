@@ -19,9 +19,5 @@ export { WebsitePartEnum, getTemplatePartTitle, strToPartEnum, partEnumToStr } f
 // WebParts
 export { default as Hero01Part } from './WebParts/Hero01Part';
 export { default as Hero02Part } from './WebParts/Hero02Part';
-export { default as Plan3ColsPart } from './WebParts/Plan3ColsPart';
-export { default as Plan4ColsPart } from './WebParts/Plan4ColsPart';
-export { default as Product01Part } from './WebParts/Product01Part';
-export { default as ProductListPart } from './WebParts/ProductListPart';
 export { default as ProfilePart } from './WebParts/ProfilePart';
 export { default as TeamPart } from './WebParts/TeamPart';

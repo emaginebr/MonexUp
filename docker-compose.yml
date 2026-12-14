@@ -50,8 +50,6 @@ services:
       ProxyPay__WebhookCallbackSecret: ${PROXYPAY_WEBHOOK_CALLBACK_SECRET}
       ProxyPay__CompletionUrlBase: ${PROXYPAY_COMPLETION_URL_BASE}
       ProxyPay__ReturnUrlBase: ${PROXYPAY_RETURN_URL_BASE}
-      # Lofn
-      Lofn__ApiURL: ${LOFN_API_URL:-http://localhost:5003}
       # Invite (referrer invite link signing)
       Invite__Secret: ${INVITE_SECRET:-}
       Invite__LinkBaseUrl: ${INVITE_LINK_BASE_URL:-http://localhost:3000}
@@ -85,7 +83,6 @@ services:
         VITE_PROXYPAY_API_URL: ${PROXYPAY_API_URL}
         VITE_PROXYPAY_CLIENT_ID: ${PROXYPAY_CLIENT_ID}
         VITE_PROXYPAY_TENANT_ID: ${PROXYPAY_TENANT_ID:-monexup}
-        VITE_LOFN_API_URL: ${LOFN_API_URL}
         VITE_DEDALO_API_URL: ${DEDALO_API_URL}
     container_name: monexup-app
     ports:

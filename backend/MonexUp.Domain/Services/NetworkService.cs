@@ -198,7 +198,7 @@ namespace MonexUp.Domain.Impl.Services
 
             // Preserve store IDs that aren't in the user-editable form. The
             // repository does a full-row ModelToDb copy, so leaving them
-            // unset would wipe ProxyPayStore/LofnStore state from the DB.
+            // unset would wipe ProxyPayStore state from the DB.
             var existing = _networkFactory.BuildNetworkModel()
                 .GetById(network.NetworkId, _networkFactory);
 
@@ -213,7 +213,6 @@ namespace MonexUp.Domain.Impl.Services
             model.WithdrawalMin = network.WithdrawalMin;
             model.WithdrawalPeriod = network.WithdrawalPeriod;
             model.Status = network.Status;
-            model.LofnStoreId = existing?.LofnStoreId;
             model.ProxyPayStoreId = existing?.ProxyPayStoreId;
             model.ProxyPayClientId = existing?.ProxyPayClientId;
             model.Slug = GenerateSlug(model);
@@ -307,7 +306,6 @@ namespace MonexUp.Domain.Impl.Services
                 QtdyUsers = _userNetworkFactory.BuildUserNetworkModel().GetQtdyUserByNetwork(model.NetworkId),
                 MaxUsers = model.MaxQtdyUserByNetwork(),
                 Status = model.Status,
-                LofnStoreId = model.LofnStoreId,
                 ProxyPayStoreId = model.ProxyPayStoreId,
                 ProxyPayClientId = model.ProxyPayClientId
             };
@@ -344,7 +342,7 @@ namespace MonexUp.Domain.Impl.Services
         /// <summary>
         /// UTC "now" with Kind=Unspecified. Npgsql refuses to write a Kind=Utc
         /// DateTime into a `timestamp without time zone` column, which is the type
-        /// of invited_at / consumed_at. Mirrors ProductLinkRepository.
+        /// of invited_at / consumed_at.
         /// </summary>
         private static DateTime UtcNowForDb()
             => DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);

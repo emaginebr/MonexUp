@@ -115,10 +115,6 @@ namespace DB.Infra.Migrations
                         .HasColumnType("character varying(110)")
                         .HasColumnName("image");
 
-                    b.Property<long?>("LofnStoreId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("lofn_store_id");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -169,9 +165,6 @@ namespace DB.Infra.Migrations
 
                     b.HasKey("NetworkId")
                         .HasName("monexup_networks_pkey");
-
-                    b.HasIndex("LofnStoreId")
-                        .HasDatabaseName("ix_monexup_networks_lofn_store_id");
 
                     b.HasIndex("ProxyPayStoreId")
                         .HasDatabaseName("ix_monexup_networks_proxypay_store_id");
@@ -319,49 +312,6 @@ namespace DB.Infra.Migrations
                     b.HasIndex("OrderId");
 
                     b.ToTable("monexup_order_items", (string)null);
-                });
-
-            modelBuilder.Entity("DB.Infra.Context.ProductLink", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp without time zone")
-                        .HasColumnName("created_at")
-                        .HasDefaultValueSql("(now() at time zone 'utc')");
-
-                    b.Property<long>("LofnProductId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("lofn_product_id");
-
-                    b.Property<long>("NetworkId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("network_id");
-
-                    b.Property<long>("UserId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("Id")
-                        .HasName("monexup_product_links_pkey");
-
-                    b.HasIndex("LofnProductId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_monexup_product_links_lofn_product_id");
-
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_monexup_product_links_user");
-
-                    b.HasIndex("NetworkId", "UserId")
-                        .HasDatabaseName("ix_monexup_product_links_network_user");
-
-                    b.ToTable("monexup_product_links", (string)null);
                 });
 
             modelBuilder.Entity("DB.Infra.Context.User", b =>
@@ -609,18 +559,6 @@ namespace DB.Infra.Migrations
                     b.Navigation("Order");
                 });
 
-            modelBuilder.Entity("DB.Infra.Context.ProductLink", b =>
-                {
-                    b.HasOne("DB.Infra.Context.Network", "Network")
-                        .WithMany("ProductLinks")
-                        .HasForeignKey("NetworkId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("monexup_fk_product_link_network");
-
-                    b.Navigation("Network");
-                });
-
             modelBuilder.Entity("DB.Infra.Context.UserNetwork", b =>
                 {
                     b.HasOne("DB.Infra.Context.Network", "Network")
@@ -668,8 +606,6 @@ namespace DB.Infra.Migrations
                     b.Navigation("NetworkInvites");
 
                     b.Navigation("Orders");
-
-                    b.Navigation("ProductLinks");
 
                     b.Navigation("UserNetworks");
 

@@ -138,7 +138,17 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **Task details**: ID, description, file paths, parallel markers [P]
    - **Execution flow**: Order and dependency requirements
 
-6. Execute implementation following the task plan:
+6. **Delegate by agent (constitution IV)**: execute each task through the agent that owns its folder,
+   launched with the Agent tool and `model: "sonnet"`:
+   - `backend/` (production code, migrations, config) → `dotnet-developer`
+   - `frontend/` → `react-developer`
+   - unit/API tests → `qa-developer`
+   - `deploy/`, `.github/workflows/`, Dockerfiles, `docker-compose*.yml`, `appsettings.*.json`, `.env*.example` → `devops-engineer`
+   - `docs/`, `README.md` → `analyst`
+   Independent agents (e.g. backend and frontend) run in parallel. The orchestrator does not write
+   backend or frontend code itself; it coordinates, verifies (build/tests) and marks tasks.
+
+   Execute implementation following the task plan:
    - **Phase-by-phase execution**: Complete each phase before moving to the next
    - **Respect dependencies**: Run sequential tasks in order, parallel tasks [P] can run together  
    - **Follow TDD approach**: Execute test tasks before their corresponding implementation tasks

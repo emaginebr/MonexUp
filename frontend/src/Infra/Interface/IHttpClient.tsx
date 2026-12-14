@@ -4,7 +4,7 @@ export interface HttpClientOptions {
   /**
    * When true (default), a 401 on an authenticated call clears the `mnx.auth`
    * session and redirects to `/login`. Disable for clients that talk to
-   * external APIs (Lofn, ProxyPay, Dedalo) whose 401 does not mean the
+   * external APIs (ProxyPay, Dedalo) whose 401 does not mean the
    * MonexUp session is invalid.
    */
   logoutOn401?: boolean;

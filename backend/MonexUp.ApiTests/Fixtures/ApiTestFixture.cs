@@ -1,4 +1,4 @@
-using Flurl;
+﻿using Flurl;
 using Flurl.Http;
 using Microsoft.Extensions.Configuration;
 using System.Text.Json;
@@ -9,7 +9,6 @@ namespace MonexUp.ApiTests.Fixtures
     public class ApiTestFixture : IAsyncLifetime
     {
         public string BaseUrl { get; private set; } = string.Empty;
-        public string LofnApiUrl { get; private set; } = string.Empty;
         public string AbacatePayApiKey { get; private set; } = string.Empty;
         public string AuthToken { get; private set; } = string.Empty;
         public string Email { get; private set; } = string.Empty;
@@ -18,11 +17,11 @@ namespace MonexUp.ApiTests.Fixtures
         public const string DefaultPassword = "ApiTests2026";
 
         /// <summary>
-        /// Lofn and ProxyPay still validate NAuth tokens (spec 013, FR-015). With the MonexUp
-        /// own JWT, flows that call Lofn directly or provision ProxyPay stores cannot run.
+        /// ProxyPay still validates NAuth tokens (spec 013, FR-015). With the MonexUp
+        /// own JWT, flows that provision ProxyPay stores cannot run.
         /// </summary>
         public const string ExternalAuthPendingSkipReason =
-            "Lofn/ProxyPay still validate NAuth tokens (spec 013 FR-015); MonexUp JWT is rejected until the providers accept it.";
+            "ProxyPay still validates NAuth tokens (spec 013 FR-015); MonexUp JWT is rejected until the provider accepts it.";
 
         private IConfiguration _configuration = null!;
         private string _userAgent = "MonexUp.ApiTests/1.0";
@@ -38,7 +37,6 @@ namespace MonexUp.ApiTests.Fixtures
                 .Build();
 
             BaseUrl = _configuration["ApiBaseUrl"] ?? throw new Exception("ApiBaseUrl not configured");
-            LofnApiUrl = _configuration["LofnApiUrl"] ?? throw new Exception("LofnApiUrl not configured");
             AbacatePayApiKey = _configuration["AbacatePayApiKey"] ?? string.Empty;
 
             _tenant = _configuration["Auth:Tenant"] ?? "monexup";
@@ -108,16 +106,6 @@ namespace MonexUp.ApiTests.Fixtures
                 .WithHeader("User-Agent", _userAgent)
                 .WithHeader("X-Device-Fingerprint", _deviceFingerprint)
                 .WithAutoRedirect(true);
-        }
-
-        public IFlurlRequest CreateLofnAuthenticatedRequest(string path)
-        {
-            return new Url(LofnApiUrl)
-                .AppendPathSegment(path)
-                .WithOAuthBearerToken(AuthToken)
-                .WithHeader("X-Tenant-Id", _tenant)
-                .WithHeader("User-Agent", _userAgent)
-                .WithHeader("X-Device-Fingerprint", _deviceFingerprint);
         }
 
         public long ExtractUserIdFromToken()
