@@ -77,6 +77,10 @@ namespace MonexUp.API
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
+            // Em produção o ingress encaminha https://monexup.com/api/* sem rewrite; o prefixo vira
+            // PathBase e as rotas continuam /Auth, /Network... (sem prefixo também funciona: local/probes).
+            app.UsePathBase("/api");
+
             if (env.IsDevelopment() || env.EnvironmentName == "Docker")
             {
                 app.UseDeveloperExceptionPage();

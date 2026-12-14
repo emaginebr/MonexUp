@@ -3,11 +3,8 @@
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
 WORKDIR /app
-EXPOSE 80
-# curl para o HEALTHCHECK do container (imagem aspnet não inclui)
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+# .NET 8 escuta em 8080 (ASPNETCORE_HTTP_PORTS); roda sem root (UID 1654) no cluster.
+EXPOSE 8080
 
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
@@ -29,4 +26,5 @@ RUN --mount=type=cache,target=/root/.nuget/packages \
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+USER app
 ENTRYPOINT ["dotnet", "MonexUp.API.dll"]

@@ -92,7 +92,7 @@ MonexUp/
 ├── specs/                           # Especificações (Spec Kit)
 ├── .github/workflows/               # GitHub Actions (version-tag, create-release, deploy-prod)
 ├── docker-compose.yml               # Ambiente Docker local
-├── docker-compose-prod.yml          # Produção
+├── deploy/k8s/                      # Produção: manifestos Kubernetes (Kustomize) + bootstrap
 └── GitVersion.yml                   # Configuração de versionamento semântico
 ```
 
@@ -278,10 +278,10 @@ cp .env.example .env
 | `DB_NAME` | Nome do banco (padrão: `monexup_db`) | — |
 | `JWT_SECRET` | Segredo do JWT próprio do MonexUp (mín. 32 bytes) → `Jwt__Secret` | ✅ |
 | `MONEXUP_S3_ACCESS_KEY` / `MONEXUP_S3_SECRET_KEY` | Credenciais do storage S3 (no Docker local também são usuário/senha do MinIO) → `S3__AccessKey` / `S3__SecretKey` | ✅ |
-| `S3_BUCKET_NAME` | Bucket das imagens (padrão: `monexup`) | — |
-| `S3_PUBLIC_URL` | URL pública base das imagens (padrão: `http://localhost:9000/monexup`) | — |
+| `S3_BUCKET_NAME` | Bucket das imagens no Docker local (padrão: `monexup`; produção usa `emagine` no `appsettings.Production.json`) | — |
+| `S3_PUBLIC_URL` | URL pública base das imagens no Docker local (padrão: `http://localhost:9000/monexup`) | — |
 | `MONEXUP_MAILERSEND_API_TOKEN` | Token da MailerSend; vazio = convite criado sem email | — |
-| `MAILERSEND_FROM_EMAIL` / `MAILERSEND_FROM_NAME` | Remetente dos emails | — |
+| `MAILERSEND_FROM_EMAIL` / `MAILERSEND_FROM_NAME` | Remetente dos emails no Docker local (produção: `noreply@monexup.com` no `appsettings.Production.json`) | — |
 | `INVITE_LINK_BASE_URL` | URL do frontend usada nos links dos emails de convite | — |
 | `PROXYPAY_API_URL` | URL da API do ProxyPay | — |
 | `PROXYPAY_CLIENT_ID` | Client ID do ProxyPay | ✅ |
@@ -293,7 +293,7 @@ cp .env.example .env
 | `DEDALO_API_URL` | URL da API do Dedalo (templates) | — |
 | `INVITE_SECRET` | Segredo HMAC dos links de convite | ✅ |
 
-Em produção, o segredo do JWT vem do secret `MONEXUP_JWT_SECRET` do GitHub (mapeado para `Jwt__Secret`); veja `.env.prod.example`.
+Em produção, o segredo do JWT vem do secret `MONEXUP_JWT_SECRET` do GitHub (mapeado para `Jwt__Secret`); veja `.env.prod.example` e `deploy/k8s/README.md`.
 
 ⚠️ **IMPORTANTE**: Nunca commite o arquivo `.env` com credenciais reais. Apenas o `.env.example` deve estar no controle de versão.
 
@@ -430,15 +430,19 @@ docker-compose logs monexup-api
 docker-compose up -d --build
 ```
 
-### Produção
+### Produção (Kubernetes)
+
+Produção roda no cluster Kubernetes compartilhado da emagine (namespace `monexup`), atrás do
+Cloudflare Tunnel e do ingress-nginx: `https://monexup.com/api` → `monexup-api`, `/` → `monexup-web`.
+O deploy é manual pela pipeline **Deploy Production** (`.github/workflows/deploy-prod.yml`):
 
 ```bash
-# Backend
-dotnet publish backend/MonexUp.API/MonexUp.API.csproj -c Release
-
-# Frontend
-cd frontend && npm run build
+gh workflow run deploy-prod.yml -f ref=main
 ```
+
+A pipeline roda os testes, publica as imagens no GHCR (`sha-<commit>`), cria os Secrets do cluster a
+partir dos secrets do GitHub e aplica `deploy/k8s/monexup` com `kubectl apply -k`. Bootstrap, secrets
+necessários, rollback e troca na Cloudflare: [`deploy/k8s/README.md`](deploy/k8s/README.md).
 
 ---
 

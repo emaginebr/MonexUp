@@ -1,5 +1,12 @@
 <!--
 Sync Impact Report
+- Version change: 2.1.3 → 2.1.4 (PATCH — 2026-12-13)
+- Resolved: TODO(deploy) — deploy via SSH + docker compose removido; produção no cluster Kubernetes
+  (skill `k8s-deploy`, `deploy/k8s/`, `.github/workflows/deploy-prod.yml`)
+- Modified: seção de deploy — imagens publicadas hoje (`monexup-api`, `monexup-web`), worker sem
+  deploy (observação), API sob `/api` via `UsePathBase`
+- Templates: ✅ sem mudança
+- Previous amendment:
 - Version change: 2.1.2 → 2.1.3 (PATCH — 2026-12-13)
 - Resolved: TODO(ztools) — zTools removido do backend (spec 014): storage pela skill `dotnet-s3`
   (DigitalOcean Spaces em produção, MinIO local), email pela skill `dotnet-mailersend`; slugs e
@@ -42,7 +49,7 @@ Sync Impact Report
   - ✅ .specify/templates/spec-template.md — sem referência a princípios; sem mudança
   - ✅ .specify/templates/tasks-template.md — já prevê layout backend/ + frontend/; sem mudança
   - ⚠ CLAUDE.md — referenciar a constitution e alinhar stack (via /generate-constitution)
-- Deferred TODOs: estrutura, auth, frontend-ui, frontend-env, vite, deploy
+- Deferred TODOs: estrutura, auth, frontend-ui, frontend-env, vite
   (ver seção "Estado Atual e Migração")
 -->
 # MonexUp Constitution
@@ -338,7 +345,10 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   Cloudflare Tunnel `emagine-k8s` e do `ingress-nginx`. Namespace do projeto: `monexup`.
 - Manifestos em `deploy/k8s/` (Kustomize), gerados a partir dos templates da skill `k8s-deploy`;
   pipeline em `.github/workflows/deploy-prod.yml` (imagens no GHCR + `kubectl apply -k`).
-- Imagens: `monexup-api` (backend), `monexup-worker` (BackgroundService) e `monexup-web` (frontend).
+- Imagens: `monexup-api` (backend) e `monexup-web` (frontend). Observação: o BackgroundService
+  (`monexup-worker`) ainda não tem deploy no cluster.
+- Ingress sem rewrite: `/api` → `monexup-api` (a API responde sob `/api` via `UsePathBase`),
+  `/` → `monexup-web`.
 - Secrets exclusivos do projeto no GitHub com prefixo `MONEXUP` em MAIÚSCULAS
   (ex.: `MONEXUP_CONNECTION_STRING` → `ConnectionStrings__MonexUpContext`, `MONEXUP_JWT_SECRET` →
   `Jwt__Secret`); a pipeline usa só o kubeconfig da ServiceAccount do projeto, **nunca** o kubeconfig
@@ -364,8 +374,6 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
 - TODO(frontend-env): renomear as variáveis `REACT_APP_*` para `VITE_*` e remover o mapeamento de
   `REACT_APP_*` em `vite.config.ts`.
 - TODO(vite): atualizar Vite 5.x para 6.x.
-- TODO(deploy): substituir o deploy via SSH + docker compose (`docker-compose-prod.yml`,
-  `deploy-prod.yml` em `/opt/monexup`) pelo deploy no cluster Kubernetes (`k8s-deploy`).
 
 ---
 
@@ -378,4 +386,4 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
 
-**Version**: 2.1.3 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-13
+**Version**: 2.1.4 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-13
