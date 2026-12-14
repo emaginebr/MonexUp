@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Modal from "react-bootstrap/Modal";
-import Form from "react-bootstrap/Form";
-import InputGroup from "react-bootstrap/InputGroup";
-import Button from "react-bootstrap/Button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../Components/ui/dialog";
+import { Input } from "../../Components/ui/input";
+import { Label } from "../../Components/ui/label";
+import { InputGroup, InputGroupText } from "../../Components/ui/input-group";
+import { Alert } from "../../Components/ui/alert";
+import { Button } from "../../Components/ui/button";
 import { StorefrontProductInfo } from "./types";
 
 interface DonationAmountFormProps {
@@ -40,17 +42,18 @@ export default function DonationAmountForm({ show, product, onConfirm, onClose }
     };
 
     return (
-        <Modal show={show} onHide={onClose} centered>
-            <Modal.Header closeButton>
-                <Modal.Title>{product?.name}</Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
-                <Form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
-                    <Form.Group className="mb-2">
-                        <Form.Label>{t("donation_amount_label")}</Form.Label>
+        <Dialog open={show} onOpenChange={(open) => { if (!open) onClose(); }}>
+            <DialogContent size="md" aria-describedby={undefined}>
+                <DialogHeader>
+                    <DialogTitle>{product?.name}</DialogTitle>
+                </DialogHeader>
+                <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
+                    <div className="mb-2">
+                        <Label htmlFor="donation-amount">{t("donation_amount_label")}</Label>
                         <InputGroup>
-                            <InputGroup.Text>R$</InputGroup.Text>
-                            <Form.Control
+                            <InputGroupText>R$</InputGroupText>
+                            <Input
+                                id="donation-amount"
                                 type="text"
                                 inputMode="decimal"
                                 value={amount}
@@ -59,19 +62,19 @@ export default function DonationAmountForm({ show, product, onConfirm, onClose }
                             />
                         </InputGroup>
                         {min > 0 && (
-                            <Form.Text className="text-muted">
+                            <small className="text-sm text-muted-foreground">
                                 {t("donation_min_warning", { min: min.toFixed(2) })}
-                            </Form.Text>
+                            </small>
                         )}
-                    </Form.Group>
-                    {error && <div className="alert alert-danger py-2 mb-2 small">{error}</div>}
-                    <div className="d-grid">
+                    </div>
+                    {error && <Alert variant="danger" className="mb-2 py-2 text-sm">{error}</Alert>}
+                    <div className="grid">
                         <Button type="submit" variant="success">
                             {t("btn_donate")}
                         </Button>
                     </div>
-                </Form>
-            </Modal.Body>
-        </Modal>
+                </form>
+            </DialogContent>
+        </Dialog>
     );
 }

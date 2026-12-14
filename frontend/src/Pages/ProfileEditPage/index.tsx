@@ -52,7 +52,7 @@ export default function ProfileEditPage() {
   const profileContext = useContext(ProfileContext);
 
   const [insertMode, setInsertMode] = useState<boolean>(false);
-  const [bootstrapping, setBootstrapping] = useState<boolean>(true);
+  const [initializing, setInitializing] = useState<boolean>(true);
 
   const [dialog, setDialog] = useState<MessageToastEnum>(MessageToastEnum.Error);
   const [showMessage, setShowMessage] = useState<boolean>(false);
@@ -89,17 +89,17 @@ export default function ProfileEditPage() {
             setInsertMode(true);
             profileContext.setProfile(seed);
           }
-          setBootstrapping(false);
+          setInitializing(false);
         });
       } else {
         setInsertMode(true);
         profileContext.setProfile(seed);
-        setBootstrapping(false);
+        setInitializing(false);
       }
     } else {
       setInsertMode(true);
       profileContext.setProfile(seed);
-      setBootstrapping(false);
+      setInitializing(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -123,7 +123,7 @@ export default function ProfileEditPage() {
   };
 
   const profile = profileContext.profile;
-  const isLoading = bootstrapping || (profileContext.loading && !insertMode);
+  const isLoading = initializing || (profileContext.loading && !insertMode);
 
   const headlineText = insertMode
     ? t("new")

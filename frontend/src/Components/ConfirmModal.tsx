@@ -1,6 +1,13 @@
-import Button from 'react-bootstrap/esm/Button';
-import Modal from 'react-bootstrap/Modal';
 import { useTranslation } from "react-i18next";
+import { Button } from "./ui/button";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "./ui/dialog";
 
 interface IConfirmModalParam {
     show: boolean;
@@ -12,29 +19,31 @@ interface IConfirmModalParam {
     confirmVariant?: string;
 }
 
+type ConfirmVariant = "default" | "primary" | "secondary" | "success" | "destructive" | "danger" | "warning" | "info" | "light" | "dark";
+
 export default function ConfirmModal(param: IConfirmModalParam) {
     const { t } = useTranslation();
 
     return (
-        <Modal show={param.show} onHide={param.onClose}>
-            <Modal.Header closeButton>
-                <Modal.Title>{param.title}</Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
-                <p>{param.message}</p>
-            </Modal.Body>
-            <Modal.Footer>
-                <Button variant="secondary" onClick={param.onClose}>
-                    {t('cancel')}
-                </Button>
-                <Button
-                    variant={param.confirmVariant || "danger"}
-                    disabled={param.loading}
-                    onClick={param.onConfirm}
-                >
-                    {param.loading ? t('loading') : t('confirm')}
-                </Button>
-            </Modal.Footer>
-        </Modal>
+        <Dialog open={param.show} onOpenChange={(open) => { if (!open) param.onClose(); }}>
+            <DialogContent size="md">
+                <DialogHeader>
+                    <DialogTitle>{param.title}</DialogTitle>
+                    <DialogDescription>{param.message}</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button variant="secondary" onClick={param.onClose}>
+                        {t('cancel')}
+                    </Button>
+                    <Button
+                        variant={(param.confirmVariant || "danger") as ConfirmVariant}
+                        disabled={param.loading}
+                        onClick={param.onConfirm}
+                    >
+                        {param.loading ? t('loading') : t('confirm')}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }

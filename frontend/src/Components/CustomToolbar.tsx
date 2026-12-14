@@ -2,7 +2,7 @@ import { faSave } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React from "react";
 
-export const CustomToolbar = (onSave: any) => (
+export const CustomToolbar = (onSave?: () => void) => (
     <div id="custom-toolbar">
       <select className="ql-header" defaultValue="">
         <option value="1" />

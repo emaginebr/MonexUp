@@ -184,7 +184,7 @@ export default function AdminSidebar() {
 
   // --- App version (Vite env, optional) -----------------------------------
   const appVersion =
-    (import.meta as any).env?.VITE_APP_VERSION ?? null;
+    import.meta.env.VITE_APP_VERSION ?? null;
 
   const widthClasses = collapsed ? "w-16" : "w-[260px]";
 

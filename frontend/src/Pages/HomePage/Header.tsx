@@ -75,7 +75,7 @@ export default function Header() {
   const networkSelRef = useRef<HTMLDivElement | null>(null);
   const roleRef = useRef<HTMLDivElement | null>(null);
   const currentLang = getLangInfo(i18n.language);
-  const flagBase = (import.meta as any).env?.BASE_URL ?? "/";
+  const flagBase = import.meta.env.BASE_URL;
 
   const changeLanguage = (code: string) => {
     i18n.changeLanguage(code);

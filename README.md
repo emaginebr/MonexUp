@@ -41,7 +41,7 @@ O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própri
 ### Frontend
 - **React 18** - Biblioteca de UI
 - **TypeScript 5.3** - Tipagem estática
-- **Bootstrap 5 + Material-UI 6** - Framework CSS e componentes
+- **Tailwind CSS 4** - Estilos utilitários + componentes próprios (Radix UI)
 - **React Router 6** - Roteamento SPA
 - **i18next** - Internacionalização (pt, en, es, fr)
 - **Axios** - Cliente HTTP
@@ -409,11 +409,11 @@ docker-compose logs monexup-api
 ### Frontend não conecta à API
 
 **Causas comuns:**
-- `REACT_APP_API_URL` incorreto
+- `VITE_API_URL` incorreto
 - API ainda não iniciou
 
 **Solução:**
-- Verifique se `REACT_APP_API_URL=http://localhost:5000` no `.env`
+- Verifique se `VITE_API_URL=http://localhost:5000` no `.env`
 - Rebuild o frontend: `docker-compose up -d --build monexup-app`
 
 ---
@@ -481,8 +481,8 @@ Este projeto está licenciado sob a **MIT License** - veja o arquivo [LICENSE](L
 - [ASP.NET Core](https://dotnet.microsoft.com/apps/aspnet)
 - [React](https://react.dev)
 - [PostgreSQL](https://www.postgresql.org)
-- [Bootstrap](https://getbootstrap.com)
-- [Material-UI](https://mui.com)
+- [Tailwind CSS](https://tailwindcss.com)
+- [Radix UI](https://www.radix-ui.com)
 
 ---
 

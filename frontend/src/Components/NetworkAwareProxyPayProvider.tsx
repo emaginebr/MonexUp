@@ -6,7 +6,7 @@ import NetworkContext from '../Contexts/Network/NetworkContext';
 // MonexUp tenant regardless of which network/env config is loaded. Hardcoding
 // avoids the "wrong tenant" 400s when env vars drift.
 const tenantId = 'monexup';
-const baseUrl = process.env.REACT_APP_PROXYPAY_API_URL || '';
+const baseUrl = import.meta.env.VITE_PROXYPAY_API_URL || '';
 
 interface Props {
   children: React.ReactNode;

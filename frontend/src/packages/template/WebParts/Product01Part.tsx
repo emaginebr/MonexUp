@@ -1,7 +1,5 @@
-import Row from "react-bootstrap/esm/Row";
 import { StringDictionary } from "../../../Components/StringDictionary";
 import ProductInfo from "../../../DTO/Domain/ProductInfo";
-import Col from "react-bootstrap/esm/Col";
 
 interface IProductParam {
     loading: boolean,
@@ -12,28 +10,26 @@ interface IProductParam {
 
 export default function Product01Part(param: IProductParam) {
     return (
-        <Row>
-            <Col md={12}>
+        <div className="flex flex-wrap">
+            <div className="w-full">
                 {param.product?.imageUrl &&
                     <>
-                        <Row>
-                            <Col md="12">
-                                <div style={{
-                                    width: "100%",
-                                    height: "15rem",
-                                    backgroundImage: "url(" + param.product?.imageUrl + ")",
-                                    backgroundPosition: "center center",
-                                    backgroundRepeat: "no-repeat",
-                                    backgroundSize: "cover"
-                                }} />
-                            </Col>
-                        </Row>
-                        <hr />
+                        <div className="w-full">
+                            <div style={{
+                                width: "100%",
+                                height: "15rem",
+                                backgroundImage: "url(" + param.product?.imageUrl + ")",
+                                backgroundPosition: "center center",
+                                backgroundRepeat: "no-repeat",
+                                backgroundSize: "cover"
+                            }} />
+                        </div>
+                        <hr className="my-4 border-mnx-neutral-200" />
                     </>
                 }
-                <h1>{param.product?.name}</h1>
+                <h1 className="mb-2 text-4xl font-medium">{param.product?.name}</h1>
                 <div dangerouslySetInnerHTML={{ __html: param.product?.description }}></div>
-            </Col>
-        </Row>
+            </div>
+        </div>
     );
 }

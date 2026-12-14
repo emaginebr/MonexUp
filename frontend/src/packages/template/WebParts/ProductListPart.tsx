@@ -1,8 +1,12 @@
-import Container from "react-bootstrap/esm/Container";
-import Row from "react-bootstrap/esm/Row";
-import Col from "react-bootstrap/esm/Col";
-import Card from "react-bootstrap/esm/Card";
-import Pagination from 'react-bootstrap/Pagination';
+import { Card } from "../../../Components/ui/card";
+import {
+    Pagination,
+    PaginationItem,
+    PaginationButton,
+    PaginationPrev,
+    PaginationNext,
+} from "../../../Components/ui/pagination";
+import { ChevronsLeft, ChevronsRight, Loader2 } from "lucide-react";
 import ProductListPagedInfo from "../../../DTO/Domain/ProductListPagedInfo";
 import { Link } from "react-router-dom";
 import { showFrequencyMin } from "../../../Components/Functions";
@@ -25,13 +29,16 @@ export default function ProductListPart(param: IProductListParam) {
 
     const { t } = useTranslation();
 
+    const pageNum = param.ProductResult?.pageNum;
+    const pageCount = param.ProductResult?.pageCount;
+
     return (
 
-        <Container className="py-4 py-lg-6">
-            <Row>
-                <Col md={12} className="text-center">
+        <div className="mx-auto w-full max-w-7xl px-4 py-6">
+            <div className="flex flex-wrap">
+                <div className="w-full text-center">
                     <div className="lc-block mb-1">
-                        <h2 className="display-2 mb-0">
+                        <h2 className="mb-0 text-5xl sm:text-6xl lg:text-7xl">
                             <b>{param.loading ?
                                 <Skeleton />
                                 :
@@ -56,86 +63,84 @@ export default function ProductListPart(param: IProductListParam) {
                             </>
                         }</p>
                     </div>
-                </Col>
-            </Row>
+                </div>
+            </div>
             {param.loading &&
-                <Row>
-                    <Col lg={4}>
-                        <div className="d-flex justify-content-center">
-                            <div className="spinner-border" role="status">
-                                <span className="visually-hidden">Loading...</span>
-                            </div>
-                        </div>
-                    </Col>
-                </Row>
+                <div className="flex justify-center py-4" role="status">
+                    <Loader2 className="size-8 animate-spin" aria-hidden="true" />
+                    <span className="sr-only">Loading...</span>
+                </div>
             }
-            <Row className="mb-5">
+            <div className="mb-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {!param.loading && param.ProductResult?.products.map((product) => {
                     return (
-                        <Col lg={4}>
-                            <Card className="shadow-lg p-3">
-                                <Card.Img src={product.imageUrl} />
-                                <Card.Body>
-                                    <div className="lc-block text-center mb-3">
+                        <div key={product.slug}>
+                            <Card className="p-4 shadow-lg">
+                                <img src={product.imageUrl} alt="" className="w-full rounded-md" />
+                                <div className="p-4">
+                                    <div className="lc-block text-center mb-4">
                                         <div>
-                                            <h3><Link to={"/@/" + param.sellerSlug + "/" + product.slug}>{product.name}</Link></h3>
+                                            <h3 className="text-2xl font-medium"><Link to={"/@/" + param.sellerSlug + "/" + product.slug}>{product.name}</Link></h3>
                                         </div>
                                     </div>
                                     <div className="lc-block text-center">
                                         ${product.price} / {showFrequencyMin(product.frequency, t)}
                                     </div>
-                                </Card.Body>
+                                </div>
                             </Card>
-                        </Col>
+                        </div>
                     );
                 })}
-            </Row>
+            </div>
             {!param.loading && param.ProductResult &&
-                <Row>
-                    <Col md={12} className="text-center">
-                        <Pagination className="justify-content-center">
-                            <Pagination.First
-                                disabled={!(param.ProductResult?.pageNum > 1)}
-                                onClick={() => param.onChangePage(1)} />
-                            <Pagination.Prev
-                                disabled={!(param.ProductResult?.pageNum > 1)}
-                                onClick={() => param.onChangePage(param.ProductResult?.pageNum - 1)} />
-                            <Pagination.Ellipsis />
+                <div className="text-center">
+                    <Pagination className="justify-center">
+                        <PaginationItem>
+                            <PaginationButton
+                                aria-label={t("pagination_first", "First page")}
+                                disabled={!(pageNum > 1)}
+                                onClick={() => param.onChangePage(1)}>
+                                <ChevronsLeft className="size-4" aria-hidden="true" />
+                            </PaginationButton>
+                        </PaginationItem>
+                        <PaginationItem>
+                            <PaginationPrev
+                                disabled={!(pageNum > 1)}
+                                onClick={() => param.onChangePage(pageNum - 1)} />
+                        </PaginationItem>
+                        <PaginationItem aria-hidden="true" className="px-2">&hellip;</PaginationItem>
 
-                            {param.ProductResult?.pageNum - 2 >= 1 &&
-                                <Pagination.Item
-                                    onClick={() => param.onChangePage(param.ProductResult?.pageNum - 2)}
-                                >{param.ProductResult?.pageNum - 2}</Pagination.Item>
-                            }
-                            {param.ProductResult?.pageNum - 1 >= 1 &&
-                                <Pagination.Item
-                                    onClick={() => param.onChangePage(param.ProductResult?.pageNum - 1)}
-                                >{param.ProductResult?.pageNum - 1}</Pagination.Item>
-                            }
-                            <Pagination.Item active>{param.ProductResult?.pageNum}</Pagination.Item>
-                            {param.ProductResult?.pageNum + 1 <= param.ProductResult?.pageCount &&
-                                <Pagination.Item
-                                    onClick={() => param.onChangePage(param.ProductResult?.pageNum + 1)}
-                                >{param.ProductResult?.pageNum + 1}</Pagination.Item>
-                            }
-                            {param.ProductResult?.pageNum + 2 <= param.ProductResult?.pageCount &&
-                                <Pagination.Item
-                                    onClick={() => param.onChangePage(param.ProductResult?.pageNum + 2)}
-                                >{param.ProductResult?.pageNum + 2}</Pagination.Item>
-                            }
+                        {[pageNum - 2, pageNum - 1].map((n) => n >= 1 &&
+                            <PaginationItem key={n}>
+                                <PaginationButton onClick={() => param.onChangePage(n)}>{n}</PaginationButton>
+                            </PaginationItem>
+                        )}
+                        <PaginationItem>
+                            <PaginationButton active>{pageNum}</PaginationButton>
+                        </PaginationItem>
+                        {[pageNum + 1, pageNum + 2].map((n) => n <= pageCount &&
+                            <PaginationItem key={n}>
+                                <PaginationButton onClick={() => param.onChangePage(n)}>{n}</PaginationButton>
+                            </PaginationItem>
+                        )}
 
-                            <Pagination.Ellipsis />
-                            <Pagination.Next
-                                disabled={!(param.ProductResult?.pageNum < param.ProductResult?.pageCount)}
-                                onClick={() => param.onChangePage(param.ProductResult?.pageCount)}
-                            />
-                            <Pagination.Last
-                                disabled={!(param.ProductResult?.pageNum < param.ProductResult?.pageCount)}
-                                onClick={() => param.onChangePage(param.ProductResult?.pageCount)} />
-                        </Pagination>
-                    </Col>
-                </Row>
+                        <PaginationItem aria-hidden="true" className="px-2">&hellip;</PaginationItem>
+                        <PaginationItem>
+                            <PaginationNext
+                                disabled={!(pageNum < pageCount)}
+                                onClick={() => param.onChangePage(pageCount)} />
+                        </PaginationItem>
+                        <PaginationItem>
+                            <PaginationButton
+                                aria-label={t("pagination_last", "Last page")}
+                                disabled={!(pageNum < pageCount)}
+                                onClick={() => param.onChangePage(pageCount)}>
+                                <ChevronsRight className="size-4" aria-hidden="true" />
+                            </PaginationButton>
+                        </PaginationItem>
+                    </Pagination>
+                </div>
             }
-        </Container>
+        </div>
     );
 }

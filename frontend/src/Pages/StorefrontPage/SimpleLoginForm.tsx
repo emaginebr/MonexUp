@@ -1,9 +1,11 @@
 import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Modal from "react-bootstrap/Modal";
-import Form from "react-bootstrap/Form";
-import InputGroup from "react-bootstrap/InputGroup";
-import Button from "react-bootstrap/Button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../Components/ui/dialog";
+import { Input } from "../../Components/ui/input";
+import { Label } from "../../Components/ui/label";
+import { InputGroup, InputGroupText } from "../../Components/ui/input-group";
+import { Alert } from "../../Components/ui/alert";
+import { Button } from "../../Components/ui/button";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faUser,
@@ -192,33 +194,39 @@ export default function SimpleLoginForm({
     };
 
     return (
-        <Modal show={show} onHide={handleClose} centered backdrop="static">
-            <Modal.Header closeButton={!submitting && !loginSubmitting}>
-                <Modal.Title>
-                    {showLogin
-                        ? t("sign_in") || "Entrar"
-                        : t("simple_login_title")}
-                </Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
+        <Dialog open={show} onOpenChange={(open) => { if (!open) handleClose(); }}>
+            <DialogContent
+                size="md"
+                aria-describedby={undefined}
+                showClose={!submitting && !loginSubmitting}
+                onInteractOutside={(e) => e.preventDefault()}
+            >
+                <DialogHeader>
+                    <DialogTitle>
+                        {showLogin
+                            ? t("sign_in") || "Entrar"
+                            : t("simple_login_title")}
+                    </DialogTitle>
+                </DialogHeader>
                 {/* --- LOGIN SUBVIEW (email + password) ------------------- */}
                 {showLogin ? (
-                    <Form
+                    <form
                         onSubmit={(e) => {
                             e.preventDefault();
                             handleLoginSubmit();
                         }}
                     >
-                        <p className="text-muted small mb-3">
+                        <p className="mb-4 text-sm text-muted-foreground">
                             {t("login_instruction") || "Faça login com seu email e senha."}
                         </p>
-                        <Form.Group className="mb-2">
-                            <Form.Label>{t("field_email")}</Form.Label>
+                        <div className="mb-2">
+                            <Label htmlFor="sl-login-email">{t("field_email")}</Label>
                             <InputGroup>
-                                <InputGroup.Text>
+                                <InputGroupText>
                                     <FontAwesomeIcon icon={faEnvelope} fixedWidth />
-                                </InputGroup.Text>
-                                <Form.Control
+                                </InputGroupText>
+                                <Input
+                                    id="sl-login-email"
                                     type="email"
                                     value={loginEmail}
                                     onChange={(e) => setLoginEmail(e.target.value)}
@@ -226,25 +234,26 @@ export default function SimpleLoginForm({
                                     autoFocus
                                 />
                             </InputGroup>
-                        </Form.Group>
-                        <Form.Group className="mb-2">
-                            <Form.Label>{t("login_password_label") || "Senha"}</Form.Label>
+                        </div>
+                        <div className="mb-2">
+                            <Label htmlFor="sl-login-password">{t("login_password_label") || "Senha"}</Label>
                             <InputGroup>
-                                <InputGroup.Text>
+                                <InputGroupText>
                                     <FontAwesomeIcon icon={faLock} fixedWidth />
-                                </InputGroup.Text>
-                                <Form.Control
+                                </InputGroupText>
+                                <Input
+                                    id="sl-login-password"
                                     type="password"
                                     value={loginPassword}
                                     onChange={(e) => setLoginPassword(e.target.value)}
                                     disabled={loginSubmitting}
                                 />
                             </InputGroup>
-                        </Form.Group>
+                        </div>
                         {loginError && (
-                            <div className="alert alert-danger py-2 mb-2 small">{loginError}</div>
+                            <Alert variant="danger" className="mb-2 py-2 text-sm">{loginError}</Alert>
                         )}
-                        <div className="d-grid gap-2">
+                        <div className="grid gap-2">
                             <Button type="submit" variant="primary" disabled={loginSubmitting}>
                                 {loginSubmitting ? t("loading") : t("sign_in") || "Entrar"}
                             </Button>
@@ -258,28 +267,29 @@ export default function SimpleLoginForm({
                                 {t("back_button") || "Voltar"}
                             </Button>
                         </div>
-                    </Form>
+                    </form>
                 ) : (
                     <>
-                        <p className="text-muted small mb-3">
+                        <p className="mb-4 text-sm text-muted-foreground">
                             {isLoggedIn
                                 ? t("simple_login_logged_subtitle") ||
                                   "Confirme seus dados para continuar."
                                 : t("simple_login_subtitle")}
                         </p>
-                        <Form
+                        <form
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 handleSubmit();
                             }}
                         >
-                            <Form.Group className="mb-2">
-                                <Form.Label>{t("field_name")}</Form.Label>
+                            <div className="mb-2">
+                                <Label htmlFor="sl-name">{t("field_name")}</Label>
                                 <InputGroup>
-                                    <InputGroup.Text>
+                                    <InputGroupText>
                                         <FontAwesomeIcon icon={faUser} fixedWidth />
-                                    </InputGroup.Text>
-                                    <Form.Control
+                                    </InputGroupText>
+                                    <Input
+                                    id="sl-name"
                                         type="text"
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
@@ -287,28 +297,30 @@ export default function SimpleLoginForm({
                                         autoFocus={!isLoggedIn}
                                     />
                                 </InputGroup>
-                            </Form.Group>
-                            <Form.Group className="mb-2">
-                                <Form.Label>{t("field_email")}</Form.Label>
+                            </div>
+                            <div className="mb-2">
+                                <Label htmlFor="sl-email">{t("field_email")}</Label>
                                 <InputGroup>
-                                    <InputGroup.Text>
+                                    <InputGroupText>
                                         <FontAwesomeIcon icon={faEnvelope} fixedWidth />
-                                    </InputGroup.Text>
-                                    <Form.Control
+                                    </InputGroupText>
+                                    <Input
+                                    id="sl-email"
                                         type="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         disabled={submitting || isLoggedIn}
                                     />
                                 </InputGroup>
-                            </Form.Group>
-                            <Form.Group className="mb-2">
-                                <Form.Label>{t("field_phone") || "Telefone"}</Form.Label>
+                            </div>
+                            <div className="mb-2">
+                                <Label htmlFor="sl-phone">{t("field_phone") || "Telefone"}</Label>
                                 <InputGroup>
-                                    <InputGroup.Text>
+                                    <InputGroupText>
                                         <FontAwesomeIcon icon={faPhone} fixedWidth />
-                                    </InputGroup.Text>
-                                    <Form.Control
+                                    </InputGroupText>
+                                    <Input
+                                    id="sl-phone"
                                         type="tel"
                                         inputMode="numeric"
                                         value={phone}
@@ -318,14 +330,15 @@ export default function SimpleLoginForm({
                                         disabled={submitting}
                                     />
                                 </InputGroup>
-                            </Form.Group>
-                            <Form.Group className="mb-2">
-                                <Form.Label>{t("field_cpf")}</Form.Label>
+                            </div>
+                            <div className="mb-2">
+                                <Label htmlFor="sl-cpf">{t("field_cpf")}</Label>
                                 <InputGroup>
-                                    <InputGroup.Text>
+                                    <InputGroupText>
                                         <FontAwesomeIcon icon={faIdCard} fixedWidth />
-                                    </InputGroup.Text>
-                                    <Form.Control
+                                    </InputGroupText>
+                                    <Input
+                                    id="sl-cpf"
                                         type="text"
                                         inputMode="numeric"
                                         maxLength={14}
@@ -337,24 +350,24 @@ export default function SimpleLoginForm({
                                         autoFocus={isLoggedIn}
                                     />
                                 </InputGroup>
-                            </Form.Group>
+                            </div>
                             {error && (
-                                <div className="alert alert-danger py-2 mb-2 small">{error}</div>
+                                <Alert variant="danger" className="mb-2 py-2 text-sm">{error}</Alert>
                             )}
-                            <div className="d-grid">
+                            <div className="grid">
                                 <Button type="submit" variant="primary" disabled={submitting}>
                                     {submitting ? t("loading") : t("continue_to_payment")}
                                 </Button>
                             </div>
                             {!isLoggedIn && (
-                                <p className="text-center small mt-3 mb-0">
+                                <p className="mb-0 mt-4 text-center text-sm">
                                     {t("simple_login_have_account") ||
                                         "Já tem uma conta?"}{" "}
                                     <Button
                                         type="button"
                                         variant="link"
                                         size="sm"
-                                        className="p-0 align-baseline"
+                                        className="h-auto p-0 align-baseline"
                                         onClick={() => {
                                             setLoginEmail(email);
                                             setShowLogin(true);
@@ -366,10 +379,10 @@ export default function SimpleLoginForm({
                                     </Button>
                                 </p>
                             )}
-                        </Form>
+                        </form>
                     </>
                 )}
-            </Modal.Body>
-        </Modal>
+            </DialogContent>
+        </Dialog>
     );
 }

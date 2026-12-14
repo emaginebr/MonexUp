@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Alert } from "../../Components/ui/alert";
+import { Button } from "../../Components/ui/button";
 
-const API_URL = process.env.REACT_APP_API_URL || "";
-const TENANT_ID = process.env.REACT_APP_TENANT_ID || "monexup";
+const API_URL = import.meta.env.VITE_API_URL || "";
+const TENANT_ID = import.meta.env.VITE_TENANT_ID || "monexup";
 
 type Status = "loading" | "success" | "pending" | "error";
 
@@ -57,28 +59,28 @@ export default function BillingPaymentCompletedPage() {
   }, [networkId, proxypayInvoiceId, signature]);
 
   return (
-    <div className="container py-5 text-center">
+    <div className="mx-auto w-full max-w-7xl px-4 py-12 text-center">
       {status === "loading" && <p>{t("billing_completion_loading", "Confirmando pagamento...")}</p>}
       {status === "success" && (
-        <div className="alert alert-success">
-          <h4>{t("billing_completion_success_title", "Pagamento confirmado")}</h4>
-          <p>{message}</p>
-          <button className="btn btn-primary" onClick={() => navigate("/admin/billing")}>
+        <Alert variant="success">
+          <h4 className="mb-2 text-xl font-semibold">{t("billing_completion_success_title", "Pagamento confirmado")}</h4>
+          <p className="mb-4">{message}</p>
+          <Button onClick={() => navigate("/admin/billing")}>
             {t("back_to_dashboard", "Voltar ao painel")}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
       {status === "pending" && (
-        <div className="alert alert-warning">
-          <h4>{t("billing_completion_pending_title", "Aguardando confirmação")}</h4>
-          <p>{message}</p>
-        </div>
+        <Alert variant="warning">
+          <h4 className="mb-2 text-xl font-semibold">{t("billing_completion_pending_title", "Aguardando confirmação")}</h4>
+          <p className="mb-4">{message}</p>
+        </Alert>
       )}
       {status === "error" && (
-        <div className="alert alert-danger">
-          <h4>{t("billing_completion_error_title", "Erro")}</h4>
-          <p>{message}</p>
-        </div>
+        <Alert variant="destructive">
+          <h4 className="mb-2 text-xl font-semibold">{t("billing_completion_error_title", "Erro")}</h4>
+          <p className="mb-4">{message}</p>
+        </Alert>
       )}
     </div>
   );

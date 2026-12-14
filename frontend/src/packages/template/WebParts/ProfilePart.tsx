@@ -23,10 +23,10 @@ export default function ProfilePart(param: IProfilePartParam) {
 
     return (
         <>
-            <div className="position-relative">
+            <div className="relative">
                 <div style={{ position: "absolute", top: "0px", width: "100%" }}>
-                    <div className="container text-end">
-                        <h1 className="mt-4 text-white" style={{ textShadow: "2px 2px 5px rgba(0, 0, 0, 0.7)" }}>
+                    <div className="mx-auto w-full max-w-7xl px-4 text-right">
+                        <h1 className="mt-6 text-4xl font-medium text-white" style={{ textShadow: "2px 2px 5px rgba(0, 0, 0, 0.7)" }}>
                             {param.loading ?
                                 <Skeleton width={400} />
                                 :
@@ -38,12 +38,12 @@ export default function ProfilePart(param: IProfilePartParam) {
                         </h1>
                     </div>
                 </div>
-                <div className="container-fluid g-0">
-                    <img alt="" style={{ maxHeight: "400px", objectFit: "cover" }} className="img-fluid w-100 min-vh-25 min-vh-md-50 mb-n7" src="https://images.unsplash.com/photo-1457388497438-b12745cbc24f?crop=entropy&amp;cs=tinysrgb&amp;fit=crop&amp;fm=webp&amp;ixid=M3wzNzg0fDB8MXxzZWFyY2h8NjJ8fHdvbWFuJTIwc2l0dGluZyUyMG9uJTIwZ3JhcyUyMFdhbGtpbmclMjBhcm91bmR8ZW58MHwwfHx8MTcwMzA5MTYyNXww&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080&amp;h=768" />
+                <div className="w-full">
+                    <img alt="" style={{ maxHeight: "400px", objectFit: "cover" }} className="h-auto w-full max-w-full" src="https://images.unsplash.com/photo-1457388497438-b12745cbc24f?crop=entropy&amp;cs=tinysrgb&amp;fit=crop&amp;fm=webp&amp;ixid=M3wzNzg0fDB8MXxzZWFyY2h8NjJ8fHdvbWFuJTIwc2l0dGluZyUyMG9uJTIwZ3JhcyUyMFdhbGtpbmclMjBhcm91bmR8ZW58MHwwfHx8MTcwMzA5MTYyNXww&amp;ixlib=rb-4.0.3&amp;q=80&amp;w=1080&amp;h=768" />
                 </div>
-                <div className="container position-relative" style={{ marginTop: "-15rem", zIndex: 500 }}>
-                    <div className="row">
-                        <div className="col col-md-8">
+                <div className="relative mx-auto w-full max-w-7xl px-4" style={{ marginTop: "-15rem", zIndex: 500 }}>
+                    <div className="flex flex-wrap">
+                        <div className="w-full md:w-2/3">
                             {param.loading ?
                                 <Skeleton circle={true} style={{
                                     float: "left",
@@ -57,7 +57,7 @@ export default function ProfilePart(param: IProfilePartParam) {
                                 :
                                 <>
                                     {param.user?.imageUrl ?
-                                        <img alt="" src={param.user.imageUrl} className="rounded-circle mb-3" style={{
+                                        <img alt="" src={param.user.imageUrl} className="rounded-full mb-4" style={{
                                             float: "left",
                                             marginRight: "1rem",
                                             borderWidth: "5px",
@@ -77,7 +77,7 @@ export default function ProfilePart(param: IProfilePartParam) {
                                     }
                                 </>
                             }
-                            <h1 className="display-4 text-white" style={{
+                            <h1 className="text-4xl font-light text-white sm:text-5xl" style={{
                                 marginTop: "2.4rem",
                                 textShadow: "2px 2px 5px rgba(0, 0, 0, 0.7)"
                             }}>{
@@ -87,7 +87,7 @@ export default function ProfilePart(param: IProfilePartParam) {
                                         param.user?.name
                                 }</h1>
                             {param.userNetwork &&
-                                <h3 className="mt-2">{
+                                <h3 className="mt-2 text-3xl font-medium">{
                                     param.loading ?
                                         <Skeleton width={400} />
                                         :
@@ -100,12 +100,12 @@ export default function ProfilePart(param: IProfilePartParam) {
                     </div>
                 </div>
             </div>
-            <div className="container p-5 bg-body position-relative rounded" style={{ marginTop: "-4rem" }}>
-                <div className="row">
-                    <div className="col-md-4 text-center align-self-center">
-                        <div className="lc-block border-lg-end border-2 ">
+            <div className="relative mx-auto w-full max-w-7xl rounded bg-background p-12" style={{ marginTop: "-4rem" }}>
+                <div className="flex flex-wrap">
+                    <div className="w-full self-center text-center md:w-1/3">
+                        <div className="lc-block border-mnx-neutral-200 lg:border-r-2">
                             <div>
-                                <p className="display-4 text-secondary">
+                                <p className="text-4xl font-light text-muted-foreground sm:text-5xl">
                                     {param.loading ?
                                         <Skeleton />
                                         :
@@ -121,10 +121,10 @@ export default function ProfilePart(param: IProfilePartParam) {
                             </div>
                         </div>
                     </div>
-                    <div className="col-md-8">
+                    <div className="w-full md:w-2/3">
                         <div className="lc-block ">
                             <div>
-                                <p className="display-4">
+                                <p className="text-4xl font-light sm:text-5xl">
                                     {param.loading ?
                                         <Skeleton />
                                         :

@@ -1,14 +1,30 @@
 /* =============================================================================
-   MonexUp — Global stylesheet for the Tailwind/shadcn surface (home route)
+   MonexUp — Global stylesheet (Tailwind CSS v4, CSS-first)
    ----------------------------------------------------------------------------
-   Coexistence with Bootstrap + MUI:
-     - Tailwind preflight is DISABLED in tailwind.config.js so we don't
-       double-reset elements that Bootstrap's Reboot already touches.
-     - All cosmetic resets here are SCOPED to `.mnx-surface-dark` /
-       `.mnx-surface-light` wrappers so they don't bleed into legacy pages.
+   - Tailwind v4 via @tailwindcss/vite; preflight ligado (import "tailwindcss").
+   - Fonte de verdade dos tokens: ./tokens.css (variaveis CSS).
+   - O bloco `@theme inline` abaixo apenas EXPOE os tokens como utilitarios
+     (bg-orange-500, text-content-secondary, bg-primary, ...) apontando para as
+     variaveis de tokens.css — `inline` evita ciclo de variavel (mesmo nome) e
+     preserva a troca de tema por escopo (.mnx-surface-dark, .dark).
    ============================================================================= */
 
+@import "tailwindcss";
 @import "./tokens.css";
+/* lofn-react traz um build do Tailwind 3 (com reset proprio) sem @layer: no Tailwind 4 CSS fora
+   de layer vence os utilitarios. Importar dentro de `components` mantem os estilos do Lofn sem
+   sobrescrever os utilitarios do MonexUp. */
+@import "lofn-react/styles" layer(components);
+
+/* O CSS do Lofn (Tailwind 3) aplica `transform: translate(...)` nestas classes; o Tailwind 4 usa a
+   propriedade `translate` com as mesmas variaveis, e as duas se somam (deslocamento em dobro, ex.:
+   dialogs fora do centro). O `translate` do Tailwind 4 cobre MonexUp e Lofn. */
+@layer utilities {
+  .-translate-x-1\/2,
+  .-translate-y-1\/2 {
+    transform: none;
+  }
+}
 
 /* Variable webfonts (offline + privacy via @fontsource) */
 @import "@fontsource/inter/300.css";
@@ -21,41 +37,223 @@
 @import "@fontsource/space-grotesk/600.css";
 @import "@fontsource/space-grotesk/700.css";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
-/* -----------------------------------------------------------------------------
-   Scoped surface defaults
-   ---------------------------------------------------------------------------
-   Bootstrap-driven pages keep their own typography. The home route opts in
-   to MonexUp typography by wrapping itself in `.mnx-surface-dark` or
-   `.mnx-surface-light`. These selectors set a sane baseline INSIDE the
-   wrapper without affecting anything else.
-   ----------------------------------------------------------------------------- */
+@theme inline {
+  /* Brand */
+  --color-orange: var(--color-orange-500);
+  --color-orange-50: var(--color-orange-50);
+  --color-orange-100: var(--color-orange-100);
+  --color-orange-200: var(--color-orange-200);
+  --color-orange-300: var(--color-orange-300);
+  --color-orange-400: var(--color-orange-400);
+  --color-orange-500: var(--color-orange-500);
+  --color-orange-600: var(--color-orange-600);
+  --color-orange-700: var(--color-orange-700);
+  --color-orange-800: var(--color-orange-800);
+  --color-orange-900: var(--color-orange-900);
+
+  --color-graphite-50: var(--color-graphite-50);
+  --color-graphite-100: var(--color-graphite-100);
+  --color-graphite-200: var(--color-graphite-200);
+  --color-graphite-300: var(--color-graphite-300);
+  --color-graphite-400: var(--color-graphite-400);
+  --color-graphite-500: var(--color-graphite-500);
+  --color-graphite-600: var(--color-graphite-600);
+  --color-graphite-700: var(--color-graphite-700);
+  --color-graphite-800: var(--color-graphite-800);
+  --color-graphite-900: var(--color-graphite-900);
+
+  /* `mnx-neutral` namespace (nao colide com a paleta neutral do Tailwind) */
+  --color-mnx-neutral-0: var(--color-neutral-0);
+  --color-mnx-neutral-50: var(--color-neutral-50);
+  --color-mnx-neutral-100: var(--color-neutral-100);
+  --color-mnx-neutral-200: var(--color-neutral-200);
+  --color-mnx-neutral-300: var(--color-neutral-300);
+  --color-mnx-neutral-400: var(--color-neutral-400);
+
+  /* Semantic aliases (ponto de ligacao recomendado para componentes) */
+  --color-surface-page: var(--surface-page);
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-content-primary: var(--content-primary);
+  --color-content-secondary: var(--content-secondary);
+  --color-content-tertiary: var(--content-tertiary);
+  --color-content-on-brand: var(--content-on-brand);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-active: var(--accent-active);
+  --color-accent-soft: var(--accent-soft-bg);
+  --color-mnx-border-subtle: var(--border-subtle);
+  --color-mnx-border-default: var(--border-default);
+  --color-mnx-border-strong: var(--border-strong);
+
+  /* Status (desacoplado da marca) */
+  --color-success: var(--color-success-500);
+  --color-success-foreground: var(--color-neutral-0);
+  --color-warn: var(--color-warn-500);
+  --color-warning: var(--color-warn-500);
+  --color-warning-foreground: var(--color-graphite-900);
+  --color-error: var(--color-error-500);
+  --color-info: var(--color-info-500);
+  --color-info-foreground: var(--color-neutral-0);
+
+  /* shadcn/ui (mapeados em tokens.css) */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border-default);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Fontes */
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui;
+  --font-sans: "Inter", ui-sans-serif, system-ui;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  /* Layout */
+  --container-container: var(--container-max);
+  --container-prose: 65ch;
+  --spacing-gutter: var(--grid-gutter);
+  --spacing-shell: var(--container-pad);
+
+  /* Raios */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+
+  /* Sombras */
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-glow-sm: var(--shadow-glow-orange-sm);
+  --shadow-glow-md: var(--shadow-glow-orange-md);
+  --shadow-glow-lg: var(--shadow-glow-orange-lg);
+
+  /* Transicoes (utilitarios ease-* e duration-*) */
+  --ease-standard: var(--ease-standard);
+  --ease-emphasized: var(--ease-emphasized);
+  --ease-out: var(--ease-out);
+
+  /* Animacoes */
+  --animate-fade-up: fade-up var(--duration-slow) var(--ease-out) both;
+  --animate-pulse-glow: pulse-glow 2.4s var(--ease-standard) infinite;
+
+  @keyframes fade-up {
+    0% { opacity: 0; transform: translateY(12px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: var(--shadow-glow-orange-md); }
+    50% { box-shadow: var(--shadow-glow-orange-lg); }
+  }
+}
+
+/* Durations: v4 nao tem namespace de theme para `duration-*`; utilitarios
+   equivalentes ao antigo transitionDuration (duration-fast/normal/slow/slower). */
+@utility duration-fast { transition-duration: var(--duration-fast); }
+@utility duration-normal { transition-duration: var(--duration-normal); }
+@utility duration-slow { transition-duration: var(--duration-slow); }
+@utility duration-slower { transition-duration: var(--duration-slower); }
+
+/* Backgrounds mesh/angular-divider (antigo backgroundImage) */
+@utility bg-mesh-hero {
+  background-image:
+    radial-gradient(ellipse 80% 60% at 75% 30%, rgba(232, 90, 26, 0.28), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 15% 80%, rgba(232, 90, 26, 0.10), transparent 65%),
+    linear-gradient(180deg, #0A0A0D 0%, #131317 100%);
+}
+@utility bg-mesh-balance {
+  background-image:
+    radial-gradient(ellipse 60% 80% at 85% 20%, rgba(232, 90, 26, 0.30), transparent 60%),
+    radial-gradient(ellipse 40% 60% at 10% 90%, rgba(232, 90, 26, 0.10), transparent 70%),
+    linear-gradient(135deg, #0A0A0D 0%, #131317 100%);
+}
+@utility bg-mesh-footer {
+  background-image: linear-gradient(180deg, #131317 0%, #0A0A0D 100%);
+}
+@utility bg-angular-divider {
+  background-image: linear-gradient(170deg, var(--color-graphite-900) 0%, var(--color-graphite-900) 50%, var(--color-neutral-50) 50.5%, var(--color-neutral-50) 100%);
+}
+
+/* Tokens de layout herdados do tema Bootstrap/monexup-styles (ainda referenciados) */
+:root {
+  --mnx-orange: #f97316;
+  --mnx-text-secondary: #64748b;
+  --mnx-navbar-height: 64px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border-subtle);
+  }
+  html {
+    font-family: var(--font-sans);
+  }
+  body {
+    background-color: var(--surface-page);
+    color: var(--content-primary);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Foco programatico (tabindex=-1, ex.: titulo apos trocar de etapa) nao mostra anel;
+     foco por teclado continua visivel. */
+  [tabindex="-1"]:focus:not(:focus-visible) {
+    outline: 0;
+  }
+}
+
+/* Superficies: carregam fundo/tipografia do escopo (sem resets, o preflight ja cobre) */
 .mnx-surface-dark,
 .mnx-surface-light {
   font-family: var(--font-sans);
   color: var(--content-primary);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
 }
 
-.mnx-surface-dark a,
-.mnx-surface-light a {
-  text-decoration: none;
-  color: inherit;
+/* Utilitarios proprios legados (antes em monexup-styles.scss) */
+@layer utilities {
+  .text-orange { color: var(--mnx-orange); }
+  .bg-orange { background-color: var(--mnx-orange); color: #fff; }
+  .border-orange { border-color: var(--mnx-orange); }
+  .text-graphite { color: var(--color-graphite-800); }
 }
 
-/* Tailwind's preflight is disabled (see tailwind.config.js). To keep the
-   default `border` utility usable inside the home surface without forcing
-   every consumer to specify a color, set a sensible base via a low-specificity
-   layer that components can still override with explicit utilities. */
-@layer base {
-  .mnx-surface-dark,
-  .mnx-surface-light {
-    border-color: var(--border-subtle);
+/* Footer legado */
+@layer components {
+  footer.mnx-footer {
+    background: #111827;
+  }
+  footer.mnx-footer a {
+    color: rgba(255, 255, 255, 0.6);
+    text-decoration: none;
+    transition: color 150ms ease;
+  }
+  footer.mnx-footer a:hover {
+    color: var(--mnx-orange);
   }
 }
 
@@ -490,7 +688,7 @@
    --------------------------------------------------------------------------
    Used by the redesigned /admin/dashboard page (mockup:
    docs/design/dashboard-redesign.html). Only loaded inside the dashboard
-   surface (`.mnx-surface-light`) so the legacy bootstrap pages are not
+   surface (`.mnx-surface-light`) so the legacy pages are not
    affected.
    ============================================================================= */
 

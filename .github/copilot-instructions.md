@@ -49,7 +49,7 @@ MonexUp.BackgroundService     → hosted service for scheduled jobs (NCrontab)
 MonexUp.UnitTests             → xUnit + Moq + EF Core InMemory, mirrors Domain/Infra structure (Services/, Factories/, Repository/, Utils/)
 MonexUp.ApiTests              → xUnit + Flurl.Http + FluentAssertions, hits a running API end-to-end (Controllers/, Fixtures/, Helpers/)
 
-frontend/                  → React 18 + TypeScript (CRA), see structure below
+frontend/                  → React 18 + TypeScript (Vite), see structure below
 ```
 
 File storage uses S3 (`IS3AppService`, `S3` section; DigitalOcean Spaces in every environment; local Docker writes to folder `monexup-dev`) and email uses MailerSend (`IMailerSendAppService`, `MailerSend` section). Slugs and document validation are local helpers. zTools was removed (spec 014).
@@ -78,15 +78,15 @@ Product CRUD lives entirely in the separate **Lofn** project — do not add prod
 
 ### Dedalo integration (templates/CMS)
 
-Templates/CMS are owned by the separate **Dedalo** project — do not add template/CMS code here. Frontend `packages/template` calls Dedalo's REST API directly (`REACT_APP_DEDALO_API_URL`, header `X-Tenant-Id: monexup`). Details: `docs/DEDALO_INTEGRATION.md`.
+Templates/CMS are owned by the separate **Dedalo** project — do not add template/CMS code here. Frontend `packages/template` calls Dedalo's REST API directly (`VITE_DEDALO_API_URL`, header `X-Tenant-Id: monexup`). Details: `docs/DEDALO_INTEGRATION.md`.
 
 ### Frontend structure (`frontend/src/`)
 
 - `Business/` domain logic, `Contexts/` React contexts, `Services/` API clients, `DTO/` TypeScript types, `Infra/` HTTP infra, `Pages/`, `Components/`.
 - Auth: own session in `localStorage` key `mnx.auth` (`{ token, expiresAt, user }`); a 401 clears the session and redirects to `/login`. Payments via `proxypay-react` (PIX QR code flow).
 - i18n via `i18next`, translations in `public/locales/{pt,en,es,fr}/translation.json`.
-- UI: Bootstrap 5 + Material-UI 6 + FontAwesome. Mobile builds via Capacitor 7 (Android).
-- Env vars follow CRA convention: must be prefixed `REACT_APP_` (e.g. `REACT_APP_PROXYPAY_API_URL`, `REACT_APP_LOFN_API_URL`, `REACT_APP_DEDALO_API_URL`).
+- UI: Tailwind CSS 4 + shadcn/ui-style components (`src/Components/ui/`, Radix UI) + FontAwesome. Mobile builds via Capacitor 7 (Android).
+- Env vars must be prefixed `VITE_` and read via `import.meta.env` (e.g. `VITE_PROXYPAY_API_URL`, `VITE_LOFN_API_URL`, `VITE_DEDALO_API_URL`).
 
 ## Conventions
 

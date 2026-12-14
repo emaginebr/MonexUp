@@ -11,9 +11,7 @@ import {
     Pencil,
     Plus,
     Trash2,
-    X,
 } from "lucide-react";
-import Modal from "react-bootstrap/Modal";
 
 import AuthContext from "../../../Contexts/Auth/AuthContext";
 import NetworkContext from "../../../Contexts/Network/NetworkContext";
@@ -21,6 +19,7 @@ import { UserRoleEnum } from "../../../DTO/Enum/UserRoleEnum";
 import { MessageToastEnum } from "../../../DTO/Enum/MessageToastEnum";
 import MessageToast from "../../../Components/MessageToast";
 import { Skeleton } from "../../../Components/ui/skeleton";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../../Components/ui/dialog";
 import FormField from "../../NetworkEditPage/FormField";
 
 /**
@@ -44,7 +43,7 @@ export default function CategoryManagePage() {
     const categoryApi = useCategory();
 
     const lofnApiUrl = useMemo(
-        () => process.env.REACT_APP_LOFN_API_URL || "",
+        () => import.meta.env.VITE_LOFN_API_URL || "",
         [],
     );
 
@@ -564,129 +563,132 @@ export default function CategoryManagePage() {
             </div>
 
             {/* Create / Edit Modal --------------------------------------- */}
-            <Modal show={showForm} onHide={closeForm} centered backdrop="static">
-                <Modal.Header className="border-b border-mnx-neutral-200">
-                    <Modal.Title className="text-base font-display font-bold text-graphite-900">
-                        {editing
-                            ? t("admin_category_edit", "Editar categoria")
-                            : t("admin_category_new", "Nova categoria")}
-                    </Modal.Title>
-                    <button
-                        type="button"
-                        onClick={closeForm}
-                        disabled={submitting}
-                        className="inline-flex w-9 h-9 items-center justify-center rounded-md text-graphite-500 hover:text-graphite-900 hover:bg-mnx-neutral-100 transition-colors duration-fast disabled:opacity-50"
-                        aria-label={t("back_button", "Voltar")}
-                    >
-                        <X size={18} aria-hidden="true" />
-                    </button>
-                </Modal.Header>
-                <form onSubmit={handleSubmit}>
-                    <Modal.Body className="space-y-4">
-                        <FormField
-                            id="category-name"
-                            label={t("admin_product_field_name", "Nome")}
-                            icon={Layers}
-                        >
-                            <input
+            <Dialog
+                open={showForm}
+                onOpenChange={(open) => {
+                    if (!open && !submitting) closeForm();
+                }}
+            >
+                <DialogContent
+                    size="md"
+                    aria-describedby={undefined}
+                    onInteractOutside={(e) => e.preventDefault()}
+                >
+                    <DialogHeader className="border-b border-mnx-neutral-200 pb-4 pr-8">
+                        <DialogTitle className="text-base font-display font-bold text-graphite-900">
+                            {editing
+                                ? t("admin_category_edit", "Editar categoria")
+                                : t("admin_category_new", "Nova categoria")}
+                        </DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleSubmit} className="grid gap-4">
+                        <div className="space-y-4">
+                            <FormField
                                 id="category-name"
-                                type="text"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                required
-                                minLength={2}
-                                maxLength={120}
-                                autoFocus
-                                className="flex-1 min-w-0 h-full bg-transparent text-sm text-graphite-900 placeholder:text-graphite-400 focus:outline-none pr-3"
-                            />
-                        </FormField>
-
-                        <FormField
-                            id="category-parent"
-                            label={t("admin_category_parent", "Categoria pai")}
-                            icon={Layers}
-                        >
-                            <select
-                                id="category-parent"
-                                value={parentCategoryId}
-                                onChange={(e) => setParentCategoryId(e.target.value)}
-                                className="flex-1 min-w-0 h-full bg-transparent text-sm text-graphite-900 focus:outline-none pr-3 appearance-none cursor-pointer"
+                                label={t("admin_product_field_name", "Nome")}
+                                icon={Layers}
                             >
-                                <option value="">
-                                    {t("admin_category_parent_none", "Nenhuma")}
-                                </option>
-                                {categories
-                                    .filter(
-                                        (c) =>
-                                            !editing || c.categoryId !== editing.categoryId,
-                                    )
-                                    .map((c) => (
-                                        <option key={c.categoryId} value={String(c.categoryId)}>
-                                            {c.name}
-                                        </option>
-                                    ))}
-                            </select>
-                        </FormField>
-                    </Modal.Body>
-                    <Modal.Footer className="border-t border-mnx-neutral-200">
-                        <button
-                            type="button"
-                            onClick={closeForm}
-                            disabled={submitting}
-                            className="inline-flex h-10 items-center gap-2 px-4 rounded-md border border-mnx-neutral-300 text-sm font-semibold text-graphite-700 hover:border-graphite-900 hover:bg-mnx-neutral-100 transition-colors duration-fast disabled:opacity-50"
-                        >
-                            {t("back_button", "Voltar")}
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={submitting}
-                            className="cta-primary inline-flex h-10 items-center gap-2 px-5 rounded-md bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold shadow-glow-md transition-colors duration-fast disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-orange-500"
-                        >
-                            {submitting ? t("loading", "Carregando...") : t("save_button", "Salvar")}
-                        </button>
-                    </Modal.Footer>
-                </form>
-            </Modal>
+                                <input
+                                    id="category-name"
+                                    type="text"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    required
+                                    minLength={2}
+                                    maxLength={120}
+                                    autoFocus
+                                    className="flex-1 min-w-0 h-full bg-transparent text-sm text-graphite-900 placeholder:text-graphite-400 focus:outline-none pr-3"
+                                />
+                            </FormField>
+
+                            <FormField
+                                id="category-parent"
+                                label={t("admin_category_parent", "Categoria pai")}
+                                icon={Layers}
+                            >
+                                <select
+                                    id="category-parent"
+                                    value={parentCategoryId}
+                                    onChange={(e) => setParentCategoryId(e.target.value)}
+                                    className="flex-1 min-w-0 h-full bg-transparent text-sm text-graphite-900 focus:outline-none pr-3 appearance-none cursor-pointer"
+                                >
+                                    <option value="">
+                                        {t("admin_category_parent_none", "Nenhuma")}
+                                    </option>
+                                    {categories
+                                        .filter(
+                                            (c) =>
+                                                !editing || c.categoryId !== editing.categoryId,
+                                        )
+                                        .map((c) => (
+                                            <option key={c.categoryId} value={String(c.categoryId)}>
+                                                {c.name}
+                                            </option>
+                                        ))}
+                                </select>
+                            </FormField>
+                        </div>
+                        <DialogFooter className="border-t border-mnx-neutral-200 pt-4">
+                            <button
+                                type="button"
+                                onClick={closeForm}
+                                disabled={submitting}
+                                className="inline-flex h-10 items-center justify-center gap-2 px-4 rounded-md border border-mnx-neutral-300 text-sm font-semibold text-graphite-700 hover:border-graphite-900 hover:bg-mnx-neutral-100 transition-colors duration-fast disabled:opacity-50"
+                            >
+                                {t("back_button", "Voltar")}
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={submitting}
+                                className="cta-primary inline-flex h-10 items-center justify-center gap-2 px-5 rounded-md bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold shadow-glow-md transition-colors duration-fast disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-orange-500"
+                            >
+                                {submitting ? t("loading", "Carregando...") : t("save_button", "Salvar")}
+                            </button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
 
             {/* Delete confirm ------------------------------------------- */}
-            <Modal
-                show={Boolean(deleteTarget)}
-                onHide={() => !submitting && setDeleteTarget(null)}
-                centered
+            <Dialog
+                open={Boolean(deleteTarget)}
+                onOpenChange={(open) => {
+                    if (!open && !submitting) setDeleteTarget(null);
+                }}
             >
-                <Modal.Header className="border-b border-mnx-neutral-200">
-                    <Modal.Title className="text-base font-display font-bold text-graphite-900">
-                        {t("admin_category_delete", "Excluir categoria")}
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
+                <DialogContent size="md" aria-describedby={undefined}>
+                    <DialogHeader className="border-b border-mnx-neutral-200 pb-4 pr-8">
+                        <DialogTitle className="text-base font-display font-bold text-graphite-900">
+                            {t("admin_category_delete", "Excluir categoria")}
+                        </DialogTitle>
+                    </DialogHeader>
                     <p className="text-sm text-graphite-700">
                         {t(
                             "admin_category_delete_confirm",
                             "Tem certeza?",
                         )}
                     </p>
-                </Modal.Body>
-                <Modal.Footer className="border-t border-mnx-neutral-200">
-                    <button
-                        type="button"
-                        onClick={() => setDeleteTarget(null)}
-                        disabled={submitting}
-                        className="inline-flex h-10 items-center gap-2 px-4 rounded-md border border-mnx-neutral-300 text-sm font-semibold text-graphite-700 hover:border-graphite-900 hover:bg-mnx-neutral-100 transition-colors duration-fast disabled:opacity-50"
-                    >
-                        {t("back_button", "Voltar")}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={confirmDelete}
-                        disabled={submitting}
-                        className="inline-flex h-10 items-center gap-2 px-5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-colors duration-fast disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                        <Trash2 size={16} aria-hidden="true" />
-                        {t("admin_category_delete", "Excluir categoria")}
-                    </button>
-                </Modal.Footer>
-            </Modal>
+                    <DialogFooter className="border-t border-mnx-neutral-200 pt-4">
+                        <button
+                            type="button"
+                            onClick={() => setDeleteTarget(null)}
+                            disabled={submitting}
+                            className="inline-flex h-10 items-center justify-center gap-2 px-4 rounded-md border border-mnx-neutral-300 text-sm font-semibold text-graphite-700 hover:border-graphite-900 hover:bg-mnx-neutral-100 transition-colors duration-fast disabled:opacity-50"
+                        >
+                            {t("back_button", "Voltar")}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={confirmDelete}
+                            disabled={submitting}
+                            className="inline-flex h-10 items-center justify-center gap-2 px-5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-colors duration-fast disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                            <Trash2 size={16} aria-hidden="true" />
+                            {t("admin_category_delete", "Excluir categoria")}
+                        </button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </main>
     );
 }

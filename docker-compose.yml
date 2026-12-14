@@ -73,7 +73,7 @@ services:
 
   # ===========================================
   # MonexUp Frontend - React app (static build served by nginx)
-  # REACT_APP_* are baked in at build time: rebuild after changing them.
+  # VITE_* are baked in at build time: rebuild after changing them.
   # Build args override frontend/.env.production (vite build loads it; process.env wins).
   # ===========================================
   monexup-app:
@@ -81,12 +81,12 @@ services:
       context: ./frontend
       dockerfile: Dockerfile.dev
       args:
-        REACT_APP_API_URL: http://localhost:5000
-        REACT_APP_PROXYPAY_API_URL: ${PROXYPAY_API_URL}
-        REACT_APP_PROXYPAY_CLIENT_ID: ${PROXYPAY_CLIENT_ID}
-        REACT_APP_PROXYPAY_TENANT_ID: ${PROXYPAY_TENANT_ID:-monexup}
-        REACT_APP_LOFN_API_URL: ${LOFN_API_URL}
-        REACT_APP_DEDALO_API_URL: ${DEDALO_API_URL}
+        VITE_API_URL: http://localhost:5000
+        VITE_PROXYPAY_API_URL: ${PROXYPAY_API_URL}
+        VITE_PROXYPAY_CLIENT_ID: ${PROXYPAY_CLIENT_ID}
+        VITE_PROXYPAY_TENANT_ID: ${PROXYPAY_TENANT_ID:-monexup}
+        VITE_LOFN_API_URL: ${LOFN_API_URL}
+        VITE_DEDALO_API_URL: ${DEDALO_API_URL}
     container_name: monexup-app
     ports:
       - "3000:80"

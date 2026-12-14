@@ -1,7 +1,4 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Col from "react-bootstrap/esm/Col";
-import Container from "react-bootstrap/esm/Container";
-import Row from "react-bootstrap/esm/Row";
 import { faEnvelope, faUserCircle } from '@fortawesome/free-solid-svg-icons';
 import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { Link, useParams } from "react-router-dom";
@@ -27,11 +24,11 @@ export default function TeamPart(param: ITeamParam) {
 
     return (
         <>
-            <Container className="mb-3">
-                <Row>
-                    <Col md={12} className="text-center">
+            <div className="mx-auto w-full max-w-7xl px-4 mb-4">
+                <div className="flex flex-wrap">
+                    <div className="w-full text-center">
                         <div className="lc-block mb-1">
-                            <h2 className="display-2 mb-0">
+                            <h2 className="mb-0 text-5xl sm:text-6xl lg:text-7xl">
                                 <b>{param.loading ?
                                     <Skeleton />
                                     :
@@ -56,70 +53,70 @@ export default function TeamPart(param: ITeamParam) {
                                 </>
                             }</p>
                         </div>
-                    </Col>
-                </Row>
-                <Row className="pt-4">
+                    </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 pt-6">
                     {param.loading ?
                         <>
                             {[1, 2, 3, 4]?.map((index) => {
                                 return (
-                                    <Col md={3} className="text-center py-4">
+                                    <div key={index} className="text-center py-6">
                                         <div className="lc-block">
-                                            <Skeleton circle={true} className="mb-3" style={{ width: "10rem", height: "10rem" }} />
-                                            <h5><Skeleton /></h5>
-                                            <small className="text-secondary"><Skeleton /></small>
+                                            <Skeleton circle={true} className="mb-4" style={{ width: "10rem", height: "10rem" }} />
+                                            <h5 className="text-xl font-medium"><Skeleton /></h5>
+                                            <small className="text-muted-foreground"><Skeleton /></small>
                                         </div>
-                                        <div className="lc-block mt-2 border-top">
-                                            <a className="text-dark text-decoration-none" href="#">
+                                        <div className="lc-block mt-2 border-t border-mnx-neutral-200">
+                                            <a className="text-graphite-900 no-underline" href="#">
                                                 <FontAwesomeIcon icon={faEnvelope} />
                                             </a>
                                             &nbsp;
-                                            <a className="text-dark text-decoration-none" href="#">
+                                            <a className="text-graphite-900 no-underline" href="#">
                                                 <FontAwesomeIcon icon={faWhatsapp} />
                                             </a>
                                         </div>
-                                    </Col>
+                                    </div>
                                 );
                             })}
                         </>
                         :
                         <>
-                            {param.teams?.map((user) => {
+                            {param.teams?.map((user, index) => {
                                 return (
-                                    <Col md={3} className="text-center py-4">
+                                    <div key={index} className="text-center py-6">
                                         <div className="lc-block">
                                             {user.user?.imageUrl ?
                                                 <Link to={"/" + networkSlug + "/@/" + user.user?.slug}>
-                                                    <img alt="" src={user.user?.imageUrl} className="rounded-circle mb-3" style={{ width: "10rem", height: "10rem" }} />
+                                                    <img alt="" src={user.user?.imageUrl} className="rounded-full mb-4" style={{ width: "10rem", height: "10rem" }} />
                                                 </Link>
                                                 :
                                                 <Link to={"/" + networkSlug + "/@/" + user.user?.slug}>
-                                                    <FontAwesomeIcon icon={faUserCircle} size="8x" className="rounded-circle mb-3" style={{ height: "10rem" }} />
+                                                    <FontAwesomeIcon icon={faUserCircle} size="8x" className="rounded-full mb-4" style={{ height: "10rem" }} />
                                                 </Link>
                                             }
-                                            <h5>
+                                            <h5 className="text-xl font-medium">
                                                 <Link to={"/" + networkSlug + "/@/" + user.user?.slug}>
                                                     <strong>{user.user?.name}</strong>
                                                 </Link>
                                             </h5>
-                                            <small className="text-secondary" style={{ letterSpacing: "1px" }}>{showProfile(user, t)}</small>
+                                            <small className="text-muted-foreground" style={{ letterSpacing: "1px" }}>{showProfile(user, t)}</small>
                                         </div>
-                                        <div className="lc-block mt-2 border-top">
-                                            <a className="text-dark text-decoration-none" href="#">
+                                        <div className="lc-block mt-2 border-t border-mnx-neutral-200">
+                                            <a className="text-graphite-900 no-underline" href="#">
                                                 <FontAwesomeIcon icon={faEnvelope} />
                                             </a>
                                             &nbsp;
-                                            <a className="text-dark text-decoration-none" href="#">
+                                            <a className="text-graphite-900 no-underline" href="#">
                                                 <FontAwesomeIcon icon={faWhatsapp} />
                                             </a>
                                         </div>
-                                    </Col>
+                                    </div>
                                 );
                             })}
                         </>
                     }
-                </Row>
-            </Container>
+                </div>
+            </div>
         </>
     );
 }

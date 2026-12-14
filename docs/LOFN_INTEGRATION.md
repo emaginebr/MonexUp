@@ -33,7 +33,7 @@ Lofn__ApiURL=http://lofn-api:80
 ### Frontend (variável de ambiente)
 
 ```
-REACT_APP_LOFN_API_URL=http://localhost:5003
+VITE_LOFN_API_URL=http://localhost:5003
 ```
 
 ### Header de Tenant

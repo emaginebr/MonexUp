@@ -1,16 +1,10 @@
 import { useContext, useEffect, useState } from "react";
-import Col from "react-bootstrap/esm/Col";
 import { useTranslation } from "react-i18next";
-import Container from "react-bootstrap/esm/Container";
-import Row from "react-bootstrap/esm/Row";
-import Form from 'react-bootstrap/Form';
-import InputGroup from 'react-bootstrap/InputGroup';
 import AuthContext from "../../Contexts/Auth/AuthContext";
-import Button from "react-bootstrap/esm/Button";
-import Card from 'react-bootstrap/Card';
+import { Card, CardContent } from "../../Components/ui/card";
+import { Button } from "../../Components/ui/button";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBitcoinSign, faBoltLightning, faCheck, faClose, faEnvelope, faLock, faMailBulk, faSave, faSign, faSignIn, faSignInAlt, faTrash, faUser } from '@fortawesome/free-solid-svg-icons';
-import Table from "react-bootstrap/esm/Table";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import NetworkContext from "../../Contexts/Network/NetworkContext";
 import Skeleton from "react-loading-skeleton";
@@ -66,29 +60,29 @@ export default function CheckoutPage() {
         return (
             <>
                 <Card>
-                    <Card.Body className="text-center">
-                        <h3 className="text-center">{t("requestAccessPage.youAreApproved")}</h3>
+                    <CardContent className="p-4 text-center">
+                        <h3 className="mb-2 text-center text-2xl font-semibold">{t("requestAccessPage.youAreApproved")}</h3>
                         {networkContext.loading ?
-                            <p><Skeleton /></p>
+                            <p className="mb-4"><Skeleton /></p>
                             :
-                            <p>{t("requestAccessPage.welcomeTo_part1")}<strong>{networkContext.network?.name}</strong>{t("requestAccessPage.welcomeTo_part2")}</p>
+                            <p className="mb-4">{t("requestAccessPage.welcomeTo_part1")}<strong>{networkContext.network?.name}</strong>{t("requestAccessPage.welcomeTo_part2")}</p>
                         }
-                        <p>
+                        <p className="mb-4">
                             {t("requestAccessPage.requestApprovedInfo")}
                         </p>
-                        <p>
+                        <p className="mb-4">
                             {t("requestAccessPage.youCanNow")}
                         </p>
-                        <p>
+                        <p className="mb-4">
                             {t("requestAccessPage.everythingReady")}
                         </p>
-                        <div className="lc-block d-grid gap-3 d-md-block">
-                            <Button variant="primary" size="lg" className="me-md-2" onClick={(e) => {
+                        <div className="lc-block grid gap-4 md:block">
+                            <Button type="button" variant="primary" size="lg" className="md:mr-2" onClick={(e) => {
                                 e.preventDefault();
                                 navigate("/admin/dashboard");
                             }}><FontAwesomeIcon icon={faBoltLightning} fixedWidth /> {t("requestAccessPage.goToDashboard")}</Button>
                         </div>
-                    </Card.Body>
+                    </CardContent>
                 </Card>
             </>
         );
@@ -98,20 +92,20 @@ export default function CheckoutPage() {
         return (
             <>
                 <Card>
-                    <Card.Body className="text-center">
-                        <h3 className="text-center">{t("requestAccessPage.accessDenied")}</h3>
+                    <CardContent className="p-4 text-center">
+                        <h3 className="mb-2 text-center text-2xl font-semibold">{t("requestAccessPage.accessDenied")}</h3>
                         {networkContext.loading ?
-                            <p><Skeleton /></p>
+                            <p className="mb-4"><Skeleton /></p>
                             :
-                            <p>
+                            <p className="mb-4">
                                 {t("requestAccessPage.accessDeniedMessage_part1")}<strong>{networkContext.network?.name}</strong>
                                 {t("requestAccessPage.accessDeniedMessage_part2")}<strong>{t("requestAccessPage.notApproved")}</strong>.
                             </p>
                         }
-                        <p>
+                        <p className="mb-4">
                             {t("requestAccessPage.accessDeniedReason")}
                         </p>
-                    </Card.Body>
+                    </CardContent>
                 </Card>
             </>
         );
@@ -121,16 +115,16 @@ export default function CheckoutPage() {
         return (
             <>
                 <Card>
-                    <Card.Body>
-                        <h3 className="text-center">{t("requestAccessPage.requestSentSuccessfully")}</h3>
-                        <p>{t("requestAccessPage.requestSentSuccessInfo_part1")}<strong>{networkContext.network?.name}</strong>{t("requestAccessPage.requestSentSuccessInfo_part2")}</p>
-                        <p>
+                    <CardContent className="p-4">
+                        <h3 className="mb-2 text-center text-2xl font-semibold">{t("requestAccessPage.requestSentSuccessfully")}</h3>
+                        <p className="mb-4">{t("requestAccessPage.requestSentSuccessInfo_part1")}<strong>{networkContext.network?.name}</strong>{t("requestAccessPage.requestSentSuccessInfo_part2")}</p>
+                        <p className="mb-4">
                             {t("requestAccessPage.waitForApprovalInfo")}
                         </p>
-                        <p>
+                        <p className="mb-4">
                             <strong>{t("requestAccessPage.importantTag")}</strong>{t("requestAccessPage.pendingRequestInfo")}
                         </p>
-                    </Card.Body>
+                    </CardContent>
                 </Card>
             </>
         );
@@ -140,25 +134,25 @@ export default function CheckoutPage() {
         return (
             <>
                 <Card>
-                    <Card.Body className="text-center">
-                        <h3 className="text-center">{t("requestAccessPage.accessBlocked")}</h3>
+                    <CardContent className="p-4 text-center">
+                        <h3 className="mb-2 text-center text-2xl font-semibold">{t("requestAccessPage.accessBlocked")}</h3>
                         {networkContext.loading ?
-                            <p><Skeleton /></p>
+                            <p className="mb-4"><Skeleton /></p>
                             :
-                            <p>
+                            <p className="mb-4">
                                 {t("requestAccessPage.accessBlockedMessage_part1")}<strong>{networkContext.network?.name}</strong>{t("requestAccessPage.accessBlockedMessage_part2")}<strong>{t("requestAccessPage.blockedWord")}</strong>.
                             </p>
                         }
-                        <p>
+                        <p className="mb-4">
                             {t("requestAccessPage.accessBlockedReason")}
                         </p>
-                        <p>
+                        <p className="mb-4">
                             {t("requestAccessPage.accessBlockedConsequences")}
                         </p>
-                        <p>
+                        <p className="mb-4">
                             {t("requestAccessPage.contactManagerForBlocked")}
                         </p>
-                    </Card.Body>
+                    </CardContent>
                 </Card>
             </>
         );
@@ -190,36 +184,36 @@ export default function CheckoutPage() {
                 messageText={messageText}
                 onClose={() => setShowMessage(false)}
             ></MessageToast>
-            <Container className="py-4">
-                <Row>
-                    <Col md="6" className='offset-md-3'>
+            <div className="mx-auto w-full max-w-7xl px-4 py-6">
+                <div className="flex flex-wrap">
+                    <div className="w-full md:ml-[25%] md:w-1/2">
                         {networkContext.userNetwork ?
                             <>
                                 {MessageWithUserNetwork(networkContext.userNetwork?.status)}
                             </>
                             :
                             <>
-                                <h3 className="text-center">{networkContext.loading ? <Skeleton></Skeleton> : t("requestAccessPage.joinNetworkQuestion", { networkName: networkContext.network?.name })}</h3>
+                                <h3 className="mb-2 text-center text-2xl font-semibold">{networkContext.loading ? <Skeleton></Skeleton> : t("requestAccessPage.joinNetworkQuestion", { networkName: networkContext.network?.name })}</h3>
                                 <Card>
-                                    <Card.Body>
+                                    <CardContent className="p-4">
                                         {networkContext.loading ?
                                             <>
-                                                <p><Skeleton count={3}></Skeleton></p>
-                                                <p><Skeleton count={1}></Skeleton></p>
-                                                <p><Skeleton count={1}></Skeleton></p>
+                                                <p className="mb-4"><Skeleton count={3}></Skeleton></p>
+                                                <p className="mb-4"><Skeleton count={1}></Skeleton></p>
+                                                <p className="mb-4"><Skeleton count={1}></Skeleton></p>
                                             </>
                                             :
                                             <>
-                                                <p>
+                                                <p className="mb-4">
                                                     {t("requestAccessPage.byJoiningInfo")}
                                                 </p>
-                                                <p><strong>{t("requestAccessPage.noteTag")}</strong>{t("requestAccessPage.approvalInfo")}</p>
-                                                <p>{t("requestAccessPage.confirmRequestAccess")}</p>
+                                                <p className="mb-4"><strong>{t("requestAccessPage.noteTag")}</strong>{t("requestAccessPage.approvalInfo")}</p>
+                                                <p className="mb-4">{t("requestAccessPage.confirmRequestAccess")}</p>
                                             </>
                                         }
 
-                                        <div className="d-grid gap-2 d-md-flex justify-content-md-end">
-                                            <Button variant="primary" size="lg" onClick={async (e) => {
+                                        <div className="grid gap-2 md:flex md:justify-end">
+                                            <Button type="button" variant="primary" size="lg" onClick={async (e) => {
                                                 e.preventDefault();
                                                 let ret = await networkContext.requestAccess(networkContext.network?.networkId);
                                                 if (ret.sucesso) {
@@ -236,18 +230,18 @@ export default function CheckoutPage() {
                                                     <FontAwesomeIcon icon={faCheck} fixedWidth /> {t("requestAccessPage.yesIWantToJoin")}
                                                 </>
                                                 }</Button>
-                                            <Button variant="outline-secondary" size="lg" onClick={(e) => {
+                                            <Button type="button" variant="outline-secondary" size="lg" onClick={(e) => {
                                                 e.preventDefault();
                                                 navigate("/" + networkContext.network?.slug);
                                             }}><FontAwesomeIcon icon={faClose} fixedWidth /> {t("requestAccessPage.noGoBack")} </Button>
                                         </div>
-                                    </Card.Body>
+                                    </CardContent>
                                 </Card>
                             </>
                         }
-                    </Col>
-                </Row>
-            </Container>
+                    </div>
+                </div>
+            </div>
         </>
     );
 }

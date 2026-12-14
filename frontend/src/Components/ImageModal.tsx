@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from "react";
-import Button from 'react-bootstrap/Button';
-import Modal from 'react-bootstrap/Modal';
+import { Button } from './ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import ReactCrop, { Crop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import ImageContext from "../Contexts/Image/ImageContext";
@@ -123,13 +123,18 @@ function ImageModal(param: IImageModalParam) {
 
 
     return (
-        <Modal show={param.show} size="lg" onHide={param.onClose}>
-            <Modal.Header closeButton>
-                <Modal.Title>Upload Image</Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
-                <div>
-                    <input type="file" accept="image/*" onChange={onSelectFile} />
+        <Dialog open={param.show} onOpenChange={(open) => { if (!open) param.onClose(); }}>
+            <DialogContent size="lg" aria-describedby={undefined}>
+                <DialogHeader>
+                    <DialogTitle>Upload Image</DialogTitle>
+                </DialogHeader>
+                <div className="max-w-full overflow-auto">
+                    <input
+                        type="file"
+                        accept="image/*"
+                        onChange={onSelectFile}
+                        className="block w-full text-sm text-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-sm file:font-medium file:text-secondary-foreground hover:file:bg-graphite-100"
+                    />
                     {src && (
                         <ReactCrop
                             crop={crop}
@@ -140,22 +145,22 @@ function ImageModal(param: IImageModalParam) {
                         </ReactCrop>
                     )}
                 </div>
-            </Modal.Body>
-            <Modal.Footer>
-                <Button variant="secondary" onClick={param.onClose}>
-                    Close
-                </Button>
-                <Button variant="primary"
-                    disabled={imageContext.loading}
-                    onClick={async (e) => {
-                        e.preventDefault();
-                        await uploadImage();
-                        param.onClose();
-                    }}>
-                    {imageContext.loading ? "Saving..." : "Upload Photo"}
-                </Button>
-            </Modal.Footer>
-        </Modal>
+                <DialogFooter>
+                    <Button variant="secondary" onClick={param.onClose}>
+                        Close
+                    </Button>
+                    <Button
+                        disabled={imageContext.loading}
+                        onClick={async (e) => {
+                            e.preventDefault();
+                            await uploadImage();
+                            param.onClose();
+                        }}>
+                        {imageContext.loading ? "Saving..." : "Upload Photo"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }
 

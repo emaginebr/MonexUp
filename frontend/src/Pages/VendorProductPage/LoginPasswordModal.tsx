@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Modal from "react-bootstrap/Modal";
+import { Dialog, DialogContent, DialogTitle } from "../../Components/ui/dialog";
 import AuthContext from "../../Contexts/Auth/AuthContext";
 import { loginErrorKey } from "../../Infra/Validators/AccountValidators";
 
@@ -18,7 +18,7 @@ import { loginErrorKey } from "../../Infra/Validators/AccountValidators";
  *     remains tasteful over editorial cream because it shares the warm hue family
  *   - Inter as a system-safe display face that doesn't fight either Geist or Fraunces
  *
- * Visual moves vs. the previous bare-bootstrap version:
+ * Visual moves vs. the previous bare previous version:
  *   - Drop FontAwesome InputGroup chrome → leading 16px inline SVG glyphs inside
  *     each input, absolutely positioned, no separator squares
  *   - Hairline divider under the header, generous 28px body padding
@@ -81,20 +81,18 @@ export default function LoginPasswordModal({ show, onClose, onSuccess, initialEm
     };
 
     return (
-        <Modal
-            show={show}
-            onHide={handleClose}
-            centered
-            backdrop="static"
-            dialogClassName="vendor-login-modal"
-            contentClassName="vlm-content"
-            backdropClassName="vlm-backdrop"
-        >
+        <Dialog open={show} onOpenChange={(open) => { if (!open) handleClose(); }}>
+            <DialogContent
+                showClose={false}
+                aria-describedby={undefined}
+                onInteractOutside={(e) => e.preventDefault()}
+                className="vlm-content max-w-[440px] gap-0 rounded-[14px] p-0"
+            >
             <style dangerouslySetInnerHTML={{ __html: vendorLoginCss }} />
 
             <div className="vlm-shell">
                 <header className="vlm-header">
-                    <h2 className="vlm-title">{t("sign_in") || "Entrar"}</h2>
+                    <DialogTitle className="vlm-title">{t("sign_in") || "Entrar"}</DialogTitle>
                     <button
                         type="button"
                         className="vlm-close"
@@ -210,7 +208,8 @@ export default function LoginPasswordModal({ show, onClose, onSuccess, initialEm
                     </button>
                 </form>
             </div>
-        </Modal>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -219,10 +218,7 @@ export default function LoginPasswordModal({ show, onClose, onSuccess, initialEm
    so styles never leak into either vendor template or the rest of the app.
    ============================================================================ */
 const vendorLoginCss = `
-.vlm-backdrop.show { opacity: 1; background: rgba(26, 24, 18, 0.55); }
-
-.vendor-login-modal { max-width: 440px; }
-.vendor-login-modal .vlm-content {
+.vlm-content {
   --vlm-surface:   #FFF8F2;
   --vlm-ink:       #1A1812;
   --vlm-ink-soft:  #5A574F;
@@ -242,28 +238,29 @@ const vendorLoginCss = `
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--vlm-ink);
 }
-.vendor-login-modal .vlm-content *,
-.vendor-login-modal .vlm-content *::before,
-.vendor-login-modal .vlm-content *::after { box-sizing: border-box; }
+.vlm-content *,
+.vlm-content *::before,
+.vlm-content *::after { box-sizing: border-box; }
 
-.vendor-login-modal .vlm-shell { display: flex; flex-direction: column; }
+.vlm-content .vlm-shell { display: flex; flex-direction: column; }
 
-.vendor-login-modal .vlm-header {
+.vlm-content .vlm-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 22px 28px 18px;
   border-bottom: 1px solid var(--vlm-line);
 }
-.vendor-login-modal .vlm-title {
+.vlm-content .vlm-title {
   margin: 0;
+  font-family: inherit;
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.2;
   color: var(--vlm-ink);
 }
-.vendor-login-modal .vlm-close {
+.vlm-content .vlm-close {
   appearance: none;
   background: transparent;
   border: 0;
@@ -277,29 +274,29 @@ const vendorLoginCss = `
   cursor: pointer;
   transition: background-color .15s ease, color .15s ease;
 }
-.vendor-login-modal .vlm-close:hover:not(:disabled) {
+.vlm-content .vlm-close:hover:not(:disabled) {
   background: rgba(0, 0, 0, 0.05);
   color: var(--vlm-ink);
 }
-.vendor-login-modal .vlm-close:focus-visible {
+.vlm-content .vlm-close:focus-visible {
   outline: 2px solid var(--vlm-brand);
   outline-offset: 2px;
 }
-.vendor-login-modal .vlm-close:disabled { opacity: .5; cursor: not-allowed; }
+.vlm-content .vlm-close:disabled { opacity: .5; cursor: not-allowed; }
 
-.vendor-login-modal .vlm-body {
+.vlm-content .vlm-body {
   padding: 24px 28px 28px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.vendor-login-modal .vlm-field {
+.vlm-content .vlm-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.vendor-login-modal .vlm-label {
+.vlm-content .vlm-label {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -307,11 +304,11 @@ const vendorLoginCss = `
   color: var(--vlm-ink-soft);
 }
 
-.vendor-login-modal .vlm-input-wrap {
+.vlm-content .vlm-input-wrap {
   position: relative;
   display: block;
 }
-.vendor-login-modal .vlm-input-ico {
+.vlm-content .vlm-input-ico {
   position: absolute;
   top: 50%;
   left: 14px;
@@ -321,7 +318,7 @@ const vendorLoginCss = `
   pointer-events: none;
   transition: color .15s ease;
 }
-.vendor-login-modal .vlm-input {
+.vlm-content .vlm-input {
   width: 100%;
   height: 48px;
   padding: 0 14px 0 40px;
@@ -334,25 +331,25 @@ const vendorLoginCss = `
   outline: none;
   transition: border-color .15s ease, box-shadow .15s ease;
 }
-.vendor-login-modal .vlm-input::placeholder { color: var(--vlm-ink-mute); }
-.vendor-login-modal .vlm-input:hover:not(:disabled) {
+.vlm-content .vlm-input::placeholder { color: var(--vlm-ink-mute); }
+.vlm-content .vlm-input:hover:not(:disabled) {
   border-color: rgba(0, 0, 0, 0.2);
 }
-.vendor-login-modal .vlm-input:focus {
+.vlm-content .vlm-input:focus {
   border-color: var(--vlm-brand);
   box-shadow: 0 0 0 3px rgba(255, 106, 26, 0.18);
 }
-.vendor-login-modal .vlm-input:focus + .vlm-input-ico,
-.vendor-login-modal .vlm-input-wrap:focus-within .vlm-input-ico {
+.vlm-content .vlm-input:focus + .vlm-input-ico,
+.vlm-content .vlm-input-wrap:focus-within .vlm-input-ico {
   color: var(--vlm-brand);
 }
-.vendor-login-modal .vlm-input:disabled {
+.vlm-content .vlm-input:disabled {
   background: rgba(0, 0, 0, 0.04);
   color: var(--vlm-ink-soft);
   cursor: not-allowed;
 }
 
-.vendor-login-modal .vlm-error {
+.vlm-content .vlm-error {
   margin: 2px 0 0;
   padding: 10px 12px;
   border-radius: 10px;
@@ -363,7 +360,7 @@ const vendorLoginCss = `
   line-height: 1.45;
 }
 
-.vendor-login-modal .vlm-cta {
+.vlm-content .vlm-cta {
   margin-top: 8px;
   width: 100%;
   height: 52px;
@@ -383,18 +380,18 @@ const vendorLoginCss = `
   box-shadow: 0 10px 24px -10px rgba(255, 106, 26, 0.55);
   transition: background-color .15s ease, transform .12s ease, box-shadow .15s ease;
 }
-.vendor-login-modal .vlm-cta:hover:not(:disabled) {
+.vlm-content .vlm-cta:hover:not(:disabled) {
   background: var(--vlm-brand-ink);
   box-shadow: 0 14px 28px -10px rgba(255, 106, 26, 0.65);
 }
-.vendor-login-modal .vlm-cta:active:not(:disabled) { transform: translateY(1px); }
-.vendor-login-modal .vlm-cta:focus-visible {
+.vlm-content .vlm-cta:active:not(:disabled) { transform: translateY(1px); }
+.vlm-content .vlm-cta:focus-visible {
   outline: 2px solid var(--vlm-brand);
   outline-offset: 3px;
 }
-.vendor-login-modal .vlm-cta:disabled { opacity: .6; cursor: not-allowed; box-shadow: none; }
+.vlm-content .vlm-cta:disabled { opacity: .6; cursor: not-allowed; box-shadow: none; }
 
-.vendor-login-modal .vlm-secondary {
+.vlm-content .vlm-secondary {
   appearance: none;
   background: transparent;
   border: 0;
@@ -408,13 +405,13 @@ const vendorLoginCss = `
   border-radius: 8px;
   transition: color .15s ease, background-color .15s ease;
 }
-.vendor-login-modal .vlm-secondary:hover:not(:disabled) {
+.vlm-content .vlm-secondary:hover:not(:disabled) {
   color: var(--vlm-ink);
   background: rgba(0, 0, 0, 0.04);
 }
-.vendor-login-modal .vlm-secondary:focus-visible {
+.vlm-content .vlm-secondary:focus-visible {
   outline: 2px solid var(--vlm-brand);
   outline-offset: 2px;
 }
-.vendor-login-modal .vlm-secondary:disabled { opacity: .5; cursor: not-allowed; }
+.vlm-content .vlm-secondary:disabled { opacity: .5; cursor: not-allowed; }
 `;

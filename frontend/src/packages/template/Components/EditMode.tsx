@@ -2,10 +2,12 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowDown, faArrowUp, faEdit, faImagePortrait, faPlus, faTrash, faUpload } from "@fortawesome/free-solid-svg-icons";
 import { ReactNode, useContext, useState } from 'react';
-import Button, { ButtonProps } from 'react-bootstrap/esm/Button';
-import Modal from 'react-bootstrap/Modal';
-import Form from 'react-bootstrap/Form';
-import InputGroup from 'react-bootstrap/InputGroup';
+import { Button, ButtonProps } from '../../../Components/ui/button';
+import { Input } from '../../../Components/ui/input';
+import { Label } from '../../../Components/ui/label';
+import { Select } from '../../../Components/ui/select';
+import { InputGroup, InputGroupText } from '../../../Components/ui/input-group';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../../Components/ui/dialog';
 import { getTemplatePartTitle, partEnumToStr, WebsitePartEnum } from './TemplateUtils';
 import TemplatePartInfo from '../DTO/TemplatePartInfo';
 import TemplateContext from '../Contexts/TemplateContext';
@@ -34,6 +36,7 @@ interface IEditModeTextProps {
 };
 
 interface IEditModeBtnProps extends ButtonProps {
+    href?: string;
     name: string;
     value: string;
     isEditing?: boolean;
@@ -161,7 +164,11 @@ const Text: React.FC<IEditModeTextProps> = ({ name, value, isEditing = true, onE
     )
 };
 
-const Btn: React.FC<IEditModeBtnProps> = ({ name, value, isEditing = true, onErrorMessage, ...rest }) => {
+const Btn: React.FC<IEditModeBtnProps> = ({ name, value, isEditing = true, onErrorMessage, href, ...rest }) => {
+
+    const renderButton = () => href
+        ? <Button asChild {...rest}><a href={href}>{value ?? name}</a></Button>
+        : <Button {...rest}>{value ?? name}</Button>;
 
     const [showModal, setShowModal] = useState<boolean>(false);
 
@@ -176,9 +183,7 @@ const Btn: React.FC<IEditModeBtnProps> = ({ name, value, isEditing = true, onErr
     };
 
     if (!isEditing) {
-        return (
-            <Button {...rest}>{value ?? name}</Button>
-        );
+        return renderButton();
     }
     return (
         <>
@@ -199,7 +204,7 @@ const Btn: React.FC<IEditModeBtnProps> = ({ name, value, isEditing = true, onErr
                 onClose={() => setShowModal(false)}
             />
             <div className="editmode-text">
-                <Button {...rest}>{value ?? name}</Button>
+                {renderButton()}
                 <a href="#" onClick={ async (e) => {
                     e.preventDefault();
                     let ret = await templateContext.getVariable(name);
@@ -232,6 +237,7 @@ const Img: React.FC<IEditModeImgProps> = ({ name, defaultSrc, isEditing = true, 
             />
             <div className="editmode-img">
                 <Button variant='success'
+                    size="icon"
                     className="editmode-upload-btn"
                     onClick={(e) => {
                         e.preventDefault();
@@ -248,19 +254,20 @@ const Img: React.FC<IEditModeImgProps> = ({ name, defaultSrc, isEditing = true, 
 const EditModeModal = (param: IEditModeModalPartProps) => {
 
     return (
-        <Modal show={param.show} onHide={() => param.onClose()}>
-            <Modal.Header closeButton>
-                <Modal.Title>Edit Web Part</Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
-                <Form>
-                    <Form.Group className="mb-3">
-                        <Form.Label>Website Part:</Form.Label>
+        <Dialog open={param.show} onOpenChange={(open) => { if (!open) param.onClose(); }}>
+            <DialogContent size="md" aria-describedby={undefined} className="z-[10000]">
+            <DialogHeader>
+                <DialogTitle>Edit Web Part</DialogTitle>
+            </DialogHeader>
+            <div>
+                <form onSubmit={(e) => e.preventDefault()}>
+                    <div className="mb-4">
+                        <Label htmlFor="editmode-part-select" className="mb-2 block">Website Part:</Label>
                         <InputGroup>
-                            <InputGroup.Text>
+                            <InputGroupText>
                                 <FontAwesomeIcon icon={faImagePortrait} fixedWidth />
-                            </InputGroup.Text>
-                            <Form.Select size="lg"
+                            </InputGroupText>
+                            <Select id="editmode-part-select" className="h-14 min-w-0 flex-1"
                                 value={param.part?.partKey}
                                 onChange={(e) => {
                                     param.setPart({
@@ -275,12 +282,12 @@ const EditModeModal = (param: IEditModeModalPartProps) => {
                                         </option>
                                     );
                                 })}
-                            </Form.Select>
+                            </Select>
                         </InputGroup>
-                    </Form.Group>
-                </Form>
-            </Modal.Body>
-            <Modal.Footer>
+                    </div>
+                </form>
+            </div>
+            <DialogFooter>
                 <Button variant="secondary" onClick={() => param.onClose()}>
                     Close
                 </Button>
@@ -291,26 +298,28 @@ const EditModeModal = (param: IEditModeModalPartProps) => {
                     }}>
                     {param.loading ? "Saving..." : "Save"}
                 </Button>
-            </Modal.Footer>
-        </Modal>
+            </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 };
 
 const EditModeTextModal = (param: IEditModeModalVarProps) => {
 
     return (
-        <Modal show={param.show} onHide={() => param.onClose()}>
-            <Modal.Header closeButton>
-                <Modal.Title>Change Text</Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
-                <Form>
-                    <Form.Group className="mb-3">
+        <Dialog open={param.show} onOpenChange={(open) => { if (!open) param.onClose(); }}>
+            <DialogContent size="md" aria-describedby={undefined} className="z-[10000]">
+            <DialogHeader>
+                <DialogTitle>Change Text</DialogTitle>
+            </DialogHeader>
+            <div>
+                <form onSubmit={(e) => e.preventDefault()}>
+                    <div className="mb-4">
                         <InputGroup>
-                            <InputGroup.Text>
-                                <img src={process.env.PUBLIC_URL + "/flags/gb.svg"} style={{ width: "21px", height: "21px" }} alt="" />
-                            </InputGroup.Text>
-                            <Form.Control type="text"
+                            <InputGroupText>
+                                <img src={import.meta.env.BASE_URL + "flags/gb.svg"} className="size-[21px]" alt="" />
+                            </InputGroupText>
+                            <Input type="text" className="min-w-0 flex-1"
                                 placeholder="Ingl&#234;s"
                                 value={param.vars?.english}
                                 onChange={(e) => {
@@ -320,13 +329,13 @@ const EditModeTextModal = (param: IEditModeModalVarProps) => {
                                     });
                                 }} />
                         </InputGroup>
-                    </Form.Group>
-                    <Form.Group className="mb-3">
+                    </div>
+                    <div className="mb-4">
                         <InputGroup>
-                            <InputGroup.Text>
-                                <img src={process.env.PUBLIC_URL + "/flags/fr.svg"} style={{ width: "21px", height: "21px" }} alt="" />
-                            </InputGroup.Text>
-                            <Form.Control type="text"
+                            <InputGroupText>
+                                <img src={import.meta.env.BASE_URL + "flags/fr.svg"} className="size-[21px]" alt="" />
+                            </InputGroupText>
+                            <Input type="text" className="min-w-0 flex-1"
                                 placeholder="Franc&#234;s"
                                 value={param.vars?.french}
                                 onChange={(e) => {
@@ -336,13 +345,13 @@ const EditModeTextModal = (param: IEditModeModalVarProps) => {
                                     });
                                 }} />
                         </InputGroup>
-                    </Form.Group>
-                    <Form.Group className="mb-3">
+                    </div>
+                    <div className="mb-4">
                         <InputGroup>
-                            <InputGroup.Text>
-                                <img src={process.env.PUBLIC_URL + "/flags/es.svg"} style={{ width: "21px", height: "21px" }} alt="" />
-                            </InputGroup.Text>
-                            <Form.Control type="text"
+                            <InputGroupText>
+                                <img src={import.meta.env.BASE_URL + "flags/es.svg"} className="size-[21px]" alt="" />
+                            </InputGroupText>
+                            <Input type="text" className="min-w-0 flex-1"
                                 placeholder="Espanhol"
                                 value={param.vars?.spanish}
                                 onChange={(e) => {
@@ -352,13 +361,13 @@ const EditModeTextModal = (param: IEditModeModalVarProps) => {
                                     });
                                 }} />
                         </InputGroup>
-                    </Form.Group>
-                    <Form.Group className="mb-3">
+                    </div>
+                    <div className="mb-4">
                         <InputGroup>
-                            <InputGroup.Text>
-                                <img src={process.env.PUBLIC_URL + "/flags/br.svg"} style={{ width: "21px", height: "21px" }} alt="" />
-                            </InputGroup.Text>
-                            <Form.Control type="text"
+                            <InputGroupText>
+                                <img src={import.meta.env.BASE_URL + "flags/br.svg"} className="size-[21px]" alt="" />
+                            </InputGroupText>
+                            <Input type="text" className="min-w-0 flex-1"
                                 placeholder="Portugu&#234;s"
                                 value={param.vars?.portuguese}
                                 onChange={(e) => {
@@ -368,10 +377,10 @@ const EditModeTextModal = (param: IEditModeModalVarProps) => {
                                     });
                                 }} />
                         </InputGroup>
-                    </Form.Group>
-                </Form>
-            </Modal.Body>
-            <Modal.Footer>
+                    </div>
+                </form>
+            </div>
+            <DialogFooter>
                 <Button variant="secondary" onClick={() => param.onClose()}>
                     Close
                 </Button>
@@ -382,26 +391,28 @@ const EditModeTextModal = (param: IEditModeModalVarProps) => {
                     }}>
                     {param.loading ? "Saving..." : "Save"}
                 </Button>
-            </Modal.Footer>
-        </Modal>
+            </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 };
 
 const EditModeUploadModal = (param: IEditModeModalProps) => {
 
     return (
-        <Modal show={param.show} onHide={() => param.onClose()}>
-            <Modal.Header closeButton>
-                <Modal.Title>Upload Image</Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
-                <Form>
-                    <Form.Group className="mb-3">
-                        <Form.Control type="file" />
-                    </Form.Group>
-                </Form>
-            </Modal.Body>
-            <Modal.Footer>
+        <Dialog open={param.show} onOpenChange={(open) => { if (!open) param.onClose(); }}>
+            <DialogContent size="md" aria-describedby={undefined} className="z-[10000]">
+            <DialogHeader>
+                <DialogTitle>Upload Image</DialogTitle>
+            </DialogHeader>
+            <div>
+                <form onSubmit={(e) => e.preventDefault()}>
+                    <div className="mb-4">
+                        <Input type="file" aria-label="Upload Image" />
+                    </div>
+                </form>
+            </div>
+            <DialogFooter>
                 <Button variant="secondary" onClick={() => param.onClose()}>
                     Close
                 </Button>
@@ -411,8 +422,9 @@ const EditModeUploadModal = (param: IEditModeModalProps) => {
                     }}>
                     Upload
                 </Button>
-            </Modal.Footer>
-        </Modal>
+            </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 };
 
@@ -460,9 +472,9 @@ const EditMode: React.FC<IEditModeProps> & {
                 acceptableParts={acceptableParts}
             />
             <section className="editmode">
-                <div className="flex-column editmode-bar">
+                <div className="flex flex-col editmode-bar">
                     <div className="lc-block text-center mb-1">
-                        <Button variant="primary" onClick={async (e) => {
+                        <Button variant="primary" size="icon" onClick={async (e) => {
                             e.preventDefault();
                             if (part) {
                                 let ret = await templateContext.movePartUp(part.partId);
@@ -477,7 +489,7 @@ const EditMode: React.FC<IEditModeProps> & {
                         </Button>
                     </div>
                     <div className="lc-block text-center mb-1">
-                        <Button variant="primary" onClick={(e) => {
+                        <Button variant="primary" size="icon" onClick={(e) => {
                             e.preventDefault();
                             templateContext.setPart(part);
                             setShowModal(true);
@@ -486,7 +498,7 @@ const EditMode: React.FC<IEditModeProps> & {
                         </Button>
                     </div>
                     <div className="lc-block text-center mb-1">
-                        <Button variant="danger" onClick={async (e) => {
+                        <Button variant="danger" size="icon" onClick={async (e) => {
                             e.preventDefault();
                             if (part) {
                                 let ret = await templateContext.deletePart(part.partId);
@@ -501,7 +513,7 @@ const EditMode: React.FC<IEditModeProps> & {
                         </Button>
                     </div>
                     <div className="lc-block text-center mb-1">
-                        <Button variant="primary" onClick={async (e) => {
+                        <Button variant="primary" size="icon" onClick={async (e) => {
                             e.preventDefault();
                             if (part) {
                                 let ret = await templateContext.movePartDown(part.partId);

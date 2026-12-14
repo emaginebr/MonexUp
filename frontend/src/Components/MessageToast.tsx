@@ -1,10 +1,14 @@
-import Toast from 'react-bootstrap/Toast';
-import ToastContainer from 'react-bootstrap/ToastContainer';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faInfo, faQuestionCircle, faWarning } from '@fortawesome/free-solid-svg-icons';
+import { useEffect, useRef } from 'react';
+import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { MessageToastEnum } from '../DTO/Enum/MessageToastEnum';
-import Button from 'react-bootstrap/esm/Button';
+import { Button } from './ui/button';
 
+/**
+ * MessageToast — fachada declarativa sobre o `sonner` (o `<Toaster />` fica em App.tsx).
+ * Mantem a API historica: ao `showMessage` virar true dispara o toast; `onClose`
+ * e chamado quando o toast e dispensado (fechar/timeout/Yes/No).
+ */
 interface IMessageToastParam {
   dialog: MessageToastEnum;
   showMessage: boolean;
@@ -14,62 +18,81 @@ interface IMessageToastParam {
   onNo?: () => void;
 }
 
-const showTitle = (dialog: MessageToastEnum) => {
-  switch (dialog) {
-    case MessageToastEnum.Error:
-      return (
-        <>
-          <FontAwesomeIcon className='text-danger' icon={faWarning} />&nbsp;
-          <strong className="me-auto">Error</strong>
-        </>
-      );
-    case MessageToastEnum.Success:
-      return (
-        <>
-          <FontAwesomeIcon className='text-success' icon={faWarning} />&nbsp;
-          <strong className="me-auto">Success</strong>
-        </>
-      );
-    case MessageToastEnum.Information:
-      return (
-        <>
-          <FontAwesomeIcon className='text-info' icon={faInfo} />&nbsp;
-          <strong className="me-auto">Information</strong>
-        </>
-      );
-    case MessageToastEnum.Confirmation:
-      return (
-        <>
-          <FontAwesomeIcon className='text-info' icon={faQuestionCircle} />&nbsp;
-          <strong className="me-auto">Confirmation</strong>
-        </>
-      );
-  }
-};
+const AUTO_CLOSE_MS = 10000;
 
-export default function MessageToast(param: IMessageToastParam) {
+export default function MessageToast(param: IMessageToastParam): null {
+  const { t } = useTranslation();
+  const paramRef = useRef(param);
+  paramRef.current = param;
 
-  return (
-    <ToastContainer
-      className="p-3"
-      position="bottom-end"
-      style={{ zIndex: 9999 }}
-    >
-      <Toast animation={true} onClose={param.onClose} show={param.showMessage} delay={10000} autohide>
-        <Toast.Header closeButton={true}>
-          {showTitle(param.dialog)}
-        </Toast.Header>
-        <Toast.Body>
-          {param.messageText}
-          {param.dialog === MessageToastEnum.Confirmation &&
-            <div className="mt-2 pt-2 border-top">
-              <Button variant="primary" size="sm" onClick={param.onYes}>Yes</Button>
-              &nbsp;
-              <Button variant="outline-secondary" size="sm" onClick={param.onNo}>No</Button>
-            </div>
-          }
-        </Toast.Body>
-      </Toast>
-    </ToastContainer>
-  );
+  useEffect(() => {
+    if (!param.showMessage) {
+      return;
+    }
+    const { dialog, messageText } = paramRef.current;
+    let active = true;
+    const handleClose = () => {
+      if (active) {
+        paramRef.current.onClose();
+      }
+    };
+    let id: string | number;
+
+    if (dialog === MessageToastEnum.Confirmation) {
+      id = toast(messageText, {
+        duration: Infinity,
+        onDismiss: handleClose,
+        onAutoClose: handleClose,
+        action: (
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              className="h-8 px-3"
+              onClick={() => {
+                paramRef.current.onYes?.();
+                toast.dismiss(id);
+              }}
+            >
+              {t('toast_yes')}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 px-3"
+              onClick={() => {
+                paramRef.current.onNo?.();
+                toast.dismiss(id);
+              }}
+            >
+              {t('toast_no')}
+            </Button>
+          </div>
+        ),
+      });
+      return () => {
+        active = false;
+        toast.dismiss(id);
+      };
+    }
+
+    const options = { duration: AUTO_CLOSE_MS, onDismiss: handleClose, onAutoClose: handleClose };
+    switch (dialog) {
+      case MessageToastEnum.Error:
+        id = toast.error(messageText, options);
+        break;
+      case MessageToastEnum.Success:
+        id = toast.success(messageText, options);
+        break;
+      default:
+        id = toast.info(messageText, options);
+        break;
+    }
+    return () => {
+      active = false;
+      toast.dismiss(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [param.showMessage, param.messageText, param.dialog]);
+
+  return null;
 }

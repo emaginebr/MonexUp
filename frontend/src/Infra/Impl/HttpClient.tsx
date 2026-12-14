@@ -9,7 +9,7 @@ import i18n from "i18next";
 /** Route the user is sent to after a 401 on an authenticated call. */
 export const LOGIN_ROUTE = "/login";
 
-const isDev = process.env.REACT_APP_PRODUCTION === "0";
+const isDev = import.meta.env.VITE_PRODUCTION === "0";
 
 function extractMessage(data: any): string {
   if (data === null || data === undefined) return "";

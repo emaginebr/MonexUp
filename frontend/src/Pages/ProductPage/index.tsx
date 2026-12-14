@@ -1,7 +1,4 @@
 import { useContext, useEffect, useState } from "react";
-import Col from "react-bootstrap/esm/Col";
-import Container from "react-bootstrap/esm/Container";
-import Row from "react-bootstrap/esm/Row";
 import { useParams } from "react-router-dom";
 import ProductContext from "../../Contexts/Product/ProductContext";
 import { MessageToastEnum } from "../../DTO/Enum/MessageToastEnum";
@@ -107,11 +104,11 @@ export default function ProductPage() {
                 messageText={messageText}
                 onClose={() => setShowMessage(false)}
             ></MessageToast>
-            <Container>
-                <Row>
-                    <Col md="12" className="py-4">
-                        <Row>
-                            <Col md={8}>
+            <div className="mx-auto w-full max-w-7xl px-4">
+                <div className="flex flex-wrap">
+                    <div className="w-full py-6">
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+                            <div className="md:col-span-8">
                                 <EditMode.New isEditing={templateContext.editMode} acceptableParts={ACCEPTABLE_PARTS} />
                                 {templateContext.loading && <SkeletonPage />}
                                 {templateContext.page?.parts.map((part) => {
@@ -121,8 +118,8 @@ export default function ProductPage() {
                                         </>
                                     )
                                 })}
-                            </Col>
-                            <Col md={4}>
+                            </div>
+                            <div className="md:col-span-4">
                                 {authContext.sessionInfo ?
                                     <PixPaymentForm
                                         productSlug={productSlug}
@@ -138,12 +135,12 @@ export default function ProductPage() {
                                         throwError(msgError)
                                     } />
                                 }
-                            </Col>
-                        </Row>
+                            </div>
+                        </div>
 
-                    </Col>
-                </Row>
-            </Container>
+                    </div>
+                </div>
+            </div>
         </>
     );
 }
