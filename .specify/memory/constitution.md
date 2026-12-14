@@ -1,5 +1,10 @@
 <!--
 Sync Impact Report
+- Version change: 2.2.1 → 2.2.2 (PATCH — 2026-12-14)
+- Resolved: TODO(vite) — frontend em Vite 6.x (Vitest 3.x) (spec 020).
+- Templates: nenhum template afetado ✅.
+- Deferred TODOs: TODO(auth-integracoes), TODO(api-vendas).
+
 - Version change: 2.2.0 → 2.2.1 (PATCH — 2026-12-14)
 - Modified: IV. Responsabilidades dos Agentes — regra explícita para o `/speckit.implement`: tarefas
   de `backend/` com o `dotnet-developer`, de `frontend/` com o `react-developer` (demais pastas com o
@@ -399,7 +404,6 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
   respondem 503 (spec 013, FR-015). Definir a credencial de serviço do MonexUp no ProxyPay.
 - TODO(api-vendas): as interações de venda de produtos (catálogo, pedido, cobrança) serão feitas
   por uma API futura, a definir. Até lá não há venda de produto pelo MonexUp.
-- TODO(vite): atualizar Vite 5.x para 6.x.
 
 ---
 
@@ -412,4 +416,4 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
 
-**Version**: 2.2.1 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-14
+**Version**: 2.2.2 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-14
