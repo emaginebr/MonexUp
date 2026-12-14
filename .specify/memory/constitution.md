@@ -149,7 +149,7 @@ Domínios abaixo pertencem a projetos externos e **NUNCA** são implementados ne
 - Todas as requisições para APIs externas enviam o header `X-Tenant-Id: monexup`.
 - Detalhes em `docs/LOFN_INTEGRATION.md` e `docs/DEDALO_INTEGRATION.md`.
 - zTools é legado e **NÃO** pode ser usado: armazenamento de arquivos pela skill `dotnet-s3`
-  (`IS3AppService`; DigitalOcean Spaces em produção, MinIO no Docker local) e email pela skill
+  (`IS3AppService`; DigitalOcean Spaces em todos os ambientes, pasta `monexup-dev` no local) e email pela skill
   `dotnet-mailersend` (`IMailerSendAppService`). Slugs e validação de documento são helpers locais.
 
 ## Backend (`backend/`)
@@ -355,7 +355,7 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   de admin.
 - Sem TLS no Ingress (HTTPS termina na Cloudflare); a aplicação confia em forwarded headers.
 - Toda alteração no cluster ou nos secrets exige confirmação explícita do usuário.
-- Ambiente local: `docker-compose.yml` (API, PostgreSQL, MinIO e frontend) via WSL2, conforme `dotnet-env`.
+- Ambiente local: `docker-compose.yml` (API, PostgreSQL e frontend) via WSL2, conforme `dotnet-env`.
 
 ---
 

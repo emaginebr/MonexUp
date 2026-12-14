@@ -38,7 +38,7 @@ Frontend:
 - i18next (pt, en, es, fr)
 
 Integrações externas:
-- Storage S3 (DigitalOcean Spaces / MinIO local) — use a skill dotnet-s3
+- Storage S3 (DigitalOcean Spaces) — use a skill dotnet-s3
 - Email via MailerSend — use a skill dotnet-mailersend
 - ProxyPay (pagamentos, use o pacote npm proxypay-react)
     - Se preciso consulte o diretório c:/repos/ProxyPay/ProxyPay para o backend e c:/repos/ProxyPay/proxypay-react para o frontend
