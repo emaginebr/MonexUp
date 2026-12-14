@@ -4,9 +4,7 @@ import NetworkContext from "../../Contexts/Network/NetworkContext";
 import UserContext from "../../Contexts/User/UserContext";
 import { MessageToastEnum } from "../../DTO/Enum/MessageToastEnum";
 import MessageToast from "../../Components/MessageToast";
-import { ProfilePart, ProductListPart, TemplateContext, strToPartEnum, WebsitePartEnum, EditMode, Plan3ColsPart } from "../../packages/template";
-import ProductContext from "../../Contexts/Product/ProductContext";
-import ProductSearchParam from "../../DTO/Domain/ProductSearchParam";
+import { ProfilePart, TemplateContext, strToPartEnum, WebsitePartEnum, EditMode } from "../../packages/template";
 import TemplatePartInfo from "../../packages/template/DTO/TemplatePartInfo";
 import SkeletonPage from "../../Components/SkeletonPage";
 
@@ -18,7 +16,6 @@ export default function SellerPage() {
 
     const networkContext = useContext(NetworkContext);
     const userContext = useContext(UserContext);
-    const productContext = useContext(ProductContext);
     const templateContext = useContext(TemplateContext);
 
     const [dialog, setDialog] = useState<MessageToastEnum>(MessageToastEnum.Error);
@@ -31,26 +28,8 @@ export default function SellerPage() {
         setShowMessage(true);
     };
 
-    const searchProducts = (pageNum: number) => {
-        let param: ProductSearchParam;
-        param = {
-            ...param,
-            networkSlug: networkSlug,
-            userSlug: sellerSlug,
-            keyword: "",
-            onlyActive: true,
-            pageNum: pageNum
-        };
-        productContext.search(param).then((ret) => {
-            if (!ret.sucesso) {
-                throwError(ret.mensagemErro);
-            }
-        });
-    };
-
     const ACCEPTABLE_PARTS: WebsitePartEnum[] = [
-        WebsitePartEnum.PROFILE01,
-        WebsitePartEnum.PLAN_3_COLS, WebsitePartEnum.PRODUCT_LIST_WITH_3_COLS
+        WebsitePartEnum.PROFILE01
     ];
 
     const TemplatePart = (part: TemplatePartInfo) => {
@@ -65,36 +44,6 @@ export default function SellerPage() {
                                 userNetwork={networkContext.seller}
                                 isEditing={templateContext.editMode}
                                 variables={templateContext.page?.variables}
-                            />
-                        </EditMode>
-                        <hr />
-                    </>
-                );
-            case WebsitePartEnum.PLAN_3_COLS:
-                return (
-                    <>
-                        <EditMode part={part} isEditing={templateContext.editMode} acceptableParts={ACCEPTABLE_PARTS}>
-                            <Plan3ColsPart
-                                loading={productContext.loadingSearch}
-                                products={productContext.searchResult?.products}
-                                isEditing={templateContext.editMode}
-                                variables={templateContext.page?.variables}
-                            />
-                        </EditMode>
-                        <hr />
-                    </>
-                );
-            case WebsitePartEnum.PRODUCT_LIST_WITH_3_COLS:
-                return (
-                    <>
-                        <EditMode part={part} isEditing={templateContext.editMode} acceptableParts={ACCEPTABLE_PARTS}>
-                            <ProductListPart
-                                loading={productContext.loadingSearch}
-                                networkSlug={networkSlug}
-                                isEditing={templateContext.editMode}
-                                variables={templateContext.page?.variables}
-                                ProductResult={productContext.searchResult}
-                                onChangePage={(pageNum) => searchProducts(pageNum)}
                             />
                         </EditMode>
                         <hr />
@@ -116,15 +65,6 @@ export default function SellerPage() {
                     throwError(ret.mensagemErro);
                 }
             });
-            /*
-            productContext.listByNetworkSlug(networkSlug).then((ret) => {
-                if (!ret.sucesso) {
-                    throwError(ret.mensagemErro);
-                    return;
-                }
-            });
-            */
-            searchProducts(1);
         }
         else {
             userContext.getBySlug(sellerSlug).then((ret) => {
@@ -132,7 +72,6 @@ export default function SellerPage() {
                     throwError(ret.mensagemErro);
                 }
             });
-            searchProducts(1);
         }
     }, []);
 

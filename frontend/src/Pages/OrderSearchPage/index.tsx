@@ -166,7 +166,7 @@ export default function OrderSearchPage() {
       order.user?.name ?? "",
       order.user?.email ?? "",
       order.seller?.name ?? "",
-      ...(order.items?.map((it) => it.product?.name ?? "") ?? []),
+      ...(order.items?.map((it) => `produto ${it.productId}`) ?? []),
     ]
       .join(" ")
       .toLowerCase();

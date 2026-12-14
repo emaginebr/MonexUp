@@ -1,5 +1,4 @@
-using MonexUp.DTO.Lofn;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace MonexUp.DTO.Order
 {
@@ -20,7 +19,5 @@ namespace MonexUp.DTO.Order
         /// </summary>
         [JsonPropertyName("amount")]
         public decimal? Amount { get; set; }
-        [JsonPropertyName("product")]
-        public LofnProductInfo Product { get; set; }
     }
 }

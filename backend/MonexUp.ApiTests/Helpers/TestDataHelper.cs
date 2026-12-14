@@ -1,9 +1,7 @@
-using MonexUp.DTO.Network;
+﻿using MonexUp.DTO.Network;
 using MonexUp.DTO.Order;
 using MonexUp.DTO.Invoice;
-using MonexUp.DTO.ProductLink;
 using MonexUp.DTO.Profile;
-using MonexUp.DTO.Payment;
 
 namespace MonexUp.ApiTests.Helpers
 {
@@ -131,56 +129,6 @@ namespace MonexUp.ApiTests.Helpers
                 Commission = 5.0,
                 Level = 1,
                 Members = 10
-            };
-        }
-
-        public static PixPaymentRequest CreatePixPaymentRequest(
-            string? documentId = null,
-            string? productSlug = null,
-            string? networkSlug = null,
-            string? sellerSlug = null,
-            string? cellphone = null)
-        {
-            return new PixPaymentRequest
-            {
-                DocumentId = documentId ?? "11144477735",
-                ProductSlug = productSlug,
-                NetworkSlug = networkSlug,
-                SellerSlug = sellerSlug,
-                Cellphone = cellphone ?? "11999998888"
-            };
-        }
-
-        public static object CreateLofnStorePayload(string? name = null)
-        {
-            var uniqueId = Guid.NewGuid().ToString("N")[..8];
-            return new { name = name ?? $"Test Store {uniqueId}" };
-        }
-
-        public static object CreateLofnProductPayload(string? name = null)
-        {
-            var uniqueId = Guid.NewGuid().ToString("N")[..8];
-            return new
-            {
-                name = name ?? $"Test Product {uniqueId}",
-                description = "Product created from MonexUp.ApiTests",
-                price = 49.90,
-                discount = 0.0,
-                frequency = 0,
-                limit = 0,
-                status = 1, // ProductStatusEnum.Active
-                productType = 1, // ProductTypeEnum.Physical
-                featured = false
-            };
-        }
-
-        public static ProductLinkInsertInfo CreateProductLinkInsertInfo(long lofnProductId, long networkId, long userId)
-        {
-            return new ProductLinkInsertInfo
-            {
-                LofnProductId = lofnProductId,
-                NetworkId = networkId,
-                UserId = userId
             };
         }
     }

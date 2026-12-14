@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -46,74 +46,6 @@ namespace MonexUp.Infra.AppServices
 
         private string BuildUri(string path) =>
             $"{_settings.ApiUrl.TrimEnd('/')}/{path.TrimStart('/')}";
-
-        public async Task<ProxyPayQRCodeResponse> CreateQRCodeAsync(ProxyPayQRCodeRequest request)
-        {
-            try
-            {
-                var client = CreateClient();
-
-                var payload = new
-                {
-                    clientId = request.ClientId,
-                    customer = new
-                    {
-                        name = request.CustomerName,
-                        email = request.CustomerEmail,
-                        documentId = request.CustomerDocumentId,
-                        cellphone = request.CustomerCellphone
-                    },
-                    items = request.Items?.ConvertAll(item => new
-                    {
-                        id = item.Id,
-                        description = item.Description,
-                        quantity = item.Quantity,
-                        unitPrice = item.UnitPrice,
-                        discount = 0.0
-                    })
-                };
-
-                var json = JsonSerializer.Serialize(payload, _jsonOptions);
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-                var response = await client.PostAsync(BuildUri("Payment/qrcode"), content);
-                var responseBody = await response.Content.ReadAsStringAsync();
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    return new ProxyPayQRCodeResponse
-                    {
-                        Sucesso = false,
-                        Mensagem = $"ProxyPay API returned {(int)response.StatusCode}: {responseBody}"
-                    };
-                }
-
-                var result = JsonSerializer.Deserialize<ProxyPayQRCodeResponse>(responseBody, _jsonOptions);
-                if (result == null)
-                {
-                    return new ProxyPayQRCodeResponse
-                    {
-                        Sucesso = false,
-                        Mensagem = "Failed to deserialize ProxyPay response"
-                    };
-                }
-                result.Sucesso = result.InvoiceId > 0;
-                if (!result.Sucesso)
-                {
-                    result.Mensagem = "ProxyPay returned no invoiceId";
-                }
-                return result;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Error calling ProxyPay CreateQRCode for clientId {ClientId}", request?.ClientId);
-                return new ProxyPayQRCodeResponse
-                {
-                    Sucesso = false,
-                    Mensagem = $"Error calling ProxyPay API: {ex.Message}"
-                };
-            }
-        }
 
         public async Task<ProxyPayQRCodeStatusResponse> CheckQRCodeStatusAsync(string invoiceId)
         {

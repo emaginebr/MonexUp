@@ -4,11 +4,9 @@ import AuthContext from "../../Contexts/Auth/AuthContext";
 import NetworkContext from "../../Contexts/Network/NetworkContext";
 import { MessageToastEnum } from "../../DTO/Enum/MessageToastEnum";
 import MessageToast from "../../Components/MessageToast";
-import { Plan3ColsPart, TeamPart, Hero01Part, EditMode, TemplateContext, strToPartEnum, WebsitePartEnum, Hero02Part, ProductListPart, Plan4ColsPart } from "../../packages/template";
+import { TeamPart, Hero01Part, EditMode, TemplateContext, strToPartEnum, WebsitePartEnum, Hero02Part } from "../../packages/template";
 import TemplatePartInfo from "../../packages/template/DTO/TemplatePartInfo";
 import SkeletonPage from "../../Components/SkeletonPage";
-import ProductContext from "../../Contexts/Product/ProductContext";
-import ProductSearchParam from "../../DTO/Domain/ProductSearchParam";
 
 export default function NetworkPage() {
 
@@ -17,7 +15,6 @@ export default function NetworkPage() {
     const authContext = useContext(AuthContext);
     const networkContext = useContext(NetworkContext);
     const templateContext = useContext(TemplateContext);
-    const productContext = useContext(ProductContext);
 
     const [dialog, setDialog] = useState<MessageToastEnum>(MessageToastEnum.Error);
     const [showMessage, setShowMessage] = useState<boolean>(false);
@@ -29,25 +26,8 @@ export default function NetworkPage() {
         setShowMessage(true);
     };
 
-    const searchProducts = (pageNum: number) => {
-        let param: ProductSearchParam;
-        param = {
-            ...param,
-            networkSlug: networkSlug,
-            keyword: "",
-            onlyActive: true,
-            pageNum: pageNum
-        };
-        productContext.search(param).then((ret) => {
-            if (!ret.sucesso) {
-                throwError(ret.mensagemErro);
-            }
-        });
-    };
-
     const ACCEPTABLE_PARTS: WebsitePartEnum[] = [
-        WebsitePartEnum.HERO01, WebsitePartEnum.HERO02, WebsitePartEnum.PLAN_3_COLS,
-        WebsitePartEnum.PLAN_4_COLS, WebsitePartEnum.TEAM_3_COLS, WebsitePartEnum.PRODUCT_LIST_WITH_3_COLS
+        WebsitePartEnum.HERO01, WebsitePartEnum.HERO02, WebsitePartEnum.TEAM_3_COLS
     ];
 
     const TemplatePart = (part: TemplatePartInfo) => {
@@ -73,50 +53,6 @@ export default function NetworkPage() {
                                 loading={networkContext.loading}
                                 isEditing={templateContext.editMode}
                                 variables={templateContext.page?.variables}
-                            />
-                        </EditMode>
-                        <hr />
-                    </>
-                );
-            case WebsitePartEnum.PLAN_3_COLS:
-                return (
-                    <>
-                        <EditMode part={part} isEditing={templateContext.editMode} acceptableParts={ACCEPTABLE_PARTS}>
-                            <Plan3ColsPart
-                                loading={productContext.loadingSearch}
-                                products={productContext.searchResult?.products}
-                                isEditing={templateContext.editMode}
-                                variables={templateContext.page?.variables}
-                            />
-                        </EditMode>
-                        <hr />
-                    </>
-                );
-            case WebsitePartEnum.PLAN_4_COLS:
-                return (
-                    <>
-                        <EditMode part={part} isEditing={templateContext.editMode} acceptableParts={ACCEPTABLE_PARTS}>
-                            <Plan4ColsPart
-                                loading={productContext.loadingSearch}
-                                products={productContext.searchResult?.products}
-                                isEditing={templateContext.editMode}
-                                variables={templateContext.page?.variables}
-                            />
-                        </EditMode>
-                        <hr />
-                    </>
-                );
-            case WebsitePartEnum.PRODUCT_LIST_WITH_3_COLS:
-                return (
-                    <>
-                        <EditMode part={part} isEditing={templateContext.editMode} acceptableParts={ACCEPTABLE_PARTS}>
-                            <ProductListPart
-                                loading={productContext.loadingSearch}
-                                networkSlug={networkSlug}
-                                isEditing={templateContext.editMode}
-                                variables={templateContext.page?.variables}
-                                ProductResult={productContext.searchResult}
-                                onChangePage={(pageNum) => searchProducts(pageNum)}
                             />
                         </EditMode>
                         <hr />
@@ -163,15 +99,6 @@ export default function NetworkPage() {
                 return;
             }
         });
-        /*
-        productContext.listByNetworkSlug(networkSlug).then((ret) => {
-            if (!ret.sucesso) {
-                throwError(ret.mensagemErro);
-                return;
-            }
-        });
-        */
-        searchProducts(1);
         networkContext.listByNetwork(networkSlug).then((ret) => {
             if (!ret.sucesso) {
                 throwError(ret.mensagemErro);

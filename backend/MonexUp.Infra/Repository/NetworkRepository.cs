@@ -37,7 +37,6 @@ namespace DB.Infra.Repository
             md.WithdrawalPeriod = row.WithdrawalPeriod;
             md.Plan = (NetworkPlanEnum)row.Plan;
             md.Status = (NetworkStatusEnum) row.Status;
-            md.LofnStoreId = row.LofnStoreId;
             md.ProxyPayStoreId = row.ProxyPayStoreId;
             md.ProxyPayClientId = row.ProxyPayClientId;
             return md;
@@ -56,7 +55,6 @@ namespace DB.Infra.Repository
             row.WithdrawalPeriod = md.WithdrawalPeriod;
             row.Plan = (int)md.Plan;
             row.Status = (int)md.Status;
-            row.LofnStoreId = md.LofnStoreId;
             row.ProxyPayStoreId = md.ProxyPayStoreId;
             row.ProxyPayClientId = md.ProxyPayClientId;
         }
@@ -127,13 +125,6 @@ namespace DB.Infra.Repository
                 return null;
             }
             return DbToModel(factory, row);
-        }
-
-        public bool TrySetLofnStoreId(long networkId, long storeId)
-        {
-            var rowsAffected = _ccsContext.Database.ExecuteSqlInterpolated(
-                $"UPDATE monexup_networks SET lofn_store_id = {storeId} WHERE network_id = {networkId} AND lofn_store_id IS NULL");
-            return rowsAffected == 1;
         }
 
         public bool TrySetProxyPayStore(long networkId, long storeId, string clientId)

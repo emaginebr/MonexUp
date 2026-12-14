@@ -1,4 +1,4 @@
-using Moq;
+﻿using Moq;
 using MonexUp.Domain.Exceptions;
 using MonexUp.Domain.Impl.Services;
 using MonexUp.Domain.Interfaces.Factory;
@@ -8,7 +8,7 @@ using MonexUp.Infra.Interfaces.AppServices;
 namespace MonexUp.UnitTests.Services
 {
     /// <summary>
-    /// Spec 013 / FR-015: enquanto Lofn e ProxyPay só aceitarem token do NAuth, as operações
+    /// Spec 013 / FR-015: enquanto o ProxyPay só aceitar token do NAuth, as operações
     /// que repassam o token do usuário devem falhar com 503 sem chamar o serviço externo.
     /// </summary>
     public class ExternalAuthUnavailableTests
@@ -19,7 +19,6 @@ namespace MonexUp.UnitTests.Services
         private readonly Mock<INetworkDomainFactory> _networkFactory = new();
         private readonly Mock<INetworkModel> _network = new();
         private readonly Mock<IProxyPayClient> _proxyPayClient = new();
-        private readonly Mock<ILofnStoreClient> _lofnStoreClient = new();
 
         public ExternalAuthUnavailableTests()
         {
@@ -81,30 +80,6 @@ namespace MonexUp.UnitTests.Services
                 () => CreateProxyPayService().GetHasAbacatePayApiKey(Token));
 
             _proxyPayClient.Verify(c => c.GetHasAbacatePayApiKeyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task Lofn_EnsureStoreAsync_WithoutStore_ShouldThrowExternalAuthUnavailable()
-        {
-            var service = new LofnStoreProvisioningService(_networkFactory.Object, _lofnStoreClient.Object);
-
-            var ex = await Assert.ThrowsAsync<ExternalAuthUnavailableException>(() => service.EnsureStoreAsync(NetworkId, Token));
-
-            Assert.Equal(503, ex.StatusCode);
-            _lofnStoreClient.Verify(c => c.InsertAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-            _network.Verify(m => m.TrySetLofnStoreId(It.IsAny<long>(), It.IsAny<long>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task Lofn_EnsureStoreAsync_WithStoreAlreadyLinked_ShouldReturnExistingId()
-        {
-            _network.Object.LofnStoreId = 33;
-            var service = new LofnStoreProvisioningService(_networkFactory.Object, _lofnStoreClient.Object);
-
-            var storeId = await service.EnsureStoreAsync(NetworkId, Token);
-
-            Assert.Equal(33, storeId);
-            _lofnStoreClient.VerifyNoOtherCalls();
         }
     }
 }

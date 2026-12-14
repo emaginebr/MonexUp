@@ -34,7 +34,6 @@ using Microsoft.Extensions.Options;
 using MonexUp.Infra.Interfaces.AppServices;
 using MonexUp.Application.Validators;
 using FluentValidation;
-using MonexUp.DTO.ProductLink;
 using MonexUp.DTO.Billing;
 
 namespace MonexUp.Application
@@ -139,18 +138,12 @@ namespace MonexUp.Application
             injectDependency(typeof(IUserRepository<IUserModel, IUserDomainFactory>), typeof(UserRepository), services, scoped);
             injectDependency(typeof(IOrderRepository<IOrderModel, IOrderDomainFactory>), typeof(OrderRepository), services, scoped);
             injectDependency(typeof(IOrderItemRepository<IOrderItemModel, IOrderItemDomainFactory>), typeof(OrderItemRepository), services, scoped);
-            injectDependency(typeof(IProductLinkRepository<IProductLinkModel, IProductLinkDomainFactory>), typeof(ProductLinkRepository), services, scoped);
             injectDependency(typeof(IUserNetworkRepository<IUserNetworkModel, IUserNetworkDomainFactory>), typeof(UserNetworkRepository), services, scoped);
             injectDependency(typeof(IUserProfileRepository<IUserProfileModel, IUserProfileDomainFactory>), typeof(UserProfileRepository), services, scoped);
             #endregion
 
-            #region Lofn
-            injectDependency(typeof(ILofnStoreClient), typeof(DB.Infra.AppServices.LofnStoreClient), services, scoped);
-            injectDependency(typeof(ILofnProductClient), typeof(DB.Infra.AppServices.LofnProductClient), services, scoped);
-            #endregion
-
             #region Http
-            // IHttpClientFactory (Lofn/ProxyPay clients) e HttpClient — antes vinham
+            // IHttpClientFactory (ProxyPay clients) e HttpClient — antes vinham
             // registrados indiretamente pelo pacote de autenticação anterior.
             services.AddHttpClient();
             services.AddTransient(sp => sp.GetRequiredService<System.Net.Http.IHttpClientFactory>().CreateClient(string.Empty));
@@ -211,10 +204,7 @@ namespace MonexUp.Application
             injectDependency(typeof(IInviteEmailService), typeof(InviteEmailService), services, scoped);
             injectDependency(typeof(INetworkImageService), typeof(NetworkImageService), services, scoped);
             injectDependency(typeof(IProfileService), typeof(ProfileService), services, scoped);
-            injectDependency(typeof(IProductLinkService), typeof(ProductLinkService), services, scoped);
-            injectDependency(typeof(ILofnStoreProvisioningService), typeof(LofnStoreProvisioningService), services, scoped);
             injectDependency(typeof(IOrderService), typeof(OrderService), services, scoped);
-            injectDependency(typeof(ISubscriptionService), typeof(SubscriptionService), services, scoped);
             injectDependency(typeof(IProxyPayService), typeof(ProxyPayService), services, scoped);
             injectDependency(typeof(IBillingService), typeof(BillingService), services, scoped);
             injectDependency(typeof(IBillingFeeService), typeof(DB.Infra.Services.BillingFeeService), services, scoped);
@@ -228,13 +218,11 @@ namespace MonexUp.Application
             injectDependency(typeof(IUserDomainFactory), typeof(UserDomainFactory), services, scoped);
             injectDependency(typeof(IOrderDomainFactory), typeof(OrderDomainFactory), services, scoped);
             injectDependency(typeof(IOrderItemDomainFactory), typeof(OrderItemDomainFactory), services, scoped);
-            injectDependency(typeof(IProductLinkDomainFactory), typeof(ProductLinkDomainFactory), services, scoped);
             injectDependency(typeof(IUserNetworkDomainFactory), typeof(UserNetworkDomainFactory), services, scoped);
             injectDependency(typeof(IUserProfileDomainFactory), typeof(UserProfileDomainFactory), services, scoped);
             #endregion
 
             #region Validators
-            services.AddScoped<IValidator<ProductLinkInsertInfo>, ProductLinkInsertInfoValidator>();
             services.AddScoped<IValidator<EnsureStoreRequest>, EnsureStoreRequestValidator>();
             services.AddScoped<IValidator<RegisterInfo>, RegisterInfoValidator>();
             services.AddScoped<IValidator<LoginInfo>, LoginInfoValidator>();

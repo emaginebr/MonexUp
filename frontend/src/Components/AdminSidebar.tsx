@@ -18,8 +18,6 @@ import {
   Briefcase,
   ChevronDown,
   Search,
-  Package,
-  Tag,
   Share2,
 } from "lucide-react";
 import { useIsAdmin } from "../Hooks/useIsAdmin";
@@ -391,26 +389,6 @@ export default function AdminSidebar() {
               active={isActive("/admin/hierarchy")}
               collapsed={collapsed}
               onClick={() => navigate("/admin/hierarchy")}
-            />
-          </SidebarGroup>
-        )}
-
-        {/* NetworkManager+ — catalog cluster */}
-        {role >= UserRoleEnum.NetworkManager && (
-          <SidebarGroup label={t("admin_catalog", "Catálogo")} collapsed={collapsed}>
-            <SidebarItem
-              icon={Package}
-              label={t("admin_product_title", "Produtos")}
-              active={isActive("/admin/products")}
-              collapsed={collapsed}
-              onClick={() => navigate("/admin/products")}
-            />
-            <SidebarItem
-              icon={Tag}
-              label={t("admin_category_title", "Categorias")}
-              active={isActive("/admin/categories")}
-              collapsed={collapsed}
-              onClick={() => navigate("/admin/categories")}
             />
           </SidebarGroup>
         )}

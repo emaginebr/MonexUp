@@ -11,20 +11,6 @@
 
 @import "tailwindcss";
 @import "./tokens.css";
-/* lofn-react traz um build do Tailwind 3 (com reset proprio) sem @layer: no Tailwind 4 CSS fora
-   de layer vence os utilitarios. Importar dentro de `components` mantem os estilos do Lofn sem
-   sobrescrever os utilitarios do MonexUp. */
-@import "lofn-react/styles" layer(components);
-
-/* O CSS do Lofn (Tailwind 3) aplica `transform: translate(...)` nestas classes; o Tailwind 4 usa a
-   propriedade `translate` com as mesmas variaveis, e as duas se somam (deslocamento em dobro, ex.:
-   dialogs fora do centro). O `translate` do Tailwind 4 cobre MonexUp e Lofn. */
-@layer utilities {
-  .-translate-x-1\/2,
-  .-translate-y-1\/2 {
-    transform: none;
-  }
-}
 
 /* Variable webfonts (offline + privacy via @fontsource) */
 @import "@fontsource/inter/300.css";

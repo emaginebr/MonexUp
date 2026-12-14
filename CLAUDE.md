@@ -17,6 +17,8 @@ stack, convenções, estrutura de pastas e responsabilidades dos agentes.
 - Agentes: `dotnet-developer` → `backend/`; `react-developer` → `frontend/`; `qa-developer` → testes;
   `devops-engineer` → `deploy/`, `.github/workflows/`, Dockerfiles, compose e `appsettings.*.json`;
   `ux-designer` → `docs/design/`; `analyst` → `docs/`.
+- `/speckit.implement` roda com model `sonnet` e delega: `backend/` → `dotnet-developer`, `frontend/` →
+  `react-developer` (testes → `qa-developer`, infra → `devops-engineer`, docs → `analyst`), todos com `sonnet`.
 - Alterações na constitution só via `/speckit.constitution` (ou `/generate-constitution`).
 - Commits **sempre** com prefixo `fix:` (GitVersion), mesmo que o usuário peça outro prefixo; bump
   minor/major só por tag manual (`vX.Y.0`).
@@ -83,9 +85,9 @@ frontend/                   → React 18 + TypeScript frontend (Vite)
 
 ### Key architectural decisions
 
-- **Factory pattern for models:** Each entity has a domain factory interface (e.g., `IProductDomainFactory`) used to create/update models. Models receive factories in their methods rather than using repositories directly.
+- **Factory pattern for models:** Each entity has a domain factory interface (e.g., `INetworkDomainFactory`) used to create/update models. Models receive factories in their methods rather than using repositories directly.
 - **DI registration in `backend/MonexUp.Application/Initializer.cs`:** All repositories, services, and factories are registered here via `Configure()`. API uses scoped lifetime; BackgroundService uses transient with `DbContextFactory`.
-- **Authentication (own JWT, skill `dotnet-auth`):** `POST /Auth/register|login`, `GET /Auth/me`, `PUT /User/update`, `POST /User/changePassword`. Users live in `monexup_users`; JWT Bearer HS256 (90 days) configured by `Initializer.AddAuthenticationMonexUp` from the `Jwt` section (`Jwt__Secret` ≥ 32 bytes, fail-fast). The logged user comes from the `sub` claim (`HttpContext.GetUserSession()` / `User.GetUserId()`); never from body/query. NAuth is gone. Lofn/ProxyPay still validate NAuth tokens, so operations that forwarded the user token respond 503 (`ExternalAuthUnavailableException`, see constitution `TODO(auth-integracoes)`).
+- **Authentication (own JWT, skill `dotnet-auth`):** `POST /Auth/register|login`, `GET /Auth/me`, `PUT /User/update`, `POST /User/changePassword`. Users live in `monexup_users`; JWT Bearer HS256 (90 days) configured by `Initializer.AddAuthenticationMonexUp` from the `Jwt` section (`Jwt__Secret` ≥ 32 bytes, fail-fast). The logged user comes from the `sub` claim (`HttpContext.GetUserSession()` / `User.GetUserId()`); never from body/query. NAuth is gone. ProxyPay still validates NAuth tokens, so operations that forwarded the user token respond 503 (`ExternalAuthUnavailableException`, see constitution `TODO(auth-integracoes)`).
 - **Configuration via appsettings:** All secrets come from `appsettings.{Environment}.json` (Development for local, Docker for containers). No `Environment.GetEnvironmentVariable()` in the code — everything goes through `IConfiguration`. In Docker, `docker-compose.yml` passes env vars (with `__` separator) that ASP.NET Core maps into the configuration hierarchy.
 - **EF Core with PostgreSQL:** Lazy loading enabled via proxies. Connection string via `ConnectionStrings:MonexUpContext` in appsettings.
 
@@ -93,7 +95,7 @@ frontend/                   → React 18 + TypeScript frontend (Vite)
 
 Entity Framework Core 9.x with Npgsql. Context: `DB.Infra/Context/MonexUpContext.cs`.
 
-Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Orders, OrderItems, Invoices, InvoiceFees, Withdrawals, UserProfiles. Products are managed by the external Lofn API via `LofnProductRepository`.
+Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Orders, OrderItems, Invoices, InvoiceFees, Withdrawals, UserProfiles. There is no product catalog/store: order items keep only `ProductId` (shown as "Produto #id"); a future sales API will provide products (constitution `TODO(api-vendas)`).
 
 ### Frontend structure
 
@@ -104,19 +106,9 @@ Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Orders
 - **Mobile:** Capacitor 7 for Android builds
 - **Env vars:** prefix `VITE_`, read with `import.meta.env.VITE_*` (typed in `src/vite-env.d.ts`); build-time only (Docker build args `VITE_*`)
 
-### Lofn Integration (Products/E-commerce)
+### Virtual store (removed)
 
-Products are managed by the separate **Lofn** project (external API). MonexUp owns the cross-link table only. See `docs/LOFN_INTEGRATION.md` for details.
-
-- **Backend config:** `Lofn:ApiURL` in appsettings.json
-- **Frontend env var:** `VITE_LOFN_API_URL` — URL of the Lofn API
-- **Header:** All requests include `X-Tenant-Id: monexup`
-- **Do NOT add product CRUD code to this backend** — it belongs in the Lofn project
-- **Backend reads** for checkout still go through `LofnProductRepository` (HTTP shim — used by `OrderService`/`ProxyPayService` to fetch a product before issuing a PIX invoice)
-- **Backend writes** are limited to `LofnStoreClient` (`POST {Lofn:ApiURL}/Store/insert` for lazy store provisioning) — no product writes from MonexUp
-- **MonexUp-owned tables**: `monexup_networks.lofn_store_id` (1:1 link, lazy on first product create) + `monexup_product_links` (idempotent `(LofnProductId, NetworkId, UserId)` rows)
-- **MonexUp-owned endpoints**: `POST /ProductLink` (201 first / 200 retry, idempotent on `lofnProductId`), `GET /ProductLink/by-network/{id}`, `GET /ProductLink/by-user/{id}`, `DELETE /ProductLink/by-network/{id}`
-- **Frontend Manager UI** at `/admin/products` uses `lofn-react`'s `<ProductList />` + `<ProductForm />`. After Lofn save, calls `productLinkContext.upsert(...)` which posts to MonexUp `/ProductLink`. Retry harness: `localStorage` key `mnx.productLink.pending`
+The Lofn virtual store (products, categories, filters, storefront, product pages, plan blocks, PIX checkout of products/subscriptions/donations, `ProductLink`) was removed in spec 019. Do NOT reintroduce it; product/sales interactions will come through a future API (constitution `TODO(api-vendas)`). PIX invoices already issued are still confirmed (`Order/checkPixStatus`, ProxyPay callback) and generate commissions.
 
 ### Dedalo Integration (Templates/CMS)
 
@@ -138,7 +130,6 @@ All secrets are in `.env` at the repo root (gitignored). Key variables:
 - `MONEXUP_S3_ACCESS_KEY`, `MONEXUP_S3_SECRET_KEY` — S3 storage (`S3` section, skill `dotnet-s3`): DigitalOcean Spaces in every environment (no MinIO): production writes to folder `monexup`, local Docker/Development to `monexup-dev` of bucket `emagine`
 - Non-secret values (bucket, public URL, sender email, invite link base URL) are NOT secrets: in production they live in `appsettings.Production.json` (bucket `emagine`, folder `monexup`, `https://emagine.nyc3.digitaloceanspaces.com`, `noreply@monexup.com`, `https://monexup.com`); `MAILERSEND_FROM_EMAIL` and `INVITE_LINK_BASE_URL` exist only in the local `.env` for Docker
 - `VITE_DEDALO_API_URL` — Dedalo CMS API URL (frontend, in `frontend/.env`)
-- `VITE_LOFN_API_URL` — Lofn e-commerce API URL (frontend, in `frontend/.env`)
 
 Copy `.env.example` to `.env` and fill in values.
 

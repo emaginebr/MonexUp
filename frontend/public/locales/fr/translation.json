@@ -967,7 +967,6 @@
   "admin_filter_new": "Nouveau filtre",
   "admin_filter_value_new": "Nouvelle valeur",
   "admin_filter_delete_confirm": "Supprimer le filtre ? Les produits liés perdront cet attribut.",
-  "admin_lofn_unavailable": "Lofn indisponible, réessayez.",
   "admin_catalog": "Catalogue",
   "storefront_title": "Boutique",
   "storefront_empty": "Ce vendeur n'a pas encore publié de produits.",

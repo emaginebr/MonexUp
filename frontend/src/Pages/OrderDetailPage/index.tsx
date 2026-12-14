@@ -93,43 +93,16 @@ function itemSubtotal(item: OrderInfo["items"][number]): number {
     if (typeof item.amount === "number" && isFinite(item.amount) && item.amount > 0) {
         return item.amount;
     }
-    const price = item.product?.price ?? 0;
-    return price * item.quantity;
+    return 0;
 }
 
 function itemUnitPrice(item: OrderInfo["items"][number]): number {
     // Show the effective per-unit paid amount. For open-donations product.price
     // is 0 while item.amount carries the buyer-typed value → derive.
-    const price = item.product?.price ?? 0;
-    if (price > 0) return price;
     if (typeof item.amount === "number" && isFinite(item.amount) && item.amount > 0) {
         return item.quantity > 0 ? item.amount / item.quantity : item.amount;
     }
     return 0;
-}
-
-// Product type / frequency label helpers — mirrored from ProductSearchPage.
-// Codes: productType 1=Physical, 2=InfoProduct, 3=Donation.
-function productTypeLabel(t: any, code: number | undefined): string {
-    switch (code) {
-        case 1: return t("admin_product_type_physical", "Físico");
-        case 2: return t("admin_product_type_infoproduct", "Infoproduto");
-        case 3: return t("admin_product_type_donation", "Doação");
-        default: return "—";
-    }
-}
-// Frequency stored in days (1 / 7 / 30 / 60 / 90 / 150 / 365).
-function frequencyLabel(t: any, code: number | undefined | null): string {
-    switch (code) {
-        case 1: return t("admin_product_frequency_once", "Apenas uma vez");
-        case 7: return t("admin_product_frequency_weekly", "Semanal");
-        case 30: return t("admin_product_frequency_monthly", "Mensal");
-        case 60: return t("admin_product_frequency_bimonthly", "Bimestral");
-        case 90: return t("admin_product_frequency_quarterly", "Trimestral");
-        case 150: return t("admin_product_frequency_biannual", "Semestral");
-        case 365: return t("admin_product_frequency_annual", "Anual");
-        default: return "";
-    }
 }
 
 export default function OrderDetailPage() {
@@ -302,7 +275,7 @@ export default function OrderDetailPage() {
                 >
                     <div className="min-w-0">
                         <div className="flex items-center gap-3">
-                            <span
+                                                            <span
                                 aria-hidden="true"
                                 className="inline-block w-[2px] h-5 rounded-full bg-orange-500"
                             />
@@ -485,13 +458,11 @@ export default function OrderDetailPage() {
                                     <div role="rowgroup">
                                         {order.items?.map((it) => {
                                             const unitPrice = itemUnitPrice(it);
-                                            const typeText = productTypeLabel(t, (it.product as any)?.productType as number | undefined);
-                                            const freqText = frequencyLabel(t, (it.product as any)?.frequency as number | null | undefined);
                                             const sub = itemSubtotal(it);
-                                            const thumb =
-                                                it.product?.imageUrl ||
-                                                it.product?.images?.[0]?.imageUrl ||
-                                                "";
+                                            const productName = `Produto #${it.productId}`;
+                                            // Product catalog lives outside MonexUp: no type/frequency data.
+                                            const typeText = "—";
+                                            const freqText = "";
                                             return (
                                                 <div key={it.itemId}>
                                                     {/* Desktop row */}
@@ -500,30 +471,16 @@ export default function OrderDetailPage() {
                                                         role="row"
                                                     >
                                                         <div className="col-span-3 min-w-0 flex items-center gap-3">
-                                                            {thumb ? (
-                                                                <img
-                                                                    src={thumb}
-                                                                    alt=""
-                                                                    className="w-8 h-8 rounded-md object-cover ring-1 ring-graphite-100 shrink-0 bg-graphite-50"
-                                                                    loading="lazy"
-                                                                />
-                                                            ) : (
-                                                                <span
+                                                            <span
                                                                     aria-hidden="true"
                                                                     className="inline-flex w-8 h-8 items-center justify-center rounded-md bg-graphite-100 text-graphite-500 ring-1 ring-graphite-200 text-[0.7rem] font-bold shrink-0"
                                                                 >
-                                                                    {getInitials(it.product?.name)}
+                                                                    {getInitials(productName)}
                                                                 </span>
-                                                            )}
                                                             <div className="min-w-0">
                                                                 <div className="text-sm font-semibold text-graphite-900 truncate">
-                                                                    {it.product?.name || "—"}
+                                                                    {productName}
                                                                 </div>
-                                                                {it.product?.slug && (
-                                                                    <div className="text-[11px] text-graphite-500 truncate font-mono">
-                                                                        {it.product.slug}
-                                                                    </div>
-                                                                )}
                                                             </div>
                                                         </div>
                                                         <div className="col-span-2">
@@ -558,30 +515,16 @@ export default function OrderDetailPage() {
                                                     {/* Mobile card */}
                                                     <div className="md:hidden border-b border-mnx-neutral-100 last:border-b-0 px-4 py-4">
                                                         <div className="flex items-start gap-3">
-                                                            {thumb ? (
-                                                                <img
-                                                                    src={thumb}
-                                                                    alt=""
-                                                                    className="w-10 h-10 rounded-md object-cover ring-1 ring-graphite-100 shrink-0 bg-graphite-50"
-                                                                    loading="lazy"
-                                                                />
-                                                            ) : (
-                                                                <span
+                                                            <span
                                                                     aria-hidden="true"
                                                                     className="inline-flex w-10 h-10 items-center justify-center rounded-md bg-graphite-100 text-graphite-500 ring-1 ring-graphite-200 text-xs font-bold shrink-0"
                                                                 >
-                                                                    {getInitials(it.product?.name)}
+                                                                    {getInitials(productName)}
                                                                 </span>
-                                                            )}
                                                             <div className="min-w-0 flex-1">
                                                                 <div className="text-sm font-semibold text-graphite-900 truncate">
-                                                                    {it.product?.name || "—"}
+                                                                    {productName}
                                                                 </div>
-                                                                {it.product?.slug && (
-                                                                    <div className="text-[11px] text-graphite-500 truncate font-mono">
-                                                                        {it.product.slug}
-                                                                    </div>
-                                                                )}
                                                                 <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                                                                     <span className="inline-flex items-center h-[20px] px-2 rounded-full bg-graphite-100 text-graphite-700 ring-1 ring-graphite-200 text-[10px] font-semibold">
                                                                         {typeText}

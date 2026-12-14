@@ -22,10 +22,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      // lofn-react@0.2.x still imports `useAuth` from the removed legacy
-      // auth package; serve it from the MonexUp session instead.
-      // See src/Infra/Compat/lofnAuthCompat.ts.
-      "nauth-react": path.resolve(__dirname, "./src/Infra/Compat/lofnAuthCompat.ts"),
     },
   },
   build: {

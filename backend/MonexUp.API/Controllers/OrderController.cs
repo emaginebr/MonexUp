@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 using MonexUp.Domain.Interfaces.Services;
 using MonexUp.Infra.Interfaces.AppServices;
 using MonexUp.DTO.Order;
-using MonexUp.DTO.Payment;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -20,9 +19,7 @@ namespace MonexUp.API.Controllers
     {
         private readonly IUserService _userService;
         private readonly IOrderService _orderService;
-        private readonly ISubscriptionService _subscriptionService;
         private readonly INetworkService _networkService;
-        private readonly ILofnProductClient _lofnProductClient;
         private readonly IProxyPayService _proxyPayService;
         private readonly IBillingService _billingService;
         private readonly ILogger<OrderController> _logger;
@@ -30,9 +27,7 @@ namespace MonexUp.API.Controllers
         public OrderController(
             IUserService userService,
             IOrderService orderService,
-            ISubscriptionService subscriptionService,
             INetworkService networkService,
-            ILofnProductClient lofnProductClient,
             IProxyPayService proxyPayService,
             IBillingService billingService,
             ILogger<OrderController> logger
@@ -40,61 +35,10 @@ namespace MonexUp.API.Controllers
         {
             _userService = userService;
             _orderService = orderService;
-            _subscriptionService = subscriptionService;
             _networkService = networkService;
-            _lofnProductClient = lofnProductClient;
             _proxyPayService = proxyPayService;
             _billingService = billingService;
             _logger = logger;
-        }
-
-        [Authorize]
-        [HttpPost("createPixPayment")]
-        public async Task<IActionResult> CreatePixPayment([FromBody] PixPaymentRequest request, CancellationToken ct)
-        {
-            var userSession = HttpContext.GetUserSession();
-            if (userSession == null) return Unauthorized();
-
-            if (request == null)
-            {
-                return BadRequest(new PixPaymentResult { Sucesso = false, Mensagem = "Body é obrigatório" });
-            }
-            if (string.IsNullOrWhiteSpace(request.DocumentId))
-            {
-                return BadRequest(new PixPaymentResult { Sucesso = false, Mensagem = "CPF é obrigatório" });
-            }
-            if (string.IsNullOrWhiteSpace(request.ProductSlug))
-            {
-                return BadRequest(new PixPaymentResult { Sucesso = false, Mensagem = "productSlug é obrigatório" });
-            }
-
-            var product = await _lofnProductClient.GetBySlugAsync(request.ProductSlug);
-            if (product == null)
-            {
-                return BadRequest(new PixPaymentResult { Sucesso = false, Mensagem = "Produto não encontrado" });
-            }
-
-            long? networkId = null;
-            if (!string.IsNullOrWhiteSpace(request.NetworkSlug))
-            {
-                var network = _networkService.GetBySlug(request.NetworkSlug);
-                if (network != null) networkId = network.NetworkId;
-            }
-
-            long? sellerId = null;
-            if (!string.IsNullOrWhiteSpace(request.SellerSlug))
-            {
-                var seller = await _userService.GetBySlugAsync(request.SellerSlug);
-                if (seller != null) sellerId = seller.UserId;
-            }
-
-            var token = HttpContext.GetBearerToken();
-            var result = await _subscriptionService.CreatePixPayment(
-                product.ProductId, userSession.UserId, networkId, sellerId, request.DocumentId, request.Cellphone, token, request.Amount, ct
-            );
-
-            if (!result.Sucesso) return BadRequest(result);
-            return Ok(result);
         }
 
         [Authorize]

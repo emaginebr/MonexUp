@@ -2,28 +2,23 @@
 ---
 ## Sistema de Vendas usando Marketing de Redes e Marketing Multi Nível
 
-1. Página de Produto / Doação
-	- O representante (seller) possui um link personalizado com slug: `/@/{sellerSlug}/{productSlug}` ou `/{networkSlug}/@/{sellerSlug}/{productSlug}`;
-	- A página de produto é renderizada via template do Dedalo, exibindo informações do produto (nome, descrição, preço, imagens) vindas da API do Lofn;
-	- Usuários autenticados visualizam o formulário de pagamento Stripe (Embedded Checkout via `@stripe/react-stripe-js`);
-	- Usuários não autenticados visualizam um formulário de cadastro rápido (nome, email, senha) antes do pagamento;
-	- O pagamento cria um pedido (Order) com status "Incoming" e gera uma sessão de checkout no Stripe;
-	- Produtos suportam frequência: pagamento único (0), mensal (30) ou anual (365);
-	- Após o checkout, o sistema processa a invoice via callback do Stripe;
+1. Loja virtual (removida)
+	- Não há catálogo de produtos, vitrine, páginas de produto nem checkout de produtos/assinaturas/doações no MonexUp;
+	- O histórico de pedidos (Order), faturas (Invoice) e comissões é mantido, com os itens exibidos pelo código do produto;
+	- A cobrança via ProxyPay ("Cobranças", PIX) continua existindo (ver item 9);
+	- Uma futura API de vendas substituirá a loja (fora do escopo atual);
 
 2. Página da Rede (Storefront)
 	- Cada rede possui uma página pública acessível via `/{networkSlug}`;
 	- A página é renderizada via templates do Dedalo (CMS externo), com partes configuráveis:
 		* Hero (banner com texto/imagem) — Hero01Part, Hero02Part;
-		* Planos em colunas (3 ou 4 colunas) — Plan3ColsPart, Plan4ColsPart;
-		* Lista de produtos com paginação — ProductListPart;
 		* Equipe — Team3ColsPart;
 	- Administradores da rede podem editar o template em modo de edição;
-	- Produtos são carregados da API do Lofn;
+	- Blocos de planos e de produtos (`PLAN_3_COLS`, `PLAN_4_COLS`, `PRODUCT_01`, `PRODUCT_LIST`) são reconhecidos mas não renderizados;
 
 3. Página do Representante (Seller)
 	- Cada representante possui uma página pública: `/@/{sellerSlug}` ou `/{networkSlug}/@/{sellerSlug}`;
-	- Exibe perfil do representante (imagem, bio) e seus produtos;
+	- Exibe o perfil do representante (imagem, bio);
 	- Também renderizada via templates do Dedalo;
 
 4. Cadastro de Usuário
@@ -141,9 +136,8 @@
 
 10. Integrações Externas
 	- **Autenticação**: própria do MonexUp (não é integração externa) — usuários em `monexup_users`, JWT Bearer HS256 de 90 dias (`/Auth/register`, `/Auth/login`, `/Auth/me`); sessão do frontend no `localStorage` (`mnx.auth`);
-	- **Lofn/ProxyPay e o token do usuário**: as operações que repassavam o token do usuário (admin de produtos no Lofn, criação de loja no Lofn/ProxyPay, chave AbacatePay) respondem 503 até `TODO(auth-integracoes)` da constitution;
+	- **ProxyPay e o token do usuário**: as operações que repassavam o token do usuário (criação de loja no ProxyPay, chave AbacatePay) respondem 503 até `TODO(auth-integracoes)` da constitution;
 	- **Storage S3** (DigitalOcean Spaces, bucket `emagine`): imagens das redes. **MailerSend**: email de convite de rede (best-effort);
-	- **Lofn**: Gerenciamento de produtos via API externa (LofnProductRepository no backend, lofn-react no frontend);
 	- **Dedalo**: Templates de páginas via API externa (frontend consome diretamente);
 	- **ProxyPay**: Processamento de pagamentos PIX via API externa (proxypay-react no frontend, ver item 9);
 

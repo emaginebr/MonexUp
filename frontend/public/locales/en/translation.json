@@ -1014,7 +1014,6 @@
   "admin_filter_new": "New filter",
   "admin_filter_value_new": "New value",
   "admin_filter_delete_confirm": "Delete filter? Linked products will lose this attribute.",
-  "admin_lofn_unavailable": "Lofn unavailable, please try again.",
   "admin_catalog": "Catalog",
   "storefront_title": "Store",
   "storefront_empty": "This seller hasn't published any products yet.",

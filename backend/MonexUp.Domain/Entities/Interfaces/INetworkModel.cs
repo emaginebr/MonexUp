@@ -27,7 +27,6 @@ namespace MonexUp.Domain.Interfaces.Models
 
         NetworkStatusEnum Status { get; set; }
 
-        long? LofnStoreId { get; set; }
 
         long? ProxyPayStoreId { get; set; }
         string ProxyPayClientId { get; set; }
@@ -41,7 +40,6 @@ namespace MonexUp.Domain.Interfaces.Models
         INetworkModel GetByEmail(string email, INetworkDomainFactory factory);
         INetworkModel GetByName(string name, INetworkDomainFactory factory);
         int MaxQtdyUserByNetwork();
-        bool TrySetLofnStoreId(long networkId, long storeId);
         bool TrySetProxyPayStore(long networkId, long storeId, string clientId);
     }
 }

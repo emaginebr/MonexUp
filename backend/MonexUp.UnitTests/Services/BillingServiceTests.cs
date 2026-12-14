@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
 using MonexUp.Domain.Impl.Services;
@@ -30,7 +30,6 @@ namespace MonexUp.UnitTests.Services
         private readonly Mock<IProxyPayService> _proxyPayService;
         private readonly Mock<IBillingFeeService> _billingFeeService;
         private readonly Mock<IUserService> _userService;
-        private readonly Mock<ILofnProductClient> _lofnProductClient;
         private readonly Mock<IConfiguration> _configuration;
         private readonly BillingService _service;
 
@@ -47,7 +46,6 @@ namespace MonexUp.UnitTests.Services
             _proxyPayService = new Mock<IProxyPayService>();
             _billingFeeService = new Mock<IBillingFeeService>();
             _userService = new Mock<IUserService>();
-            _lofnProductClient = new Mock<ILofnProductClient>();
             _configuration = new Mock<IConfiguration>();
 
             _service = new BillingService(
@@ -62,7 +60,6 @@ namespace MonexUp.UnitTests.Services
                 _proxyPayService.Object,
                 _billingFeeService.Object,
                 _userService.Object,
-                _lofnProductClient.Object,
                 _configuration.Object,
                 new Mock<ILogger<BillingService>>().Object);
         }

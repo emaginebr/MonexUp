@@ -28,7 +28,7 @@ import StatusChip, { StatementStatus } from "./StatusChip";
  * Visual contract: `specs/011-commission-ledger/design/statement-mockup.html`
  * (+ `statement-tokens.md` / `statement-component-spec.md`). Editorial-brutalist
  * light admin surface, rendered inside `LayoutAdmin` (no page chrome of its
- * own — sidebar/header come from the layout), mirroring `ProductSearchPage`.
+ * own — sidebar/header come from the layout),.
  *
  * Data flow:
  *   - statement rows from `invoiceContext.searchStatement`, scoped to the

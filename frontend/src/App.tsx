@@ -1,5 +1,4 @@
-import { Routes, Route, Outlet } from "react-router-dom";
-import { getStoredToken } from './Business/Impl/AuthBusiness';
+import { Routes, Route, Outlet, Navigate, useParams } from "react-router-dom";
 import Menu from "./Components/Menu";
 import AdminLayout from "./Components/AdminLayout";
 import ContextBuilder from './Contexts/Utils/ContextBuilder';
@@ -19,14 +18,7 @@ import NetworkPage from './Pages/NetworkPage';
 import DashboardPage from './Pages/DashboardPage';
 import NetworkEditPage from './Pages/NetworkEditPage';
 import NetworkListPage from './Pages/NetworkListPage';
-import ProductPage from './Pages/ProductPage';
-import ProductManagePage from './Pages/Admin/ProductManagePage';
-import ProductSearchPage from './Pages/Admin/ProductSearchPage';
 import StatementPage from './Pages/Admin/StatementPage';
-import ProductFormPage from './Pages/Admin/ProductFormPage';
-import CategoryManagePage from './Pages/Admin/CategoryManagePage';
-import FilterManagePage from './Pages/Admin/FilterManagePage';
-import RequireAdmin from './Components/Admin/RequireAdmin';
 import NetworkInsertPage from './Pages/NetworkInsertPage';
 import NetworkProvider from './Contexts/Network/NetworkProvider';
 import InviteProvider from './Contexts/Invite/InviteProvider';
@@ -36,8 +28,6 @@ import ProfileListPage from './Pages/ProfileListPage';
 import ProfileEditPage from './Pages/ProfileEditPage';
 import UserSearchPage from './Pages/UserSearchPage';
 import HierarchyPage from './Pages/Admin/HierarchyPage';
-import ProductProvider from './Contexts/Product/ProductProvider';
-import ProductLinkProvider from './Contexts/ProductLink/ProductLinkProvider';
 import BillingProvider from './Contexts/Billing/BillingProvider';
 import NetworkAwareProxyPayProvider from './Components/NetworkAwareProxyPayProvider';
 import BillingManagePage from './Pages/BillingManagePage';
@@ -52,8 +42,6 @@ import InvoiceDetailPage from './Pages/InvoiceDetailPage';
 import SellerAddPage from './Pages/SellerAddPage';
 import AcceptInvitePage from './Pages/AcceptInvitePage';
 import SellerPage from './Pages/SellerPage';
-import StorefrontPage from './Pages/StorefrontPage';
-import VendorProductPage from './Pages/VendorProductPage';
 import InvoiceProvider from './Contexts/Invoice/InvoiceProvider';
 import NetworkFooter from './Pages/NetworkPage/NetworkFooter';
 import MenuUser from './Components/MenuUser';
@@ -61,14 +49,6 @@ import ImageProvider from './Contexts/Image/ImageProvider';
 import { TemplateProvider } from './packages/template';
 import { ProxyPayProvider } from 'proxypay-react';
 import { Toaster } from 'sonner';
-import {
-  LofnProvider,
-  ProductProvider as LofnProductProvider,
-  ImageProvider as LofnImageProvider,
-  CategoryProvider as LofnCategoryProvider,
-  StoreProvider as LofnStoreProvider,
-} from 'lofn-react';
-import CheckoutSuccessPage from './Pages/CheckoutSuccessPage';
 
 function Layout() {
   return (
@@ -145,14 +125,24 @@ function LayoutDashboard() {
   );
 }
 
-const tenantId = import.meta.env.VITE_TENANT_ID || 'monexup';
+/* Legacy product/store URLs (loja virtual removida) redirect to the page that
+   still exists. Explicit static routes keep priority over these. */
+function RedirectToNetwork() {
+  const { networkSlug } = useParams();
+  return <Navigate to={`/${networkSlug}`} replace />;
+}
 
-const lofnConfig = {
-  apiUrl: import.meta.env.VITE_LOFN_API_URL || '',
-  tenantId,
-  headers: { 'X-Tenant-Id': tenantId },
-  getToken: () => getStoredToken(),
-};
+function RedirectToNetworkSeller() {
+  const { networkSlug, sellerSlug } = useParams();
+  return <Navigate to={`/${networkSlug}/@/${sellerSlug}`} replace />;
+}
+
+function RedirectToRootSeller() {
+  const { sellerSlug } = useParams();
+  return <Navigate to={`/@/${sellerSlug}`} replace />;
+}
+
+const tenantId = import.meta.env.VITE_TENANT_ID || 'monexup';
 
 const proxyPayConfig = {
   baseUrl: import.meta.env.VITE_PROXYPAY_API_URL || '',
@@ -168,17 +158,12 @@ function App() {
   // NetworkProvider (reads `userNetworks`), so it goes inside Network.
   const ContextContainer = ContextBuilder([
     TemplateProvider, ImageProvider, InvoiceProvider, OrderProvider, BillingProvider,
-    ProductLinkProvider, ProductProvider, ProfileProvider, InviteProvider, ActiveNetworkProvider,
+    ProfileProvider, InviteProvider, ActiveNetworkProvider,
     NetworkProvider, UserProvider, AuthProvider
   ]);
 
   return (
     <ProxyPayProvider config={proxyPayConfig}>
-    <LofnProvider config={lofnConfig}>
-    <LofnStoreProvider>
-    <LofnCategoryProvider>
-    <LofnProductProvider>
-    <LofnImageProvider>
     <ContextContainer>
       <Toaster position="bottom-right" closeButton richColors />
       <NetworkAwareProxyPayProvider>
@@ -198,7 +183,7 @@ function App() {
         </Route>
         {/* Standalone: page owns its own chrome (cream vendor surface),
             no HomeHeader/HomeFooter wrap. */}
-        <Route path="checkout/success" element={<CheckoutSuccessPage />} />
+        <Route path="checkout/success" element={<Navigate to="/" replace />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />} />
           {/* Target of the 401 redirect done by HttpClient. */}
@@ -233,13 +218,9 @@ function App() {
           <Route path="statement" element={<StatementPage />} />
           <Route path="orders/:orderId" element={<OrderDetailPage />} />
           <Route path="orders/:orderId/invoices/:invoiceId" element={<InvoiceDetailPage />} />
-          <Route path="products">
-            <Route index element={<ProductSearchPage />} />
-            <Route path="new" element={<ProductFormPage />} />
-            <Route path=":productId/edit" element={<ProductFormPage />} />
-          </Route>
-          <Route path="categories" element={<CategoryManagePage />} />
-          <Route path="filters" element={<RequireAdmin><FilterManagePage /></RequireAdmin>} />
+          <Route path="products/*" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="categories" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="filters" element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="billing" element={<BillingManagePage />} />
           <Route path="team-structure">
             <Route index element={<ProfileListPage />} />
@@ -260,18 +241,13 @@ function App() {
               <Route path="change-password" element={<PasswordPage />} />
               <Route path="reset-password" element={<ResetPasswordPage />} />
             </Route>
-            <Route path=":productSlug" element={<ProductPage />} />
+            <Route path=":productSlug" element={<RedirectToRootSeller />} />
           </Route>
           <Route index element={<Error404Page />} />
         </Route>
-        {/* Storefront listing — standalone, NO shared Layout. The vendor
-            template owns the entire chrome (per-store header/footer). Mirrors
-            the `VendorProductPage` route registration so list + detail share
-            the same branded surface. */}
-        <Route path=":networkSlug/store/:sellerSlug" element={<StorefrontPage />} />
-        {/* Vendor product detail — standalone, no shared Layout. Template
-            owns the `store-header` chrome. */}
-        <Route path=":networkSlug/store/:sellerSlug/:productSlug" element={<VendorProductPage />} />
+        {/* Legacy storefront URLs (loja virtual removida) -> seller page. */}
+        <Route path=":networkSlug/store/:sellerSlug" element={<RedirectToNetworkSeller />} />
+        <Route path=":networkSlug/store/:sellerSlug/:productSlug" element={<RedirectToNetworkSeller />} />
         <Route path=":networkSlug" element={<LayoutNetwork />}>
           <Route index element={<NetworkPage />} />
           <Route path="account">
@@ -283,11 +259,11 @@ function App() {
             <Route path="change-password" element={<PasswordPage />} />
             <Route path="reset-password" element={<ResetPasswordPage />} />
           </Route>
-          <Route path=":productSlug" element={<ProductPage />} />
+          <Route path=":productSlug" element={<RedirectToNetwork />} />
           <Route path="@">
             <Route path=":sellerSlug">
               <Route index element={<SellerPage />} />
-              <Route path=":productSlug" element={<ProductPage />} />
+              <Route path=":productSlug" element={<RedirectToNetworkSeller />} />
             </Route>
             <Route index element={<Error404Page />} />
           </Route>
@@ -296,11 +272,6 @@ function App() {
       </Routes>
       </NetworkAwareProxyPayProvider>
     </ContextContainer>
-    </LofnImageProvider>
-    </LofnProductProvider>
-    </LofnCategoryProvider>
-    </LofnStoreProvider>
-    </LofnProvider>
     </ProxyPayProvider>
   );
 }

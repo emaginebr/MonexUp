@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MonexUp.Domain.Impl.Services;
@@ -47,7 +47,6 @@ namespace MonexUp.UnitTests.Services
                 Mock.Of<IProxyPayService>(),
                 _billingFeeService.Object,
                 Mock.Of<IUserService>(),
-                Mock.Of<ILofnProductClient>(),
                 Mock.Of<IConfiguration>(),
                 NullLogger<BillingService>.Instance);
         }

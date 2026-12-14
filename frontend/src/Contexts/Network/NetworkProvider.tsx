@@ -94,26 +94,6 @@ export default function NetworkProvider(props: any) {
         },
         */
 
-        ensureLofnStore: async (networkId: number) => {
-            let ret: any;
-            const brt = await NetworkFactory.NetworkBusiness.ensureLofnStore(networkId);
-            if (brt.sucesso) {
-                if (brt.dataResult) {
-                    _setNetwork(brt.dataResult);
-                }
-                return {
-                    ...ret,
-                    network: brt.dataResult,
-                    sucesso: true,
-                    mensagemSucesso: "Lofn store ensured",
-                };
-            }
-            return {
-                ...ret,
-                sucesso: false,
-                mensagemErro: brt.mensagem,
-            };
-        },
         insert: async (network: NetworkInsertInfo) => {
             let ret: Promise<ProviderResult>;
             setLoadingUpdate(true);
