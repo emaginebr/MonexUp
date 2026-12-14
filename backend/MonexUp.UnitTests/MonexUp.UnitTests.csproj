@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\MonexUp.API\MonexUp.API.csproj" />
     <ProjectReference Include="..\MonexUp.Application\MonexUp.Application.csproj" />
     <ProjectReference Include="..\MonexUp.Domain\MonexUp.Domain.csproj" />
     <ProjectReference Include="..\MonexUp.DTO\MonexUp.DTO.csproj" />

@@ -14,8 +14,6 @@ import IImageService from './Interfaces/IImageService';
 import ImageService from './Impl/ImageService';
 import IBillingService from './Interfaces/IBillingService';
 import BillingService from './Impl/BillingService';
-import IProxyPayStoreService from './Interfaces/IProxyPayStoreService';
-import ProxyPayStoreService from './Impl/ProxyPayStoreService';
 import IInviteService from './Interfaces/IInviteService';
 import InviteService from './Impl/InviteService';
 import { TemplateFactory } from '../packages/template';
@@ -35,20 +33,6 @@ networkServiceImpl.init(httpClientAuth);
 const profileServiceImpl : IProfileService = ProfileService;
 profileServiceImpl.init(httpClientAuth);
 
-// Initialize ProxyPay direct client (frontend talks straight to ProxyPay API)
-const PROXYPAY_TENANT_HEADERS = {
-  'X-Tenant-Id':
-    import.meta.env.VITE_PROXYPAY_TENANT_ID ||
-    import.meta.env.VITE_TENANT_ID ||
-    'monexup',
-};
-const httpClientProxyPay: IHttpClient = HttpClient();
-httpClientProxyPay.init(
-  import.meta.env.VITE_PROXYPAY_API_URL || '',
-  PROXYPAY_TENANT_HEADERS,
-  { logoutOn401: false }
-);
-
 const orderServiceImpl : IOrderService = OrderService;
 orderServiceImpl.init(httpClientAuth);
 
@@ -61,13 +45,8 @@ imageServiceImpl.init(httpClientAuth);
 const billingServiceImpl : IBillingService = BillingService;
 billingServiceImpl.init(httpClientAuth);
 
-// AbacatePay API Key config now talks to the MonexUp API (per networkId),
-// not to the ProxyPay API directly — reuse the MonexUp auth client.
-const proxyPayStoreServiceImpl: IProxyPayStoreService = ProxyPayStoreService;
-proxyPayStoreServiceImpl.init(httpClientAuth);
-
 // Invite flows go through the MonexUp API (/Network/invite*) — reuse the
-// authenticated MonexUp client. Never talk to ProxyPay directly.
+// authenticated MonexUp client.
 const inviteServiceImpl: IInviteService = InviteService;
 inviteServiceImpl.init(httpClientAuth);
 
@@ -88,7 +67,6 @@ const ServiceFactory = {
   InvoiceService: invoiceServiceImpl,
   ImageService: imageServiceImpl,
   BillingService: billingServiceImpl,
-  ProxyPayStoreService: proxyPayStoreServiceImpl,
   InviteService: inviteServiceImpl,
   setLogoffCallback: (cb : () => void) => {
     httpClientAuth.setLogoff(cb);

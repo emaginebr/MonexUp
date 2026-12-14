@@ -2,7 +2,6 @@
 using FluentValidation;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Services;
-using MonexUp.DTO.Billing;
 using MonexUp.DTO.Network;
 using MonexUp.DTO.User;
 using Microsoft.AspNetCore.Authorization;
@@ -25,19 +24,13 @@ namespace MonexUp.API.Controllers
         private readonly IUserService _userService;
         private readonly INetworkService _networkService;
         private readonly IProfileService _profileService;
-        private readonly IBillingService _billingService;
-        private readonly IValidator<EnsureStoreRequest> _ensureStoreValidator;
-        private readonly IProxyPayService _proxyPayService;
 
         public NetworkController(
             INetworkDomainFactory networkFactory,
             IUserNetworkDomainFactory userNetworkFactory,
             IUserService userService,
             INetworkService networkService,
-            IProfileService profileService,
-            IBillingService billingService,
-            IValidator<EnsureStoreRequest> ensureStoreValidator,
-            IProxyPayService proxyPayService
+            IProfileService profileService
         )
         {
             _networkFactory = networkFactory;
@@ -45,9 +38,6 @@ namespace MonexUp.API.Controllers
             _userService = userService;
             _networkService = networkService;
             _profileService = profileService;
-            _billingService = billingService;
-            _ensureStoreValidator = ensureStoreValidator;
-            _proxyPayService = proxyPayService;
         }
 
         [Authorize]
@@ -61,18 +51,6 @@ namespace MonexUp.API.Controllers
             if (string.IsNullOrEmpty(token)) return Unauthorized();
 
             var newNetwork = _networkService.Insert(network, userSession.UserId);
-
-            // Provisionamento transparente da loja ProxyPay na criação da rede: o token do
-            // gestor assina a chamada. Enquanto o ProxyPay não aceitar o JWT do MonexUp
-            // (spec 013, FR-015) a rede é criada sem loja e a loja fica indisponível.
-            if (ProxyPayService.UserTokenIntegrationEnabled)
-            {
-                var ensure = await _billingService.EnsureStoreAsync(newNetwork.NetworkId, userSession.UserId, token, ct);
-                if (ensure.StatusCode < 200 || ensure.StatusCode >= 300)
-                {
-                    return StatusCode(ensure.StatusCode, ensure.Body);
-                }
-            }
 
             return Ok(await _networkService.GetNetworkInfo(_networkService.GetById(newNetwork.NetworkId)));
         }
@@ -88,19 +66,6 @@ namespace MonexUp.API.Controllers
             if (string.IsNullOrEmpty(token)) return Unauthorized();
 
             var newNetwork = await _networkService.Update(network, userSession.UserId, token);
-
-            // Lazy ProxyPay store provisioning for networks without a store. Disabled while
-            // the ProxyPay does not accept the MonexUp JWT (spec 013, FR-015): editing the network
-            // must keep working.
-            if (ProxyPayService.UserTokenIntegrationEnabled
-                && (!newNetwork.ProxyPayStoreId.HasValue || string.IsNullOrEmpty(newNetwork.ProxyPayClientId)))
-            {
-                var ensure = await _billingService.EnsureStoreAsync(newNetwork.NetworkId, userSession.UserId, token, ct);
-                if (ensure.StatusCode < 200 || ensure.StatusCode >= 300)
-                {
-                    return StatusCode(ensure.StatusCode, ensure.Body);
-                }
-            }
 
             return Ok(await _networkService.GetNetworkInfo(_networkService.GetById(newNetwork.NetworkId)));
         }
@@ -175,30 +140,6 @@ namespace MonexUp.API.Controllers
                 userNetworkInfos.Add(await _networkService.GetUserNetworkInfo(x, token));
             }
             return Ok(userNetworkInfos);
-        }
-
-        [Authorize]
-        [HttpPost("ensure-store")]
-        public async Task<IActionResult> EnsureStore([FromBody] EnsureStoreRequest request, CancellationToken ct)
-        {
-            var session = HttpContext.GetUserSession();
-            if (session == null) return Unauthorized();
-
-            var token = HttpContext.GetBearerToken();
-            if (string.IsNullOrEmpty(token)) return Unauthorized();
-
-            var validation = await _ensureStoreValidator.ValidateAsync(request, ct);
-            if (!validation.IsValid)
-            {
-                return BadRequest(new BillingApiResult<EnsureStoreResponse>
-                {
-                    Sucesso = false,
-                    MensagemErro = string.Join("; ", validation.Errors.Select(e => e.ErrorMessage))
-                });
-            }
-
-            var result = await _billingService.EnsureStoreAsync(request.NetworkId, session.UserId, token, ct);
-            return StatusCode(result.StatusCode, result.Body);
         }
 
         [Authorize]
@@ -397,54 +338,6 @@ namespace MonexUp.API.Controllers
             UserNetworkStatusEnum status = (UserNetworkStatusEnum)changeStatus.Status;
             await _networkService.ChangeStatus(changeStatus.NetworkId, changeStatus.UserId, status, userSession.UserId, token);
             return Ok();
-        }
-
-        // AbacatePay API key — served through MonexUp, relayed to ProxyPay
-        // server-side (browser never calls the provider). Write-only.
-        [Authorize]
-        [HttpPut("{networkId}/abacatepay-apikey")]
-        public async Task<IActionResult> SetAbacatePayApiKey(long networkId, [FromBody] AbacatePayApiKeyRequest request, CancellationToken ct)
-        {
-            var userSession = HttpContext.GetUserSession();
-            if (userSession == null) return Unauthorized();
-
-            var token = HttpContext.GetBearerToken();
-            if (string.IsNullOrEmpty(token)) return Unauthorized();
-
-            if (request == null || string.IsNullOrWhiteSpace(request.ApiKey))
-            {
-                return BadRequest(new { sucesso = false, mensagem = "apiKey é obrigatória." });
-            }
-
-            try
-            {
-                await _proxyPayService.SetAbacatePayApiKey(networkId, request.ApiKey, token, ct);
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { sucesso = false, mensagem = ex.Message });
-            }
-            catch (System.Net.Http.HttpRequestException ex)
-            {
-                // Surface provider ownership (403) / validation (400) verbatim-ish.
-                var code = ex.Message.Contains("403") ? 403 : 400;
-                return StatusCode(code, new { sucesso = false, mensagem = ex.Message });
-            }
-        }
-
-        [Authorize]
-        [HttpGet("{networkId}/abacatepay-apikey/status")]
-        public async Task<IActionResult> GetAbacatePayApiKeyStatus(long networkId, CancellationToken ct)
-        {
-            var userSession = HttpContext.GetUserSession();
-            if (userSession == null) return Unauthorized();
-
-            var token = HttpContext.GetBearerToken();
-            if (string.IsNullOrEmpty(token)) return Unauthorized();
-
-            var hasKey = await _proxyPayService.GetHasAbacatePayApiKey(token, ct);
-            return Ok(new { sucesso = true, hasAbacatePayApiKey = hasKey });
         }
 
         [Authorize]

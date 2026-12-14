@@ -1,6 +1,6 @@
 # MonexUp — Copilot Instructions
 
-MonexUp is a multi-level marketing (MMN) platform: donation/subscription management, PIX payments via **ProxyPay** (not Stripe, despite older docs), and multi-level commission tracking. Monorepo: **.NET 8.0** backend + **React 18/TypeScript** frontend. Authentication is MonexUp's own (JWT Bearer, users in `monexup_users`); there are no git submodules.
+MonexUp is a multi-level marketing (MMN) platform: donation/subscription management, PIX/boleto/card payments through an external payment provider (not Stripe, despite older docs), and multi-level commission tracking. Monorepo: **.NET 8.0** backend + **React 18/TypeScript** frontend. Authentication is MonexUp's own (JWT Bearer, users in `monexup_users`); there are no git submodules.
 
 ## Build, test, run
 
@@ -60,7 +60,7 @@ File storage uses S3 (`IS3AppService`, `S3` section; DigitalOcean Spaces in ever
 
 **Auth:** MonexUp's own JWT (skill `dotnet-auth`). Endpoints: `POST /Auth/register` (201), `POST /Auth/login`, `GET /Auth/me`, `PUT /User/update`, `POST /User/changePassword` (204), `GET /User/getBySlug/{slug}` (public). JWT Bearer HS256 valid for 90 days, wired by `Initializer.AddAuthenticationMonexUp` from the `Jwt` section (`Secret` ≥ 32 bytes, fail-fast; `Issuer`/`Audience` = `monexup`; `ExpirationDays` = 90). Register/login are rate-limited (10 req/min per IP) and an account is locked for 15 min after 5 wrong passwords. No password-recovery-by-email in this version. The logged user always comes from the `sub` claim (`HttpContext.GetUserSession()` / `User.GetUserId()`), never from body/query.
 
-**ProxyPay and the user token:** ProxyPay still validates tokens from the old external auth provider, so operations that forwarded the user token (ProxyPay store creation, AbacatePay key) respond 503 "Integração temporariamente indisponível." (`ExternalAuthUnavailableException`) until constitution `TODO(auth-integracoes)` is resolved. PIX billing ("Cobranças") via client credentials keeps working.
+**Payments:** one MonexUp account at an external payment provider (PIX, boleto, credit card; one-off or recurring). Customers pay on the public page `/pay/{code}` (`PayController`); members create charges via `ChargeController`; provider notices arrive at `POST /webhooks/payments` (`PaymentWebhookController`, header `asaas-access-token`) and are always verified at the provider before marking paid; a worker reconciles every 10 min. Secrets `MONEXUP_PAYMENT_API_KEY` → `Asaas__ApiKey` and `MONEXUP_PAYMENT_WEBHOOK_TOKEN` → `Asaas__WebhookToken`; without the key payments are off (503 `payments_unavailable`). The provider must never appear in the UI, emails, API responses or frontend bundle; the frontend never calls the provider directly. Details: `docs/PAYMENTS.md`.
 
 **Configuration:** all secrets/config come through `IConfiguration` from `appsettings.{Environment}.json` (`Development` locally, `Docker` in containers) — never use `Environment.GetEnvironmentVariable()` directly in application code. In Docker, `docker-compose.yml` supplies env vars using `__` as the section separator, which ASP.NET Core maps into the configuration hierarchy.
 
@@ -68,7 +68,7 @@ File storage uses S3 (`IS3AppService`, `S3` section; DigitalOcean Spaces in ever
 
 ### Products / store (removed)
 
-There is no product store in MonexUp: product catalog, storefront, product pages and product checkout were removed. Orders, invoices and commissions history is kept (items shown by product code). PIX billing ("Cobranças") via ProxyPay remains. A future sales API will replace the store — do not add product CRUD or checkout code here.
+There is no product store in MonexUp: product catalog, storefront, product pages and product checkout were removed. Orders, invoices and commissions history is kept (items shown by product code). Billing ("Cobranças") remains (see Payments). A future sales API will replace the store — do not add product CRUD or checkout code here.
 
 ### Dedalo integration (templates/CMS)
 
@@ -77,15 +77,15 @@ Templates/CMS are owned by the separate **Dedalo** project — do not add templa
 ### Frontend structure (`frontend/src/`)
 
 - `Business/` domain logic, `Contexts/` React contexts, `Services/` API clients, `DTO/` TypeScript types, `Infra/` HTTP infra, `Pages/`, `Components/`.
-- Auth: own session in `localStorage` key `mnx.auth` (`{ token, expiresAt, user }`); a 401 clears the session and redirects to `/login`. Payments via `proxypay-react` (PIX QR code flow).
+- Auth: own session in `localStorage` key `mnx.auth` (`{ token, expiresAt, user }`); a 401 clears the session and redirects to `/login`. Payments use the public page `/pay/{code}` served by the MonexUp API (no provider library or direct provider calls).
 - i18n via `i18next`, translations in `public/locales/{pt,en,es,fr}/translation.json`.
 - UI: Tailwind CSS 4 + shadcn/ui-style components (`src/Components/ui/`, Radix UI) + FontAwesome. Mobile builds via Capacitor 7 (Android).
-- Env vars must be prefixed `VITE_` and read via `import.meta.env` (e.g. `VITE_PROXYPAY_API_URL`, `VITE_DEDALO_API_URL`).
+- Env vars must be prefixed `VITE_` and read via `import.meta.env` (e.g. `VITE_DEDALO_API_URL`).
 
 ## Conventions
 
 - **No empty catch blocks.** `catch { }` / `catch (Exception) { }` with no side effect is forbidden in any layer. If best-effort, catch the specific exception type and log via `ILogger` (e.g. `_logger.LogWarning(ex, "context...")`); otherwise let it bubble up.
-- **API response DTOs use Portuguese field names**, e.g. `sucesso` (bool success flag) and `mensagemErro` (error message) via `[JsonPropertyName(...)]` — see `backend/MonexUp.DTO/Billing/BillingApiResult.cs`. Follow this naming for new API result DTOs. Domain code/comments frequently mix Portuguese and English.
-- **External projects (Dedalo, ProxyPay) are not edited from this repo.** If one needs a change, tell the user to make it upstream.
+- **API response DTOs use Portuguese field names**, e.g. `sucesso` (bool success flag) and `mensagemErro` (error message) via `[JsonPropertyName(...)]` in the existing controllers (the new payment controllers return plain JSON and `{ code, message }` errors). Follow this naming for new API result DTOs. Domain code/comments frequently mix Portuguese and English.
+- **External projects (Dedalo) are not edited from this repo.** If one needs a change, tell the user to make it upstream.
 - **Every commit uses the `fix:` prefix** (optional scope, e.g. `fix(api): ...`), even if another prefix is requested (GitVersion, ContinuousDelivery mode). Minor/major bumps only come from a manual `vX.Y.0` tag. `version-tag.yml` tags `v{version}` on push to `main`; `create-release.yml` creates a GitHub Release for every new version tag.
 - **Docker runs inside WSL2** (no Docker Desktop): prefix with `wsl`, e.g. `wsl --cd /mnt/c/repos/MonexUp -e docker compose up -d --build`. Never run `docker compose down -v` or remove volumes without asking. Local containers: `monexup-postgres` (5432, `monexup_db` only), `monexup-api` (5000), `monexup-app` (3000).

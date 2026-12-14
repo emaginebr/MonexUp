@@ -10,6 +10,7 @@ namespace Core.Domain.Repository
         double GetTotalBalance(long? networkId, long? userId);
         double GetReleasedBalance(long? networkId, long? userId);
         double GetAvailableBalance(long userId);
+        IEnumerable<TModel> ListByPayment(long paymentId, TFactory factory);
         TModel Insert(TModel model, TFactory factory);
     }
 }

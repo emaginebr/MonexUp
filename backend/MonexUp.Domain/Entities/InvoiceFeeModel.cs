@@ -20,7 +20,7 @@ namespace MonexUp.Domain.Impl.Models
         }
 
         public long FeeId { get; set; }
-        public long? ProxyPayInvoiceId { get; set; }
+        public long? PaymentId { get; set; }
         public long? NetworkId { get; set; }
         public long? UserId { get; set; }
         public double Amount { get; set; }
@@ -46,6 +46,11 @@ namespace MonexUp.Domain.Impl.Models
         public double GetReleasedBalance(long? networkId, long? userId)
         {
             return _repositoryFee.GetReleasedBalance(networkId, userId);
+        }
+
+        public IList<IInvoiceFeeModel> ListByPayment(long paymentId, IInvoiceFeeDomainFactory factory)
+        {
+            return _repositoryFee.ListByPayment(paymentId, factory).ToList();
         }
 
         public IInvoiceFeeModel Insert(IInvoiceFeeDomainFactory factory)

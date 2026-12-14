@@ -1,6 +1,6 @@
 export default interface InvoiceFeeInfo {
     feeId: number;
-    proxyPayInvoiceId?: number;
+    paymentId?: number | null;
     networkId?: number;
     userId?: number;
     amount: number;

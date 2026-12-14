@@ -17,6 +17,7 @@ resources:
   - api-configmap.yaml
   - api-deployment.yaml
   - api-service.yaml
+  - worker-deployment.yaml
   - web-deployment.yaml
   - web-service.yaml
   - ingress.yaml
@@ -26,4 +27,6 @@ images:
   - name: ghcr.io/emaginebr/monexup-api
     newTag: latest
   - name: ghcr.io/emaginebr/monexup-web
+    newTag: latest
+  - name: ghcr.io/emaginebr/monexup-worker
     newTag: latest

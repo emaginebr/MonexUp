@@ -1,15 +1,14 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
+using MonexUp.API.Extensions;
+using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
-using MonexUp.Infra.Interfaces.AppServices;
 using MonexUp.DTO.Order;
+using MonexUp.DTO.User;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MonexUp.API.Extensions;
-using MonexUp.DTO.User;
 
 namespace MonexUp.API.Controllers
 {
@@ -17,100 +16,53 @@ namespace MonexUp.API.Controllers
     [ApiController]
     public class OrderController : ControllerBase
     {
-        private readonly IUserService _userService;
         private readonly IOrderService _orderService;
         private readonly INetworkService _networkService;
-        private readonly IProxyPayService _proxyPayService;
         private readonly IBillingService _billingService;
-        private readonly ILogger<OrderController> _logger;
 
         public OrderController(
-            IUserService userService,
             IOrderService orderService,
             INetworkService networkService,
-            IProxyPayService proxyPayService,
-            IBillingService billingService,
-            ILogger<OrderController> logger
+            IBillingService billingService
         )
         {
-            _userService = userService;
             _orderService = orderService;
             _networkService = networkService;
-            _proxyPayService = proxyPayService;
             _billingService = billingService;
-            _logger = logger;
         }
 
-        [Authorize]
-        [HttpGet("checkPixStatus/{proxyPayInvoiceId}")]
-        public async Task<IActionResult> CheckPixStatus(string proxyPayInvoiceId, CancellationToken ct)
+        /// <summary>
+        /// Visibilidade por papel na rede: Administrator/NetworkManager veem tudo; Seller só as suas vendas;
+        /// User só as cobranças vinculadas a ele. Sem papel válido: nada.
+        /// </summary>
+        private bool TryScope(long networkId, long sessionUserId, out long? userFilter, out long? sellerFilter)
         {
-            var userSession = HttpContext.GetUserSession();
-            if (userSession == null) return Unauthorized();
-
-            var status = await _proxyPayService.CheckQRCodeStatus(proxyPayInvoiceId);
-
-            // When the provider reports paid, reflect it on the MonexUp order.
-            // Idempotent (only advances Incoming → Active); a charge with no
-            // matching order is surfaced by MarkPaidByInvoiceId returning null.
-            if (status.Sucesso && status.Paid && long.TryParse(proxyPayInvoiceId, out var invoiceId))
+            userFilter = null;
+            sellerFilter = null;
+            var role = _networkService.GetUserNetwork(networkId, sessionUserId)?.Role ?? UserRoleEnum.MoRole;
+            switch (role)
             {
-                var order = _orderService.MarkPaidByInvoiceId(invoiceId);
-                if (order == null)
-                {
-                    _logger.LogWarning("Paid ProxyPay invoice {InvoiceId} has no matching MonexUp order.", invoiceId);
-                }
-                else
-                {
-                    // Generate commission (network/store cut + seller) on the paid sale.
-                    // This is the primary trigger: the webhook may not be reachable and the
-                    // reconciliation background service may be disabled. Idempotent via the
-                    // invoice-fee unique index, so re-polling never double-records.
-                    var inserted = await _billingService.GenerateCommissionForPaidInvoiceAsync(
-                        order.NetworkId, invoiceId, ct);
-                    if (inserted == 0)
-                    {
-                        _logger.LogInformation(
-                            "No new commission rows for paid invoice {InvoiceId} (already recorded or commission not configured).",
-                            invoiceId);
-                    }
-                }
-            }
-
-            return Ok(status);
-        }
-
-        // Dev/test only: proxies ProxyPay's simulate-payment so the browser never
-        // calls ProxyPay directly. The status poller then flips the order to Active.
-        [Authorize]
-        [HttpPost("simulatePixPayment/{proxyPayInvoiceId}")]
-        public async Task<IActionResult> SimulatePixPayment(long proxyPayInvoiceId)
-        {
-            var userSession = HttpContext.GetUserSession();
-            if (userSession == null) return Unauthorized();
-
-            try
-            {
-                await _proxyPayService.SimulatePayment(proxyPayInvoiceId);
-                return Ok(new { sucesso = true });
-            }
-            catch (System.Net.Http.HttpRequestException ex)
-            {
-                _logger.LogWarning(ex, "Simulate PIX payment failed for invoice {InvoiceId}", proxyPayInvoiceId);
-                return StatusCode(502, new { sucesso = false, mensagem = ex.Message });
+                case UserRoleEnum.Administrator:
+                case UserRoleEnum.NetworkManager:
+                    return true;
+                case UserRoleEnum.Seller:
+                    sellerFilter = sessionUserId;
+                    return true;
+                case UserRoleEnum.User:
+                    userFilter = sessionUserId;
+                    return true;
+                default:
+                    return false;
             }
         }
 
-        [Authorize]
-        [HttpPost("update")]
-        public async Task<IActionResult> Update([FromBody] OrderInfo order)
+        private bool CanSee(IOrderModel order, long sessionUserId)
         {
-            var userSession = HttpContext.GetUserSession();
-            if (userSession == null) return Unauthorized();
-
-            var token = HttpContext.GetBearerToken();
-            var newOrder = _orderService.Update(order);
-            return Ok(await _orderService.GetOrderInfo(newOrder, token));
+            if (!TryScope(order.NetworkId, sessionUserId, out var userFilter, out var sellerFilter))
+                return false;
+            if (userFilter.HasValue && order.UserId != userFilter) return false;
+            if (sellerFilter.HasValue && order.SellerId != sellerFilter) return false;
+            return true;
         }
 
         [HttpPost("search")]
@@ -119,9 +71,12 @@ namespace MonexUp.API.Controllers
         {
             var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
+            if (param == null || param.NetworkId <= 0) return BadRequest();
 
-            var token = HttpContext.GetBearerToken();
-            return Ok(await _orderService.Search(param.NetworkId, param.UserId, param.SellerId, param.PageNum, token));
+            if (!TryScope(param.NetworkId, userSession.UserId, out var userFilter, out var sellerFilter))
+                return Forbid();
+
+            return Ok(await _orderService.Search(param.NetworkId, userFilter ?? param.UserId, sellerFilter ?? param.SellerId, param.PageNum));
         }
 
         [Authorize]
@@ -130,13 +85,18 @@ namespace MonexUp.API.Controllers
         {
             var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
+            if (param == null || param.NetworkId <= 0) return BadRequest();
 
-            var token = HttpContext.GetBearerToken();
-            var orderModels = _orderService.List(param.NetworkId, param.UserId, param.Status).ToList();
+            if (!TryScope(param.NetworkId, userSession.UserId, out var userFilter, out var sellerFilter))
+                return Forbid();
+
+            var orderModels = _orderService.List(param.NetworkId, userFilter ?? param.UserId, param.Status)
+                .Where(x => !sellerFilter.HasValue || x.SellerId == sellerFilter)
+                .ToList();
             var orders = new List<OrderInfo>();
             foreach (var x in orderModels)
             {
-                orders.Add(await _orderService.GetOrderInfo(x, token));
+                orders.Add(await _orderService.GetOrderInfo(x));
             }
             return Ok(orders);
         }
@@ -148,89 +108,44 @@ namespace MonexUp.API.Controllers
             var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
-            return Ok(await _orderService.GetOrderInfo(_orderService.GetById(orderId), HttpContext.GetBearerToken()));
+            var order = _orderService.GetById(orderId);
+            if (order == null) return NotFound();
+            if (!CanSee(order, userSession.UserId)) return Forbid();
+
+            return Ok(await _orderService.GetOrderInfo(order, includePayments: true));
         }
 
-        /// <summary>
-        /// Lists the invoices tied to a given order. Today an order maps to at most one
-        /// ProxyPay invoice (<c>order.ProxyPayInvoiceId</c>), so the list has 0 or 1 items.
-        /// Kept as a list so recurring subscriptions can grow without a contract change.
-        /// Ordered by <see cref="MonexUp.DTO.Invoice.InvoiceInfo.CreatedAt"/> descending.
-        /// </summary>
+        /// <summary>Parcelas de uma cobrança, da mais antiga para a mais nova.</summary>
         [Authorize]
         [HttpGet("listInvoices/{orderId}")]
-        public async Task<IActionResult> ListInvoices(long orderId, CancellationToken ct)
+        public IActionResult ListInvoices(long orderId)
         {
             var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var order = _orderService.GetById(orderId);
             if (order == null) return NotFound();
+            if (!CanSee(order, userSession.UserId)) return Forbid();
 
-            // Role gate: mirrors the OrderSearchPage rules.
-            //  - NetworkManager / Administrator on the order's network: always allowed
-            //  - Seller: only if they own the sale (order.SellerId == session.UserId)
-            //  - User: only if they placed the order (order.UserId == session.UserId)
-            var un = _networkService.GetUserNetwork(order.NetworkId, userSession.UserId);
-            var role = un?.Role ?? UserRoleEnum.MoRole;
-            var isPrivileged = role == UserRoleEnum.NetworkManager || role == UserRoleEnum.Administrator;
-            var isOwningSeller = role == UserRoleEnum.Seller
-                && order.SellerId.HasValue && order.SellerId.Value == userSession.UserId;
-            var isOwningBuyer = order.UserId == userSession.UserId;
-
-            if (!isPrivileged && !isOwningSeller && !isOwningBuyer)
-            {
-                return Forbid();
-            }
-
-            var invoices = await _billingService.ListInvoicesForOrderAsync(
-                order.NetworkId, order.ProxyPayInvoiceId, ct);
-            return Ok(invoices);
+            return Ok(_orderService.ListPayments(orderId));
         }
 
-        /// <summary>
-        /// Returns a single fully-populated ProxyPay invoice (with items) for a given order.
-        /// The <paramref name="invoiceId"/> must match <c>order.ProxyPayInvoiceId</c> — this
-        /// blocks URL tampering to view an unrelated invoice via someone else's order.
-        /// </summary>
+        /// <summary>Uma parcela da cobrança, com as comissões. A parcela precisa pertencer à cobrança da URL.</summary>
         [Authorize]
-        [HttpGet("getInvoice/{orderId}/{invoiceId}")]
-        public async Task<IActionResult> GetInvoice(long orderId, long invoiceId, CancellationToken ct)
+        [HttpGet("getInvoice/{orderId}/{paymentId}")]
+        public async Task<IActionResult> GetInvoice(long orderId, long paymentId, CancellationToken ct)
         {
             var userSession = HttpContext.GetUserSession();
             if (userSession == null) return Unauthorized();
 
             var order = _orderService.GetById(orderId);
             if (order == null) return NotFound();
+            if (!CanSee(order, userSession.UserId)) return Forbid();
 
-            // Role gate: mirrors listInvoices (and OrderSearchPage rules).
-            //  - NetworkManager / Administrator on the order's network: always allowed
-            //  - Seller: only if they own the sale (order.SellerId == session.UserId)
-            //  - User: only if they placed the order (order.UserId == session.UserId)
-            var un = _networkService.GetUserNetwork(order.NetworkId, userSession.UserId);
-            var role = un?.Role ?? UserRoleEnum.MoRole;
-            var isPrivileged = role == UserRoleEnum.NetworkManager || role == UserRoleEnum.Administrator;
-            var isOwningSeller = role == UserRoleEnum.Seller
-                && order.SellerId.HasValue && order.SellerId.Value == userSession.UserId;
-            var isOwningBuyer = order.UserId == userSession.UserId;
+            var detail = await _billingService.GetPaymentDetailAsync(order.NetworkId, paymentId, userSession.UserId, ct);
+            if (detail == null || detail.OrderId != orderId) return NotFound();
 
-            if (!isPrivileged && !isOwningSeller && !isOwningBuyer)
-            {
-                return Forbid();
-            }
-
-            // Sanity check: the invoice must belong to this order. This blocks a user
-            // from viewing an unrelated invoice by tampering with the URL after passing
-            // the role gate on an order they legitimately own.
-            if (!order.ProxyPayInvoiceId.HasValue || order.ProxyPayInvoiceId.Value != invoiceId)
-            {
-                return BadRequest();
-            }
-
-            var invoice = await _billingService.GetInvoice(order.NetworkId, invoiceId, ct);
-            if (invoice == null) return NotFound();
-
-            return Ok(invoice);
+            return Ok(detail);
         }
     }
 }

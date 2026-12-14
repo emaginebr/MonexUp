@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace DB.Infra.Context;
@@ -28,9 +28,7 @@ public partial class Network
     public string Image { get; set; }
 
 
-    public long? ProxyPayStoreId { get; set; }
 
-    public string ProxyPayClientId { get; set; }
 
     public virtual ICollection<InvoiceFee> InvoiceFees { get; set; } = new List<InvoiceFee>();
 

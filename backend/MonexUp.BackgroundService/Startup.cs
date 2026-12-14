@@ -26,10 +26,11 @@ namespace MonexUp.BackgroundService
             {
                 ConnectionString = connectionString
             };
-            Initializer.Configure(services, config, Configuration, false);
+            // Escopado: a conciliação roda em um escopo por rodada, com um único DbContext (as transações da
+            // aplicação de pagamentos dependem de repositórios e UnitOfWork compartilharem o contexto).
+            Initializer.Configure(services, config, Configuration);
             services.AddHostedService<Service>();
             //services.AddHostedService<ServiceDaily>();
-            services.AddTransient(typeof(ScheduleTask), typeof(ScheduleTask));
             
         }
 

@@ -1,5 +1,3 @@
-import BillingListItemInfo from "../Domain/BillingListItemInfo";
-import EnsureStoreResponse from "../Domain/EnsureStoreResponse";
 import InvoiceSearchParam from "../Domain/InvoiceSearchParam";
 import ProviderResult from "./ProviderResult";
 
@@ -14,11 +12,7 @@ export interface BillingSearchInvoicesResult extends ProviderResult {
 
 interface IBillingProvider {
   loading: boolean;
-  billings: BillingListItemInfo[];
-  lastEnsuredStore: EnsureStoreResponse | null;
 
-  ensureStore: (networkId: number) => Promise<ProviderResult>;
-  list: (networkId: number, pageNum?: number, pageSize?: number) => Promise<ProviderResult>;
   searchInvoices: (param: InvoiceSearchParam) => Promise<BillingSearchInvoicesResult>;
 }
 

@@ -1,0 +1,36 @@
+meta {
+  name: Checkout Card
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/pay/:code/checkout
+  body: json
+  auth: none
+}
+
+params:path {
+  code: 
+}
+
+body:json {
+  {
+    "method": "credit_card",
+    "creditCard": {
+      "holderName": "",
+      "number": "",
+      "expiryMonth": "",
+      "expiryYear": "",
+      "ccv": ""
+    },
+    "holder": {
+      "name": "",
+      "email": "",
+      "document": "",
+      "postalCode": "",
+      "addressNumber": "",
+      "phone": ""
+    }
+  }
+}

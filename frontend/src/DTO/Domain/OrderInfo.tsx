@@ -1,15 +1,6 @@
-import { OrderStatusEnum } from "../Enum/OrderStatusEnum";
-import OrderItemInfo from "./OrderItemInfo";
-import UserInfo from "./UserInfo";
+import { OrderPaymentInfo } from "../../types/payment";
 
-export default interface OrderInfo {
-    orderId: number;
-    userId: number;
-    sellerId?: number;
-    createdAt: string;
-    updatedAt: string;
-    status: OrderStatusEnum;
-    user: UserInfo;
-    seller?: UserInfo;
-    items: OrderItemInfo[];
-}
+/** Order as returned by Order/search, Order/list and Order/getById (contract 021). */
+type OrderInfo = OrderPaymentInfo;
+
+export default OrderInfo;

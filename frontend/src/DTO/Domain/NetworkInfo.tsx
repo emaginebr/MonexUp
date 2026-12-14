@@ -12,6 +12,4 @@ export default interface NetworkInfo {
     status: number;
     qtdyUsers: number;
     maxUsers: number;
-    proxypayStoreId?: number | null;
-    proxypayClientId?: string | null;
 }

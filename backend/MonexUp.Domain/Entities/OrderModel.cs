@@ -1,13 +1,12 @@
-﻿using Core.Domain.Repository;
 using Core.Domain;
+using Core.Domain.Repository;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.DTO.Order;
+using MonexUp.DTO.Payment;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace MonexUp.Domain.Impl.Models
 {
@@ -17,7 +16,7 @@ namespace MonexUp.Domain.Impl.Models
         private readonly IOrderRepository<IOrderModel, IOrderDomainFactory> _repositoryOrder;
 
         public OrderModel(
-            IUnitOfWork unitOfWork, 
+            IUnitOfWork unitOfWork,
             IOrderRepository<IOrderModel, IOrderDomainFactory> repositoryOrder
         )
         {
@@ -27,21 +26,26 @@ namespace MonexUp.Domain.Impl.Models
 
         public long OrderId { get; set; }
         public long NetworkId { get; set; }
-        public long UserId { get; set; }
         public long? SellerId { get; set; }
-        public long? ProxyPayInvoiceId { get; set; }
+        public long? UserId { get; set; }
+        public string CustomerName { get; set; }
+        public string CustomerEmail { get; set; }
+        public string CustomerDocument { get; set; }
+        public string CustomerPhone { get; set; }
+        public string Description { get; set; }
+        public decimal Amount { get; set; }
+        public ChargeFrequencyEnum Frequency { get; set; }
+        public DateTime StartDate { get; set; }
+        public string PublicCode { get; set; }
         public OrderStatusEnum Status { get; set; }
+        public PaymentMethodEnum? PaymentMethod { get; set; }
+        public string GatewayCustomerId { get; set; }
+        public string GatewaySubscriptionId { get; set; }
+        public string CardBrand { get; set; }
+        public string CardLast4 { get; set; }
+        public DateTime? CanceledAt { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
-
-        public IList<IOrderItemModel> ListItems(IOrderItemDomainFactory factory)
-        {
-            if (OrderId <= 0)
-            {
-                return new List<IOrderItemModel>();
-            }
-            return factory.BuildOrderItemModel().ListItems(OrderId, factory);
-        }
 
         public IOrderModel Insert(IOrderDomainFactory factory)
         {
@@ -53,9 +57,9 @@ namespace MonexUp.Domain.Impl.Models
             return _repositoryOrder.Update(this, factory);
         }
 
-        public IEnumerable<IOrderModel> List(long networkId, long userId, OrderStatusEnum? status, IOrderDomainFactory factory)
+        public IEnumerable<IOrderModel> List(long networkId, long? userId, OrderStatusEnum? status, IOrderDomainFactory factory)
         {
-            return _repositoryOrder.List(networkId, userId, (status.HasValue ? (int) status : 0), factory);
+            return _repositoryOrder.List(networkId, userId, status.HasValue ? (int)status.Value : 0, factory);
         }
 
         public IOrderModel GetById(long id, IOrderDomainFactory factory)
@@ -63,14 +67,19 @@ namespace MonexUp.Domain.Impl.Models
             return _repositoryOrder.GetById(id, factory);
         }
 
-        public IOrderModel GetByProxyPayInvoiceId(long proxypayInvoiceId, IOrderDomainFactory factory)
+        public IOrderModel GetByPublicCode(string publicCode, IOrderDomainFactory factory)
         {
-            return _repositoryOrder.GetByProxyPayInvoiceId(proxypayInvoiceId, factory);
+            return _repositoryOrder.GetByPublicCode(publicCode, factory);
         }
 
-        public IOrderModel Get(long productId, long userId, long? sellerId, OrderStatusEnum status, IOrderDomainFactory factory)
+        public IOrderModel GetByGatewaySubscriptionId(string gatewaySubscriptionId, IOrderDomainFactory factory)
         {
-            return _repositoryOrder.Get(productId, userId, sellerId, (int)status, factory);
+            return _repositoryOrder.GetByGatewaySubscriptionId(gatewaySubscriptionId, factory);
+        }
+
+        public IList<IOrderModel> ListWithSubscription(long afterOrderId, int max, IOrderDomainFactory factory)
+        {
+            return _repositoryOrder.ListWithSubscription(afterOrderId, max, factory).ToList();
         }
 
         public IEnumerable<IOrderModel> Search(long networkId, long? userId, long? sellerId, int pageNum, out int pageCount, IOrderDomainFactory factory)

@@ -1,0 +1,29 @@
+meta {
+  name: Create
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/charge/create
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "networkId": 1,
+    "customerName": "Ana Souza",
+    "customerEmail": "ana@example.com",
+    "customerDocument": "12345678909",
+    "customerPhone": "11999999999",
+    "description": "Mentoria",
+    "amount": 150.00,
+    "frequency": 0,
+    "startDate": null
+  }
+}

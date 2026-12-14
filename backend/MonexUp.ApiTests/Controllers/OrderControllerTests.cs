@@ -17,50 +17,6 @@ namespace MonexUp.ApiTests.Controllers
         }
 
         [Fact]
-        public async Task CheckPixStatus_WithoutAuth_ShouldReturn401()
-        {
-            var response = await _fixture.CreateAnonymousRequest("/order/checkPixStatus/some-invoice-id")
-                .AllowAnyHttpStatus()
-                .GetAsync();
-
-            response.StatusCode.Should().Be(401);
-        }
-
-        [Fact]
-        public async Task CheckPixStatus_WithAuth_ShouldNotReturn401()
-        {
-            var response = await _fixture.CreateAuthenticatedRequest("/order/checkPixStatus/some-invoice-id")
-                .AllowAnyHttpStatus()
-                .GetAsync();
-
-            response.StatusCode.Should().NotBe(401);
-        }
-
-        [Fact]
-        public async Task Update_WithoutAuth_ShouldReturn401()
-        {
-            var param = TestDataHelper.CreateOrderInfo();
-
-            var response = await _fixture.CreateAnonymousRequest("/order/update")
-                .AllowAnyHttpStatus()
-                .PostJsonAsync(param);
-
-            response.StatusCode.Should().Be(401);
-        }
-
-        [Fact]
-        public async Task Update_WithAuth_ShouldNotReturn401()
-        {
-            var param = TestDataHelper.CreateOrderInfo();
-
-            var response = await _fixture.CreateAuthenticatedRequest("/order/update")
-                .AllowAnyHttpStatus()
-                .PostJsonAsync(param);
-
-            response.StatusCode.Should().NotBe(401);
-        }
-
-        [Fact]
         public async Task Search_WithoutAuth_ShouldReturn401()
         {
             var param = TestDataHelper.CreateOrderSearchParam();

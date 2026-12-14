@@ -1,15 +1,12 @@
-﻿using Core.Domain.Repository;
+using Core.Domain.Repository;
 using DB.Infra.Context;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
-using MonexUp.DTO.Network;
 using MonexUp.DTO.Order;
-using NoobsMuc.Coinmarketcap.Client;
+using MonexUp.DTO.Payment;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace DB.Infra.Repository
 {
@@ -17,37 +14,64 @@ namespace DB.Infra.Repository
     {
         private const int PAGE_SIZE = 15;
 
-        private MonexUpContext _ccsContext;
+        private readonly MonexUpContext _ccsContext;
 
         public OrderRepository(MonexUpContext ccsContext)
         {
             _ccsContext = ccsContext;
         }
 
+        internal static DateTime DbNow() => DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
         private IOrderModel DbToModel(IOrderDomainFactory factory, Order row)
         {
             var md = factory.BuildOrderModel();
             md.OrderId = row.OrderId;
             md.NetworkId = row.NetworkId;
-            md.UserId = row.UserId;
             md.SellerId = row.SellerId;
-            md.ProxyPayInvoiceId = row.ProxyPayInvoiceId;
+            md.UserId = row.UserId;
+            md.CustomerName = row.CustomerName;
+            md.CustomerEmail = row.CustomerEmail;
+            md.CustomerDocument = row.CustomerDocument;
+            md.CustomerPhone = row.CustomerPhone;
+            md.Description = row.Description;
+            md.Amount = row.Amount;
+            md.Frequency = (ChargeFrequencyEnum)row.Frequency;
+            md.StartDate = row.StartDate;
+            md.PublicCode = row.PublicCode;
+            md.Status = (OrderStatusEnum)row.Status;
+            md.PaymentMethod = row.PaymentMethod.HasValue ? (PaymentMethodEnum)row.PaymentMethod.Value : (PaymentMethodEnum?)null;
+            md.GatewayCustomerId = row.GatewayCustomerId;
+            md.GatewaySubscriptionId = row.GatewaySubscriptionId;
+            md.CardBrand = row.CardBrand;
+            md.CardLast4 = row.CardLast4;
+            md.CanceledAt = row.CanceledAt;
             md.CreatedAt = row.CreatedAt;
             md.UpdatedAt = row.UpdatedAt;
-            md.Status = (OrderStatusEnum) row.Status;
             return md;
         }
 
         private void ModelToDb(IOrderModel md, Order row)
         {
-            row.OrderId = md.OrderId;
             row.NetworkId = md.NetworkId;
-            row.UserId = md.UserId;
             row.SellerId = md.SellerId;
-            row.ProxyPayInvoiceId = md.ProxyPayInvoiceId;
-            row.CreatedAt = md.CreatedAt;
-            row.UpdatedAt = md.UpdatedAt;
+            row.UserId = md.UserId;
+            row.CustomerName = md.CustomerName;
+            row.CustomerEmail = md.CustomerEmail;
+            row.CustomerDocument = md.CustomerDocument;
+            row.CustomerPhone = md.CustomerPhone;
+            row.Description = md.Description;
+            row.Amount = md.Amount;
+            row.Frequency = (int)md.Frequency;
+            row.StartDate = md.StartDate.Date;
+            row.PublicCode = md.PublicCode;
             row.Status = (int)md.Status;
+            row.PaymentMethod = md.PaymentMethod.HasValue ? (int)md.PaymentMethod.Value : (int?)null;
+            row.GatewayCustomerId = md.GatewayCustomerId;
+            row.GatewaySubscriptionId = md.GatewaySubscriptionId;
+            row.CardBrand = md.CardBrand;
+            row.CardLast4 = md.CardLast4;
+            row.CanceledAt = md.CanceledAt;
         }
 
         public IEnumerable<IOrderModel> Search(long networkId, long? userId, long? sellerId, int pageNum, out int pageCount, IOrderDomainFactory factory)
@@ -61,9 +85,11 @@ namespace DB.Infra.Repository
             {
                 q = q.Where(x => x.SellerId == sellerId.Value);
             }
-            var pages = (double)q.Count() / (double)PAGE_SIZE;
+            var pages = (double)q.Count() / PAGE_SIZE;
             pageCount = Convert.ToInt32(Math.Ceiling(pages));
-            var rows = q.Skip((pageNum - 1) * PAGE_SIZE).Take(PAGE_SIZE).ToList();
+            if (pageNum < 1) pageNum = 1;
+            var rows = q.OrderByDescending(x => x.CreatedAt)
+                .Skip((pageNum - 1) * PAGE_SIZE).Take(PAGE_SIZE).ToList();
             return rows.Select(x => DbToModel(factory, x));
         }
 
@@ -71,14 +97,11 @@ namespace DB.Infra.Repository
         {
             var row = new Order();
             ModelToDb(model, row);
-            row.CreatedAt = DateTime.Now;
-            row.UpdatedAt = DateTime.Now;
+            row.CreatedAt = DbNow();
+            row.UpdatedAt = row.CreatedAt;
             _ccsContext.Add(row);
             _ccsContext.SaveChanges();
             model.OrderId = row.OrderId;
-            // Reflect the persisted timestamps back on the returned model — the
-            // caller (e.g. GetOrderInfo right after checkout) reads the model, not
-            // the DB row, so without this CreatedAt/UpdatedAt stay at MinValue.
             model.CreatedAt = row.CreatedAt;
             model.UpdatedAt = row.UpdatedAt;
             return model;
@@ -87,12 +110,13 @@ namespace DB.Infra.Repository
         public IOrderModel Update(IOrderModel model, IOrderDomainFactory factory)
         {
             var row = _ccsContext.Orders.Find(model.OrderId);
-            // CreatedAt is immutable — preserve the persisted value so an update
-            // with a stale/empty model.CreatedAt cannot clobber created_at.
-            var createdAt = row.CreatedAt;
+            if (row == null)
+                return null;
+            // CreatedAt e PublicCode são imutáveis.
+            var publicCode = row.PublicCode;
             ModelToDb(model, row);
-            row.CreatedAt = createdAt;
-            row.UpdatedAt = DateTime.Now;
+            row.PublicCode = publicCode;
+            row.UpdatedAt = DbNow();
             _ccsContext.Orders.Update(row);
             _ccsContext.SaveChanges();
             model.CreatedAt = row.CreatedAt;
@@ -100,20 +124,22 @@ namespace DB.Infra.Repository
             return model;
         }
 
-        public IEnumerable<IOrderModel> List(long networkId, long userId, int status, IOrderDomainFactory factory)
+        public IEnumerable<IOrderModel> List(long networkId, long? userId, int status, IOrderDomainFactory factory)
         {
-            var q = _ccsContext.Orders;
+            var q = _ccsContext.Orders.AsQueryable();
             if (networkId > 0)
             {
-                q.Where(x => x.NetworkId == networkId);
+                q = q.Where(x => x.NetworkId == networkId);
             }
-            if (userId > 0) {
-                q.Where(x => x.UserId == userId);
+            if (userId.HasValue && userId.Value > 0)
+            {
+                q = q.Where(x => x.UserId == userId.Value);
             }
-            if (status > 0) {
-                q.Where(x => x.Status == status);
+            if (status > 0)
+            {
+                q = q.Where(x => x.Status == status);
             }
-            return q.ToList().Select(x => DbToModel(factory, x));
+            return q.OrderByDescending(x => x.CreatedAt).ToList().Select(x => DbToModel(factory, x));
         }
 
         public IOrderModel GetById(long id, IOrderDomainFactory factory)
@@ -124,28 +150,37 @@ namespace DB.Infra.Repository
             return DbToModel(factory, row);
         }
 
-        public IOrderModel GetByProxyPayInvoiceId(long proxypayInvoiceId, IOrderDomainFactory factory)
+        public IOrderModel GetByPublicCode(string publicCode, IOrderDomainFactory factory)
         {
-            var row = _ccsContext.Orders.FirstOrDefault(x => x.ProxyPayInvoiceId == proxypayInvoiceId);
+            if (string.IsNullOrWhiteSpace(publicCode))
+                return null;
+            var row = _ccsContext.Orders.FirstOrDefault(x => x.PublicCode == publicCode);
             if (row == null)
                 return null;
             return DbToModel(factory, row);
         }
 
-        public IOrderModel Get(long productId, long userId, long? sellerId, int status, IOrderDomainFactory factory)
+        public IEnumerable<IOrderModel> ListWithSubscription(long afterOrderId, int max, IOrderDomainFactory factory)
         {
-            var q = _ccsContext.Orders
-                .Where(x => x.OrderItems.Where(y => y.ProductId == productId).Any()
-                    && x.UserId == userId && x.Status == status);
-            if (sellerId.HasValue && sellerId.Value >= 0)
-            {
-                q = q.Where(x => x.SellerId == sellerId.Value);
-            }
-            var row = q.FirstOrDefault();
+            var canceled = (int)OrderStatusEnum.Canceled;
+            var refunded = (int)OrderStatusEnum.Refunded;
+            return _ccsContext.Orders
+                .Where(x => x.OrderId > afterOrderId && x.GatewaySubscriptionId != null
+                            && x.Status != canceled && x.Status != refunded)
+                .OrderBy(x => x.OrderId)
+                .Take(max)
+                .ToList()
+                .Select(x => DbToModel(factory, x));
+        }
+
+        public IOrderModel GetByGatewaySubscriptionId(string gatewaySubscriptionId, IOrderDomainFactory factory)
+        {
+            if (string.IsNullOrWhiteSpace(gatewaySubscriptionId))
+                return null;
+            var row = _ccsContext.Orders.FirstOrDefault(x => x.GatewaySubscriptionId == gatewaySubscriptionId);
             if (row == null)
                 return null;
             return DbToModel(factory, row);
         }
-
     }
 }

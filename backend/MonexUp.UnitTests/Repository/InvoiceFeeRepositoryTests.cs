@@ -34,7 +34,7 @@ namespace MonexUp.UnitTests.Repository
             return new InvoiceFee
             {
                 FeeId = feeId,
-                ProxyPayInvoiceId = feeId, // any non-null source id
+                PaymentId = feeId, // any non-null source id
                 NetworkId = networkId,
                 UserId = userId,
                 Amount = amount,

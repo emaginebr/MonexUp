@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MonexUp is a multi-network marketing (MMN) platform with donation/subscription management, payment processing (ProxyPay/PIX), and multi-level commission tracking. The codebase is a monorepo with a .NET 8.0 backend and a React 18 TypeScript frontend.
+MonexUp is a multi-network marketing (MMN) platform with donation/subscription management, payment processing (Asaas: PIX, boleto, credit card), and multi-level commission tracking. The codebase is a monorepo with a .NET 8.0 backend and a React 18 TypeScript frontend.
 
 ## Constitution
 
@@ -87,7 +87,7 @@ frontend/                   → React 18 + TypeScript frontend (Vite)
 
 - **Factory pattern for models:** Each entity has a domain factory interface (e.g., `INetworkDomainFactory`) used to create/update models. Models receive factories in their methods rather than using repositories directly.
 - **DI registration in `backend/MonexUp.Application/Initializer.cs`:** All repositories, services, and factories are registered here via `Configure()`. API uses scoped lifetime; BackgroundService uses transient with `DbContextFactory`.
-- **Authentication (own JWT, skill `dotnet-auth`):** `POST /Auth/register|login`, `GET /Auth/me`, `PUT /User/update`, `POST /User/changePassword`. Users live in `monexup_users`; JWT Bearer HS256 (90 days) configured by `Initializer.AddAuthenticationMonexUp` from the `Jwt` section (`Jwt__Secret` ≥ 32 bytes, fail-fast). The logged user comes from the `sub` claim (`HttpContext.GetUserSession()` / `User.GetUserId()`); never from body/query. NAuth is gone. ProxyPay still validates NAuth tokens, so operations that forwarded the user token respond 503 (`ExternalAuthUnavailableException`, see constitution `TODO(auth-integracoes)`).
+- **Authentication (own JWT, skill `dotnet-auth`):** `POST /Auth/register|login`, `GET /Auth/me`, `PUT /User/update`, `POST /User/changePassword`. Users live in `monexup_users`; JWT Bearer HS256 (90 days) configured by `Initializer.AddAuthenticationMonexUp` from the `Jwt` section (`Jwt__Secret` ≥ 32 bytes, fail-fast). The logged user comes from the `sub` claim (`HttpContext.GetUserSession()` / `User.GetUserId()`); never from body/query. NAuth is gone.
 - **Configuration via appsettings:** All secrets come from `appsettings.{Environment}.json` (Development for local, Docker for containers). No `Environment.GetEnvironmentVariable()` in the code — everything goes through `IConfiguration`. In Docker, `docker-compose.yml` passes env vars (with `__` separator) that ASP.NET Core maps into the configuration hierarchy.
 - **EF Core with PostgreSQL:** Lazy loading enabled via proxies. Connection string via `ConnectionStrings:MonexUpContext` in appsettings.
 
@@ -100,7 +100,7 @@ Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Orders
 ### Frontend structure
 
 - **Auth:** own session in `localStorage` key `mnx.auth` (`{ token, expiresAt, user }`); 401 → clears session and redirects to `/login`
-- **Payment:** `proxypay-react` with PIX QR Code payment
+- **Payment:** public page `/pay/:code` (PIX QR/copia e cola, boleto, card form) calling only MonexUp endpoints (`/pay/*`); card data only in local component state; provider name never appears in the frontend
 - **i18n:** `i18next` with languages: pt, en, es, fr (files in `public/locales/{lang}/translation.json`)
 - **UI:** Tailwind CSS 4 (`@tailwindcss/vite`, config CSS-first in `src/styles/globals.css`, tokens in `src/styles/tokens.css`) + shadcn/ui-style components in `src/Components/ui/` (Radix UI) + FontAwesome; toasts via `sonner`. No Bootstrap/React-Bootstrap/MUI
 - **Mobile:** Capacitor 7 for Android builds
@@ -108,7 +108,11 @@ Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Orders
 
 ### Virtual store (removed)
 
-The Lofn virtual store (products, categories, filters, storefront, product pages, plan blocks, PIX checkout of products/subscriptions/donations, `ProductLink`) was removed in spec 019. Do NOT reintroduce it; product/sales interactions will come through a future API (constitution `TODO(api-vendas)`). PIX invoices already issued are still confirmed (`Order/checkPixStatus`, ProxyPay callback) and generate commissions.
+The Lofn virtual store (products, categories, filters, storefront, product pages, plan blocks, PIX checkout of products/subscriptions/donations, `ProductLink`) was removed in spec 019. Do NOT reintroduce it; product/sales interactions will come through a future API (constitution `TODO(api-vendas)`). Charges created by network members (`/Charge/*`) are the only paid flow; see "Payments" below.
+
+### Payments (Asaas, spec 021)
+
+Single MonexUp Asaas account (replaces ProxyPay/AbacatePay). Only the backend talks to the provider (`AsaasAppService`, Infra); the provider name, its ids (`pay_`, `cus_`, `sub_`) and URLs never reach the frontend, emails or API responses. Flow: member creates a charge (`POST /Charge/create`, one-off or recurring) → customer pays on `/pay/{code}` → payment is applied only after `GET payments/{id}` confirms status and amount, exactly once (`applied_at`), generating commissions per installment (`monexup_invoice_fees.payment_id`). Webhook `POST /webhooks/payments` (constant-time token, idempotent, always 200 once authenticated); `MonexUp.BackgroundService` reconciles every 10 min. Details in `docs/PAYMENTS.md`.
 
 ### Dedalo Integration (Templates/CMS)
 
@@ -123,9 +127,7 @@ Templates are managed by the separate **Dedalo** project (external API). The fro
 All secrets are in `.env` at the repo root (gitignored). Key variables:
 
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` — PostgreSQL connection
-- `VITE_PROXYPAY_API_URL` — ProxyPay API URL (frontend, in `frontend/.env`)
-- `VITE_PROXYPAY_CLIENT_ID` — ProxyPay Client ID (frontend, in `frontend/.env`)
-- `VITE_PROXYPAY_TENANT_ID` — ProxyPay Tenant ID (frontend, in `frontend/.env`)
+- `MONEXUP_PAYMENT_API_KEY`, `MONEXUP_PAYMENT_WEBHOOK_TOKEN` — Asaas (`Asaas__ApiKey`, `Asaas__WebhookToken`; skills `dotnet-asaas`/`pagamento-asaas`). Sandbox key (`$aact_hmlg_`) outside production, production key (`$aact_prod_`) only in production; empty key = payments disabled (charge routes answer 503)
 - `MONEXUP_MAILERSEND_API_TOKEN` — MailerSend (`MailerSend` section, skill `dotnet-mailersend`); empty token = invite created without email
 - `MONEXUP_S3_ACCESS_KEY`, `MONEXUP_S3_SECRET_KEY` — S3 storage (`S3` section, skill `dotnet-s3`): DigitalOcean Spaces in every environment (no MinIO): production writes to folder `monexup`, local Docker/Development to `monexup-dev` of bucket `emagine`
 - Non-secret values (bucket, public URL, sender email, invite link base URL) are NOT secrets: in production they live in `appsettings.Production.json` (bucket `emagine`, folder `monexup`, `https://emagine.nyc3.digitaloceanspaces.com`, `noreply@monexup.com`, `https://monexup.com`); `MAILERSEND_FROM_EMAIL` and `INVITE_LINK_BASE_URL` exist only in the local `.env` for Docker

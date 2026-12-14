@@ -196,12 +196,6 @@ namespace MonexUp.Domain.Impl.Services
                 }
             }
 
-            // Preserve store IDs that aren't in the user-editable form. The
-            // repository does a full-row ModelToDb copy, so leaving them
-            // unset would wipe ProxyPayStore state from the DB.
-            var existing = _networkFactory.BuildNetworkModel()
-                .GetById(network.NetworkId, _networkFactory);
-
             model.NetworkId = network.NetworkId;
             model.Name = network.Name;
             model.Slug = network.Slug;
@@ -213,8 +207,6 @@ namespace MonexUp.Domain.Impl.Services
             model.WithdrawalMin = network.WithdrawalMin;
             model.WithdrawalPeriod = network.WithdrawalPeriod;
             model.Status = network.Status;
-            model.ProxyPayStoreId = existing?.ProxyPayStoreId;
-            model.ProxyPayClientId = existing?.ProxyPayClientId;
             model.Slug = GenerateSlug(model);
 
             var md = model.Update(_networkFactory);
@@ -305,9 +297,7 @@ namespace MonexUp.Domain.Impl.Services
                 WithdrawalPeriod = model.WithdrawalPeriod,
                 QtdyUsers = _userNetworkFactory.BuildUserNetworkModel().GetQtdyUserByNetwork(model.NetworkId),
                 MaxUsers = model.MaxQtdyUserByNetwork(),
-                Status = model.Status,
-                ProxyPayStoreId = model.ProxyPayStoreId,
-                ProxyPayClientId = model.ProxyPayClientId
+                Status = model.Status
             };
         }
 

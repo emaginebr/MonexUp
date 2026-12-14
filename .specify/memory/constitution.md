@@ -1,5 +1,13 @@
 <!--
 Sync Impact Report
+- Version change: 2.2.2 → 2.3.0 (MINOR — 2026-12-14)
+- Modified: V. Integrações Externas — ProxyPay/AbacatePay substituídos pelo Asaas (spec 021):
+  conta única do MonexUp, só o backend fala com o provedor, provedor invisível ao usuário.
+- Modified: Deploy — worker `monexup-worker` (conciliação de pagamentos) passa a ter deploy no cluster.
+- Resolved: TODO(auth-integracoes) — o ProxyPay saiu do projeto.
+- Templates: nenhum template afetado ✅.
+- Deferred TODOs: TODO(api-vendas).
+
 - Version change: 2.2.1 → 2.2.2 (PATCH — 2026-12-14)
 - Resolved: TODO(vite) — frontend em Vite 6.x (Vitest 3.x) (spec 020).
 - Templates: nenhum template afetado ✅.
@@ -85,7 +93,7 @@ Sync Impact Report
 > responsabilidades dos agentes que devem ser seguidos por todos os contribuidores (pessoas e agentes).
 
 MonexUp é uma plataforma de marketing multinível (MMN) com gestão de redes, pedidos, comissões
-multinível, saques e pagamentos (PIX via ProxyPay). Componentes: **backend** (API .NET + worker
+multinível, saques e pagamentos (PIX, boleto e cartão via Asaas). Componentes: **backend** (API .NET + worker
 em segundo plano) e **frontend** (aplicação web React, empacotada também para Android via Capacitor).
 
 ---
@@ -175,7 +183,7 @@ Domínios abaixo pertencem a projetos externos e **NUNCA** são implementados ne
 | Projeto | Domínio | Integração no MonexUp |
 |---|---|---|
 | **Dedalo** | Templates e CMS | Só frontend, via API REST do Dedalo. **NÃO** criar código de template/CMS no backend. |
-| **ProxyPay** | Pagamentos (PIX) | Só o backend chama o ProxyPay. O frontend **NUNCA** chama o ProxyPay diretamente — sempre via endpoints do MonexUp. |
+| **Asaas** | Pagamentos (PIX, boleto, cartão à vista; recorrência) | Conta única do MonexUp. Só o backend chama o Asaas (adaptador da skill `dotnet-asaas`, desenho da skill `pagamento-asaas`). O frontend **NUNCA** chama o provedor; o nome, ids e URLs do provedor **NUNCA** aparecem em telas, emails, rotas públicas ou respostas da API. Pagamento liberado só após conferência no provedor; webhook neutro e idempotente; conciliação no worker. Sem a chave, o pagamento fica desligado (503). |
 
 - Todas as requisições para APIs externas enviam o header `X-Tenant-Id: monexup`.
 - Detalhes em `docs/DEDALO_INTEGRATION.md`.
@@ -349,7 +357,8 @@ Responsável: `react-developer` (design: `ux-designer`).
 - Guardar o `expiresAt` do login; ao receber **401**, limpar a sessão e redirecionar para o login.
 - **NUNCA** armazenar tokens em cookies — usar localStorage.
 - **NUNCA** expor connection strings ou secrets no frontend.
-- **NUNCA** chamar o ProxyPay diretamente — pagamentos passam pelos endpoints do backend.
+- **NUNCA** chamar o provedor de pagamento diretamente — pagamentos passam pelos endpoints do backend;
+  dados de cartão só em estado local do componente, nunca persistidos.
 
 ### Variáveis de Ambiente
 
@@ -379,8 +388,8 @@ Responsável: `devops-engineer` (skill `k8s-deploy`).
   Cloudflare Tunnel `emagine-k8s` e do `ingress-nginx`. Namespace do projeto: `monexup`.
 - Manifestos em `deploy/k8s/` (Kustomize), gerados a partir dos templates da skill `k8s-deploy`;
   pipeline em `.github/workflows/deploy-prod.yml` (imagens no GHCR + `kubectl apply -k`).
-- Imagens: `monexup-api` (backend) e `monexup-web` (frontend). Observação: o BackgroundService
-  (`monexup-worker`) ainda não tem deploy no cluster.
+- Imagens: `monexup-api` (backend) e `monexup-web` (frontend). O BackgroundService (`monexup-worker`,
+  conciliação de pagamentos) também roda no cluster, com os mesmos secrets da API.
 - Ingress sem rewrite: `/api` → `monexup-api` (a API responde sob `/api` via `UsePathBase`),
   `/` → `monexup-web`.
 - Secrets exclusivos do projeto no GitHub com prefixo `MONEXUP` em MAIÚSCULAS
@@ -399,9 +408,6 @@ Em 2026-12-12 o código **não está em conformidade** com as regras abaixo. Có
 constitution; o legado é migrado nas tarefas listadas. Até a migração, alterações no legado não
 podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, nenhum uso novo de NAuth).
 
-- TODO(auth-integracoes): o ProxyPay ainda valida o token do usuário pelo NAuth. Enquanto isso,
-  as operações que repassavam o token do usuário (criação de loja no ProxyPay, chave AbacatePay)
-  respondem 503 (spec 013, FR-015). Definir a credencial de serviço do MonexUp no ProxyPay.
 - TODO(api-vendas): as interações de venda de produtos (catálogo, pedido, cobrança) serão feitas
   por uma API futura, a definir. Até lá não há venda de produto pelo MonexUp.
 
@@ -416,4 +422,4 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
 
-**Version**: 2.2.2 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-14
+**Version**: 2.3.0 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-14

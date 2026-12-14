@@ -1,0 +1,65 @@
+# Worker de segundo plano (MonexUp.BackgroundService): agendador NCrontab + conciliação de
+# pagamentos. 1 réplica FIXA (não escalar: duas réplicas rodariam os mesmos jobs em duplicidade).
+# Sem Service nem Ingress: ninguém o acessa. Usa o mesmo ConfigMap e Secret da API
+# (ConnectionStrings__MonexUpContext, Asaas__*, S3__*, ...).
+# O host é ASP.NET (Startup vazio) e escuta em 8080 sem endpoints, por isso as probes são TCP.
+# Strategy Recreate: nunca dois workers ao mesmo tempo durante o deploy.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monexup-worker
+  labels:
+    app: monexup-worker
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 300
+  revisionHistoryLimit: 5
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: monexup-worker
+  template:
+    metadata:
+      labels:
+        app: monexup-worker
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      containers:
+        - name: worker
+          # Tag definida pela pipeline (kustomization.yaml -> images)
+          image: ghcr.io/emaginebr/monexup-worker
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: monexup-api-env
+            - secretRef:
+                name: monexup-api-secrets
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          # Sem banco na liveness: oscilação do banco não deve reiniciar o worker.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 384Mi
+          securityContext:
+            runAsNonRoot: true
+            # UID do usuario `app` das imagens oficiais do .NET 8 (o kubelet exige UID numerico).
+            runAsUser: 1654
+            allowPrivilegeEscalation: false

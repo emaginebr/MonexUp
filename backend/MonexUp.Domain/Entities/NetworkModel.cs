@@ -33,8 +33,6 @@ namespace MonexUp.Domain.Impl.Models
         public int WithdrawalPeriod { get; set; }
         public NetworkPlanEnum Plan { get; set; }
         public NetworkStatusEnum Status { get; set; }
-        public long? ProxyPayStoreId { get; set; }
-        public string ProxyPayClientId { get; set; }
 
         public INetworkModel Insert(INetworkDomainFactory factory)
         {
@@ -76,10 +74,6 @@ namespace MonexUp.Domain.Impl.Models
             return _repositoryNetwork.GetByName(name, factory);
         }
 
-        public bool TrySetProxyPayStore(long networkId, long storeId, string clientId)
-        {
-            return _repositoryNetwork.TrySetProxyPayStore(networkId, storeId, clientId);
-        }
 
         public int MaxQtdyUserByNetwork() {
             int max = 0;

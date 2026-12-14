@@ -1,0 +1,15 @@
+meta {
+  name: Get
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/pay/:code
+  body: none
+  auth: none
+}
+
+params:path {
+  code: 
+}

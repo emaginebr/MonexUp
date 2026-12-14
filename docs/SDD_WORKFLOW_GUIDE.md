@@ -40,8 +40,7 @@ Frontend:
 Integrações externas:
 - Storage S3 (DigitalOcean Spaces) — use a skill dotnet-s3
 - Email via MailerSend — use a skill dotnet-mailersend
-- ProxyPay (pagamentos, use o pacote npm proxypay-react)
-    - Se preciso consulte o diretório c:/repos/ProxyPay/ProxyPay para o backend e c:/repos/ProxyPay/proxypay-react para o frontend
+- Pagamentos (Asaas, conta única) — use a skill pagamento-asaas e veja docs/PAYMENTS.md
 - Dedalo (templates/CMS — API externa)
     - Se preciso consulte o diretório c:/repos/Dedalo/Dedalo para o backend e c:/repos/Dedalo/dedalo-app
     - Será necessário fazer implementações no Dedalo, NÃO implemente nesse projeto

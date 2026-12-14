@@ -7,21 +7,49 @@ public partial class Order
 {
     public long OrderId { get; set; }
 
-    public long UserId { get; set; }
+    public long NetworkId { get; set; }
+
+    public long? SellerId { get; set; }
+
+    public long? UserId { get; set; }
+
+    public string CustomerName { get; set; }
+
+    public string CustomerEmail { get; set; }
+
+    public string CustomerDocument { get; set; }
+
+    public string CustomerPhone { get; set; }
+
+    public string Description { get; set; }
+
+    public decimal Amount { get; set; }
+
+    public int Frequency { get; set; }
+
+    public DateTime StartDate { get; set; }
+
+    public string PublicCode { get; set; }
 
     public int Status { get; set; }
 
-    public long? SellerId { get; set; }
+    public int? PaymentMethod { get; set; }
+
+    public string GatewayCustomerId { get; set; }
+
+    public string GatewaySubscriptionId { get; set; }
+
+    public string CardBrand { get; set; }
+
+    public string CardLast4 { get; set; }
+
+    public DateTime? CanceledAt { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }
 
-    public long NetworkId { get; set; }
-
-    public long? ProxyPayInvoiceId { get; set; }
-
     public virtual Network Network { get; set; }
 
-    public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+    public virtual ICollection<OrderPayment> Payments { get; set; } = new List<OrderPayment>();
 }

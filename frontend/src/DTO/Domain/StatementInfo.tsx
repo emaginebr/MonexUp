@@ -1,5 +1,5 @@
 export default interface StatementInfo {
-    proxyPayInvoiceId?: number;
+    paymentId?: number | null;
     feeId: number;
     networkId?: number;
     networkName?: string;
