@@ -7,6 +7,7 @@ using MonexUp.Domain.Interfaces.Services;
 using MonexUp.DTO.Asaas;
 using MonexUp.DTO.Order;
 using MonexUp.DTO.Payment;
+using MonexUp.DTO.Product;
 using MonexUp.DTO.Settings;
 using MonexUp.DTO.User;
 using MonexUp.Infra.Interfaces.AppServices;
@@ -23,6 +24,7 @@ namespace MonexUp.Domain.Impl.Services
         private readonly IOrderDomainFactory _orderFactory;
         private readonly IOrderPaymentDomainFactory _paymentFactory;
         private readonly IUserNetworkDomainFactory _userNetworkFactory;
+        private readonly IProductDomainFactory _productFactory;
         private readonly IUserService _userService;
         private readonly IAsaasAppService _gateway;
         private readonly IPaymentNotificationService _notification;
@@ -33,6 +35,7 @@ namespace MonexUp.Domain.Impl.Services
             IOrderDomainFactory orderFactory,
             IOrderPaymentDomainFactory paymentFactory,
             IUserNetworkDomainFactory userNetworkFactory,
+            IProductDomainFactory productFactory,
             IUserService userService,
             IAsaasAppService gateway,
             IPaymentNotificationService notification,
@@ -42,6 +45,7 @@ namespace MonexUp.Domain.Impl.Services
             _orderFactory = orderFactory;
             _paymentFactory = paymentFactory;
             _userNetworkFactory = userNetworkFactory;
+            _productFactory = productFactory;
             _userService = userService;
             _gateway = gateway;
             _notification = notification;
@@ -60,8 +64,27 @@ namespace MonexUp.Domain.Impl.Services
             if (membership == null || membership.Status != UserNetworkStatusEnum.Active || membership.Role < UserRoleEnum.User)
                 throw PaymentFlowException.Forbidden();
 
+            // Produto Active da mesma rede; tudo que vale na cobrança é copiado dele agora e nunca relido (FR-012).
+            var product = _productFactory.BuildProductModel().GetById(info.ProductId, _productFactory);
+            if (product == null || product.NetworkId != info.NetworkId || product.Status != ProductStatusEnum.Active)
+                throw PaymentFlowException.InvalidRequest();
+
+            var isFree = product.PriceType == ProductPriceTypeEnum.Free;
+            var price = isFree ? decimal.Round(info.Amount, 2) : decimal.Round(product.Price ?? 0m, 2);
+            var delivery = decimal.Round(product.DeliveryPrice, 2);
+            var total = price + delivery;
+            if (total < PaymentLimits.MINIMUM_CHARGE)
+                throw PaymentFlowException.AmountBelowMinimum();
+            if (isFree && product.CommissionType == ProductCommissionTypeEnum.Fixed
+                && (product.CommissionValue ?? 0m) > price)
+                throw PaymentFlowException.InvalidRequest();
+
+            var frequency = product.ProductType == ProductTypeEnum.Subscription
+                ? (ChargeFrequencyEnum)product.Frequency
+                : ChargeFrequencyEnum.OneTime;
+
             var today = BusinessClock.Today();
-            var recurring = info.Frequency != ChargeFrequencyEnum.OneTime;
+            var recurring = frequency != ChargeFrequencyEnum.OneTime;
             var start = recurring ? (info.StartDate ?? today).Date : today;
             if (recurring && start < today)
                 throw PaymentFlowException.InvalidRequest();
@@ -79,9 +102,16 @@ namespace MonexUp.Domain.Impl.Services
             order.CustomerPhone = string.IsNullOrWhiteSpace(info.CustomerPhone)
                 ? null
                 : new string(info.CustomerPhone.Where(char.IsDigit).ToArray());
-            order.Description = info.Description.Trim();
-            order.Amount = decimal.Round(info.Amount, 2);
-            order.Frequency = info.Frequency;
+            order.Description = product.Name;
+            order.Amount = total;
+            order.Frequency = frequency;
+            order.ProductId = product.ProductId;
+            order.ProductCode = product.Code;
+            order.ProductName = product.Name;
+            order.DeliveryAmount = delivery;
+            order.CommissionType = product.CommissionType;
+            order.CommissionValue = product.CommissionValue;
+            order.IsDonation = product.IsDonation;
             order.StartDate = DateTime.SpecifyKind(start, DateTimeKind.Unspecified);
             order.PublicCode = NewPublicCode();
             order.Status = OrderStatusEnum.Pending;

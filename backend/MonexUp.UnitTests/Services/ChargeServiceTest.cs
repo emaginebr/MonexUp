@@ -23,6 +23,7 @@ namespace MonexUp.UnitTests.Services
         private readonly Mock<IPaymentNotificationService> _notification = new();
         private readonly Mock<IUserNetworkModel> _membership = new();
         private readonly Mock<IOrderModel> _order;
+        private readonly Mock<IProductModel> _product = PaymentTestKit.NewProduct();
         private readonly ChargeService _sut;
 
         public ChargeServiceTest()
@@ -41,7 +42,7 @@ namespace MonexUp.UnitTests.Services
             var paymentFactory = PaymentTestKit.PaymentFactory(new List<Mock<IOrderPaymentModel>>());
 
             _sut = new ChargeService(PaymentTestKit.OrderFactory(_order).Object, paymentFactory.Object, userNetworkFactory.Object,
-                new Mock<IUserService>().Object, _gateway.Object, _notification.Object,
+                PaymentTestKit.ProductFactory(_product).Object, new Mock<IUserService>().Object, _gateway.Object, _notification.Object,
                 Options.Create(new PaymentsSettings { PublicBaseUrl = "https://monexup.test" }), new CapturingLogger<ChargeService>());
         }
 

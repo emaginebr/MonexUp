@@ -25,6 +25,12 @@ public partial class MonexUpContext : DbContext
 
     public virtual DbSet<OrderPayment> OrderPayments { get; set; }
 
+    public virtual DbSet<Product> Products { get; set; }
+
+    public virtual DbSet<ProductCategory> ProductCategories { get; set; }
+
+    public virtual DbSet<ProductImage> ProductImages { get; set; }
+
     public virtual DbSet<PaymentEvent> PaymentEvents { get; set; }
 
     public virtual DbSet<PaymentCustomer> PaymentCustomers { get; set; }
@@ -195,6 +201,13 @@ public partial class MonexUpContext : DbContext
             entity.Property(e => e.CanceledAt)
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("canceled_at");
+            entity.Property(e => e.ProductId).HasColumnName("product_id");
+            entity.Property(e => e.ProductCode).HasMaxLength(30).HasColumnName("product_code");
+            entity.Property(e => e.ProductName).HasMaxLength(120).HasColumnName("product_name");
+            entity.Property(e => e.DeliveryAmount).HasColumnType("numeric(12,2)").HasDefaultValue(0m).HasColumnName("delivery_amount");
+            entity.Property(e => e.CommissionType).HasColumnName("commission_type");
+            entity.Property(e => e.CommissionValue).HasColumnType("numeric(12,2)").HasColumnName("commission_value");
+            entity.Property(e => e.IsDonation).HasDefaultValue(false).HasColumnName("is_donation");
             entity.Property(e => e.CreatedAt)
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("created_at");
@@ -206,11 +219,103 @@ public partial class MonexUpContext : DbContext
             entity.HasIndex(e => e.GatewaySubscriptionId).IsUnique().HasDatabaseName("ux_monexup_orders_gateway_subscription");
             entity.HasIndex(e => new { e.NetworkId, e.Status }).HasDatabaseName("ix_monexup_orders_network_status");
             entity.HasIndex(e => e.UserId).HasDatabaseName("ix_monexup_orders_user");
+            entity.HasIndex(e => e.ProductId).HasDatabaseName("ix_monexup_orders_product");
 
             entity.HasOne(d => d.Network).WithMany(p => p.Orders)
                 .HasForeignKey(d => d.NetworkId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("monexup_fk_order_network");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.Orders)
+                .HasForeignKey(d => d.ProductId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("monexup_fk_order_product");
+        });
+
+        modelBuilder.Entity<ProductCategory>(entity =>
+        {
+            entity.HasKey(e => e.CategoryId).HasName("monexup_product_categories_pkey");
+
+            entity.ToTable("monexup_product_categories");
+
+            entity.Property(e => e.CategoryId).HasColumnName("category_id");
+            entity.Property(e => e.NetworkId).HasColumnName("network_id");
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(80).HasColumnName("name");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+
+            // A unicidade (network_id, lower(name)) é criada por SQL na migração (ux_monexup_product_categories_network_name).
+
+            entity.HasOne(d => d.Network).WithMany(p => p.ProductCategories)
+                .HasForeignKey(d => d.NetworkId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("monexup_fk_product_category_network");
+        });
+
+        modelBuilder.Entity<Product>(entity =>
+        {
+            entity.HasKey(e => e.ProductId).HasName("monexup_products_pkey");
+
+            entity.ToTable("monexup_products");
+
+            entity.Property(e => e.ProductId).HasColumnName("product_id");
+            entity.Property(e => e.NetworkId).HasColumnName("network_id");
+            entity.Property(e => e.CategoryId).HasColumnName("category_id");
+            entity.Property(e => e.Code).IsRequired().HasMaxLength(30).HasColumnName("code");
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(120).HasColumnName("name");
+            entity.Property(e => e.Description).HasMaxLength(4000).HasColumnName("description");
+            entity.Property(e => e.PriceType).HasDefaultValue(1).HasColumnName("price_type");
+            entity.Property(e => e.Price).HasColumnType("numeric(12,2)").HasColumnName("price");
+            entity.Property(e => e.DeliveryPrice).HasColumnType("numeric(12,2)").HasDefaultValue(0m).HasColumnName("delivery_price");
+            entity.Property(e => e.CommissionType).HasColumnName("commission_type");
+            entity.Property(e => e.CommissionValue).HasColumnType("numeric(12,2)").HasColumnName("commission_value");
+            entity.Property(e => e.ProductType).HasDefaultValue(1).HasColumnName("product_type");
+            entity.Property(e => e.Frequency).HasDefaultValue(0).HasColumnName("frequency");
+            entity.Property(e => e.IsDonation).HasDefaultValue(false).HasColumnName("is_donation");
+            entity.Property(e => e.Status).HasDefaultValue(1).HasColumnName("status");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("updated_at");
+
+            entity.HasIndex(e => e.NetworkId).HasDatabaseName("ix_monexup_products_network");
+            // A unicidade (network_id, lower(code)) é criada por SQL na migração (ux_monexup_products_network_code).
+
+            entity.HasOne(d => d.Network).WithMany(p => p.Products)
+                .HasForeignKey(d => d.NetworkId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("monexup_fk_product_network");
+
+            entity.HasOne(d => d.Category).WithMany(p => p.Products)
+                .HasForeignKey(d => d.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("monexup_fk_product_category");
+        });
+
+        modelBuilder.Entity<ProductImage>(entity =>
+        {
+            entity.HasKey(e => e.ImageId).HasName("monexup_product_images_pkey");
+
+            entity.ToTable("monexup_product_images");
+
+            entity.Property(e => e.ImageId).HasColumnName("image_id");
+            entity.Property(e => e.ProductId).HasColumnName("product_id");
+            entity.Property(e => e.ImageKey).IsRequired().HasMaxLength(260).HasColumnName("image_key");
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order");
+            entity.Property(e => e.IsMain).HasColumnName("is_main");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+
+            entity.HasIndex(e => e.ProductId).HasDatabaseName("ix_monexup_product_images_product");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.Images)
+                .HasForeignKey(d => d.ProductId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("monexup_fk_product_image_product");
         });
 
         modelBuilder.Entity<OrderPayment>(entity =>

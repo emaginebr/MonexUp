@@ -1,0 +1,34 @@
+meta {
+  name: Insert
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/product/insert
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "networkId": 1,
+    "categoryId": null,
+    "code": "P001",
+    "name": "Consultoria",
+    "description": "Sessao de consultoria",
+    "priceType": 1,
+    "price": 100.00,
+    "deliveryPrice": 15.00,
+    "commissionType": 1,
+    "commissionValue": 10,
+    "productType": 1,
+    "frequency": 0,
+    "isDonation": false,
+    "status": 1
+  }
+}

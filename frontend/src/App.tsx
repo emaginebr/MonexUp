@@ -31,6 +31,8 @@ import HierarchyPage from './Pages/Admin/HierarchyPage';
 import BillingProvider from './Contexts/Billing/BillingProvider';
 import BillingManagePage from './Pages/BillingManagePage';
 import PayPage from './Pages/PayPage';
+import ProductManagePage from './Pages/ProductManagePage';
+import ProductCategoryPage from './Pages/ProductCategoryPage';
 import MenuNetwork from './Components/MenuNetwork';
 import RequestAccessPage from './Pages/RequestAccessPage';
 import OrderProvider from './Contexts/Order/OrderProvider';
@@ -207,8 +209,9 @@ function App() {
           <Route path="statement" element={<StatementPage />} />
           <Route path="orders/:orderId" element={<OrderDetailPage />} />
           <Route path="orders/:orderId/invoices/:invoiceId" element={<InvoiceDetailPage />} />
-          <Route path="products/*" element={<Navigate to="/admin/dashboard" replace />} />
-          <Route path="categories" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="products" element={<ProductManagePage />} />
+          <Route path="product-categories" element={<ProductCategoryPage />} />
+          <Route path="categories" element={<Navigate to="/admin/product-categories" replace />} />
           <Route path="filters" element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="billing" element={<BillingManagePage />} />
           <Route path="team-structure">

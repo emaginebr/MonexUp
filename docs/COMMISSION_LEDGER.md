@@ -224,7 +224,15 @@ this feature. Since spec 021 it runs when a payment is confirmed (webhook or
 reconciliation, always checked at the provider; see `docs/PAYMENTS.md`):
 
 - **Seller commission** = `profile.Commission%` × paid amount, recorded for the
-  direct seller and held until withdrawal.
+  direct seller and held until withdrawal. *(Legacy rule, still used for charges
+  without a product commission.)*
+- **Product commission (spec 022)** — when the charge carries a product
+  commission (`commission_type` / `commission_value` copied from the product),
+  the total is `percent × (paid − delivery)` or the fixed value, and it is split
+  between network and seller in the proportion of `network.Commission%` to
+  `profile.Commission%` (rounding difference goes to the seller; both zero →
+  seller; no seller → network). The platform cut stays on the full paid amount.
+  Details and a worked example in `docs/PRODUCTS.md`.
 - **Idempotent** on `(payment_id, user_id, role)` — re-processing the
   same payment creates no duplicate row.
 - **Platform cut** — 5% on the Free plan — plus the **network cut**, recorded as

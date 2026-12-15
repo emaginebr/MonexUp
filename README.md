@@ -10,7 +10,7 @@
 
 **MonexUp** é uma plataforma de marketing multinível (MMN) com gerenciamento de doações/assinaturas, cobranças com PIX, boleto e cartão (provedor de pagamentos externo, invisível ao usuário) e rastreamento de comissões multi-nível. Construída com **ASP.NET Core 8.0** no backend e **React 18 + TypeScript** no frontend, seguindo o padrão **Domain-Driven Design (DDD)** com arquitetura em camadas.
 
-O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Templates ficam no **Dedalo** (serviço externo, sem submodules) e as cobranças são pagas numa página pública do próprio MonexUp (veja [`docs/PAYMENTS.md`](docs/PAYMENTS.md)). A loja virtual de produtos foi removida; o histórico de pedidos, faturas e comissões é mantido (itens exibidos pelo código do produto) e uma futura API de vendas a substituirá. Imagens ficam no DigitalOcean Spaces (S3; pasta `monexup` em produção e `monexup-dev` no ambiente local) e emails saem pela MailerSend.
+O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própria** (usuários na tabela `monexup_users`, JWT Bearer). Templates ficam no **Dedalo** (serviço externo, sem submodules) e as cobranças são pagas numa página pública do próprio MonexUp (veja [`docs/PAYMENTS.md`](docs/PAYMENTS.md)). A loja virtual de produtos foi removida (não há vitrine nem página pública de produto); cada rede mantém um catálogo interno de produtos usado pelos membros ao criar cobranças (veja [`docs/PRODUCTS.md`](docs/PRODUCTS.md)), e o histórico de pedidos, faturas e comissões é mantido. Imagens ficam no DigitalOcean Spaces (S3; pasta `monexup` em produção e `monexup-dev` no ambiente local) e emails saem pela MailerSend.
 
 ---
 
@@ -18,6 +18,7 @@ O projeto é um monorepo (`backend/` + `frontend/`) com **autenticação própri
 
 - 🔐 **Autenticação própria** - Cadastro, login e conta do usuário no próprio MonexUp (JWT Bearer HS256 de 90 dias, rate limit em login/cadastro e bloqueio após senhas erradas)
 - 💳 **Pagamentos** - PIX, boleto e cartão de crédito numa página pública do MonexUp, cobrança avulsa ou recorrente, confirmação conferida no provedor e conciliação a cada 10 min (sempre intermediado pelo backend do MonexUp)
+- 📦 **Catálogo de produtos por rede** - Produtos e categorias com fotos, preço fixo ou livre, entrega, comissão fixa ou em porcentagem, compra ou assinatura; toda cobrança parte de um produto (sem vitrine pública)
 - 🌐 **Multi-idioma** - Suporte a Português, Inglês, Espanhol e Francês (i18next)
 - 📱 **Mobile-ready** - Build Android via Capacitor 7
 - 🏗️ **Templates dinâmicos** - Sistema de templates customizáveis para redes

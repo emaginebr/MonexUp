@@ -92,6 +92,25 @@ namespace MonexUp.DTO.Payment
 
         [JsonPropertyName("current")]
         public CurrentPaymentInfo Current { get; set; }
+
+        [JsonPropertyName("productName")]
+        public string ProductName { get; set; }
+
+        [JsonPropertyName("productDescription")]
+        public string ProductDescription { get; set; }
+
+        [JsonPropertyName("productImageUrl")]
+        public string ProductImageUrl { get; set; }
+
+        /// <summary>Valor do produto sem a entrega (amount - deliveryAmount).</summary>
+        [JsonPropertyName("productAmount")]
+        public decimal? ProductAmount { get; set; }
+
+        [JsonPropertyName("deliveryAmount")]
+        public decimal? DeliveryAmount { get; set; }
+
+        [JsonPropertyName("isDonation")]
+        public bool? IsDonation { get; set; }
     }
 
     /// <summary>Cartão enviado no checkout. Nunca gravar nem logar.</summary>

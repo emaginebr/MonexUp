@@ -11,6 +11,7 @@ namespace MonexUp.UnitTests.Application
             CustomerName = "Ana Souza",
             CustomerEmail = "ana@example.com",
             CustomerDocument = "52998224725",
+            ProductId = 3,
             Description = "Mensalidade",
             Amount = 50m,
             Frequency = ChargeFrequencyEnum.Monthly
@@ -20,11 +21,30 @@ namespace MonexUp.UnitTests.Application
         public void Charge_Valid_Passes() => Assert.True(new ChargeInsertInfoValidator().Validate(ValidCharge()).IsValid);
 
         [Fact]
-        public void Charge_BelowMinimum_Fails()
+        public void Charge_MissingProduct_Fails()
         {
             var c = ValidCharge();
-            c.Amount = 4.99m;
+            c.ProductId = 0;
             Assert.False(new ChargeInsertInfoValidator().Validate(c).IsValid);
+        }
+
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(10.123)]
+        public void Charge_InvalidAmount_Fails(double amount)
+        {
+            var c = ValidCharge();
+            c.Amount = (decimal)amount;
+            Assert.False(new ChargeInsertInfoValidator().Validate(c).IsValid);
+        }
+
+        [Fact]
+        public void Charge_BelowMinimum_PassesValidator_BecauseServiceChecksMinimum()
+        {
+            // O mínimo de R$ 5,00 (preço + entrega) é conferido no ChargeService, que conhece o produto.
+            var c = ValidCharge();
+            c.Amount = 4.99m;
+            Assert.True(new ChargeInsertInfoValidator().Validate(c).IsValid);
         }
 
         [Fact]

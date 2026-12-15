@@ -245,6 +245,14 @@ namespace DB.Infra.Migrations
                         .HasColumnName("card_last4")
                         .IsFixedLength();
 
+                    b.Property<int?>("CommissionType")
+                        .HasColumnType("integer")
+                        .HasColumnName("commission_type");
+
+                    b.Property<decimal?>("CommissionValue")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("commission_value");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at");
@@ -272,6 +280,12 @@ namespace DB.Infra.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("customer_phone");
 
+                    b.Property<decimal>("DeliveryAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("delivery_amount");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(250)
@@ -294,6 +308,12 @@ namespace DB.Infra.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("gateway_subscription_id");
 
+                    b.Property<bool>("IsDonation")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_donation");
+
                     b.Property<long>("NetworkId")
                         .HasColumnType("bigint")
                         .HasColumnName("network_id");
@@ -301,6 +321,20 @@ namespace DB.Infra.Migrations
                     b.Property<int?>("PaymentMethod")
                         .HasColumnType("integer")
                         .HasColumnName("payment_method");
+
+                    b.Property<string>("ProductCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("product_code");
+
+                    b.Property<long?>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("ProductName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("product_name");
 
                     b.Property<string>("PublicCode")
                         .IsRequired()
@@ -336,6 +370,9 @@ namespace DB.Infra.Migrations
                     b.HasIndex("GatewaySubscriptionId")
                         .IsUnique()
                         .HasDatabaseName("ux_monexup_orders_gateway_subscription");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_monexup_orders_product");
 
                     b.HasIndex("PublicCode")
                         .IsUnique()
@@ -546,6 +583,178 @@ namespace DB.Infra.Migrations
                         .HasDatabaseName("ux_payment_events_gateway_event");
 
                     b.ToTable("monexup_payment_events", (string)null);
+                });
+
+            modelBuilder.Entity("DB.Infra.Context.Product", b =>
+                {
+                    b.Property<long>("ProductId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("ProductId"));
+
+                    b.Property<long?>("CategoryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("category_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<int?>("CommissionType")
+                        .HasColumnType("integer")
+                        .HasColumnName("commission_type");
+
+                    b.Property<decimal?>("CommissionValue")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("commission_value");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal>("DeliveryPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("delivery_price");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("Frequency")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("frequency");
+
+                    b.Property<bool>("IsDonation")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_donation");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<long>("NetworkId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("network_id");
+
+                    b.Property<decimal?>("Price")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price");
+
+                    b.Property<int>("PriceType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("price_type");
+
+                    b.Property<int>("ProductType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("product_type");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ProductId")
+                        .HasName("monexup_products_pkey");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("NetworkId")
+                        .HasDatabaseName("ix_monexup_products_network");
+
+                    b.ToTable("monexup_products", (string)null);
+                });
+
+            modelBuilder.Entity("DB.Infra.Context.ProductCategory", b =>
+                {
+                    b.Property<long>("CategoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("category_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("CategoryId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<long>("NetworkId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("network_id");
+
+                    b.HasKey("CategoryId")
+                        .HasName("monexup_product_categories_pkey");
+
+                    b.HasIndex("NetworkId");
+
+                    b.ToTable("monexup_product_categories", (string)null);
+                });
+
+            modelBuilder.Entity("DB.Infra.Context.ProductImage", b =>
+                {
+                    b.Property<long>("ImageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("image_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("ImageId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ImageKey")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)")
+                        .HasColumnName("image_key");
+
+                    b.Property<bool>("IsMain")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_main");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("ImageId")
+                        .HasName("monexup_product_images_pkey");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_monexup_product_images_product");
+
+                    b.ToTable("monexup_product_images", (string)null);
                 });
 
             modelBuilder.Entity("DB.Infra.Context.User", b =>
@@ -786,7 +995,15 @@ namespace DB.Infra.Migrations
                         .IsRequired()
                         .HasConstraintName("monexup_fk_order_network");
 
+                    b.HasOne("DB.Infra.Context.Product", "Product")
+                        .WithMany("Orders")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("monexup_fk_order_product");
+
                     b.Navigation("Network");
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("DB.Infra.Context.OrderPayment", b =>
@@ -799,6 +1016,49 @@ namespace DB.Infra.Migrations
                         .HasConstraintName("monexup_fk_order_payment_order");
 
                     b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("DB.Infra.Context.Product", b =>
+                {
+                    b.HasOne("DB.Infra.Context.ProductCategory", "Category")
+                        .WithMany("Products")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("monexup_fk_product_category");
+
+                    b.HasOne("DB.Infra.Context.Network", "Network")
+                        .WithMany("Products")
+                        .HasForeignKey("NetworkId")
+                        .IsRequired()
+                        .HasConstraintName("monexup_fk_product_network");
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Network");
+                });
+
+            modelBuilder.Entity("DB.Infra.Context.ProductCategory", b =>
+                {
+                    b.HasOne("DB.Infra.Context.Network", "Network")
+                        .WithMany("ProductCategories")
+                        .HasForeignKey("NetworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("monexup_fk_product_category_network");
+
+                    b.Navigation("Network");
+                });
+
+            modelBuilder.Entity("DB.Infra.Context.ProductImage", b =>
+                {
+                    b.HasOne("DB.Infra.Context.Product", "Product")
+                        .WithMany("Images")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("monexup_fk_product_image_product");
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("DB.Infra.Context.UserNetwork", b =>
@@ -849,6 +1109,10 @@ namespace DB.Infra.Migrations
 
                     b.Navigation("Orders");
 
+                    b.Navigation("ProductCategories");
+
+                    b.Navigation("Products");
+
                     b.Navigation("UserNetworks");
 
                     b.Navigation("UserProfiles");
@@ -859,6 +1123,18 @@ namespace DB.Infra.Migrations
             modelBuilder.Entity("DB.Infra.Context.Order", b =>
                 {
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("DB.Infra.Context.Product", b =>
+                {
+                    b.Navigation("Images");
+
+                    b.Navigation("Orders");
+                });
+
+            modelBuilder.Entity("DB.Infra.Context.ProductCategory", b =>
+                {
+                    b.Navigation("Products");
                 });
 
             modelBuilder.Entity("DB.Infra.Context.UserProfile", b =>

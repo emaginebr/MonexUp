@@ -19,6 +19,7 @@ namespace MonexUp.DTO.Asaas
     public static class AsaasCycle
     {
         public const string MONTHLY = "MONTHLY";
+        public const string BIMONTHLY = "BIMONTHLY";
         public const string QUARTERLY = "QUARTERLY";
         public const string SEMIANNUALLY = "SEMIANNUALLY";
         public const string YEARLY = "YEARLY";

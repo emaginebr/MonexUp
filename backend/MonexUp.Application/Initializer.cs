@@ -141,6 +141,9 @@ namespace MonexUp.Application
             injectDependency(typeof(IPaymentCustomerRepository<IPaymentCustomerModel, IPaymentCustomerDomainFactory>), typeof(PaymentCustomerRepository), services, scoped);
             injectDependency(typeof(IUserNetworkRepository<IUserNetworkModel, IUserNetworkDomainFactory>), typeof(UserNetworkRepository), services, scoped);
             injectDependency(typeof(IUserProfileRepository<IUserProfileModel, IUserProfileDomainFactory>), typeof(UserProfileRepository), services, scoped);
+            injectDependency(typeof(IProductRepository<IProductModel, IProductDomainFactory>), typeof(ProductRepository), services, scoped);
+            injectDependency(typeof(IProductCategoryRepository<IProductCategoryModel, IProductCategoryDomainFactory>), typeof(ProductCategoryRepository), services, scoped);
+            injectDependency(typeof(IProductImageRepository<IProductImageModel, IProductImageDomainFactory>), typeof(ProductImageRepository), services, scoped);
             #endregion
 
             #region Http
@@ -223,6 +226,9 @@ namespace MonexUp.Application
             injectDependency(typeof(IBillingService), typeof(BillingService), services, scoped);
             injectDependency(typeof(IPaymentNotificationService), typeof(PaymentNotificationService), services, scoped);
             injectDependency(typeof(IPaymentApplyService), typeof(PaymentApplyService), services, scoped);
+            injectDependency(typeof(IProductService), typeof(ProductService), services, scoped);
+            injectDependency(typeof(IProductCategoryService), typeof(ProductCategoryService), services, scoped);
+            injectDependency(typeof(IProductImageService), typeof(ProductImageService), services, scoped);
             injectDependency(typeof(IChargeService), typeof(ChargeService), services, scoped);
             injectDependency(typeof(IPaymentCheckoutService), typeof(PaymentCheckoutService), services, scoped);
             injectDependency(typeof(IPaymentWebhookService), typeof(PaymentWebhookService), services, scoped);
@@ -241,6 +247,9 @@ namespace MonexUp.Application
             injectDependency(typeof(IPaymentCustomerDomainFactory), typeof(PaymentCustomerDomainFactory), services, scoped);
             injectDependency(typeof(IUserNetworkDomainFactory), typeof(UserNetworkDomainFactory), services, scoped);
             injectDependency(typeof(IUserProfileDomainFactory), typeof(UserProfileDomainFactory), services, scoped);
+            injectDependency(typeof(IProductDomainFactory), typeof(ProductDomainFactory), services, scoped);
+            injectDependency(typeof(IProductCategoryDomainFactory), typeof(ProductCategoryDomainFactory), services, scoped);
+            injectDependency(typeof(IProductImageDomainFactory), typeof(ProductImageDomainFactory), services, scoped);
             #endregion
 
             #region Validators
@@ -249,6 +258,10 @@ namespace MonexUp.Application
             services.AddScoped<IValidator<UserUpdateInfo>, UserUpdateInfoValidator>();
             services.AddScoped<IValidator<ChangePasswordInfo>, ChangePasswordInfoValidator>();
             services.AddScoped<IValidator<MonexUp.DTO.Payment.ChargeInsertInfo>, ChargeInsertInfoValidator>();
+            services.AddScoped<IValidator<MonexUp.DTO.Product.ProductInsertInfo>, ProductInsertInfoValidator>();
+            services.AddScoped<IValidator<MonexUp.DTO.Product.ProductUpdateInfo>, ProductUpdateInfoValidator>();
+            services.AddScoped<IValidator<MonexUp.DTO.Product.ProductCategoryInsertInfo>, ProductCategoryInsertInfoValidator>();
+            services.AddScoped<IValidator<MonexUp.DTO.Product.ProductCategoryUpdateInfo>, ProductCategoryUpdateInfoValidator>();
             services.AddScoped<IValidator<MonexUp.DTO.Payment.PaymentCheckoutRequest>, PaymentCheckoutRequestValidator>();
             services.AddScoped<IValidator<MonexUp.DTO.Payment.ChangeCardRequest>, ChangeCardRequestValidator>();
             #endregion

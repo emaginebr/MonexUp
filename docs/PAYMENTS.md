@@ -18,7 +18,8 @@ Regras centrais:
 - **Comissões exatamente uma vez**: a geração é idempotente, mesmo com avisos repetidos.
 - **Frontend nunca fala com o provedor**: tudo passa pela API do MonexUp.
 - **Dados sensíveis**: número, validade e CVV do cartão não são gravados nem logados. O MonexUp guarda só bandeira e 4 últimos dígitos. CPF/CNPJ aparece sempre mascarado.
-- **Valor mínimo** R$ 5,00; PIX válido por 24 h; boleto vence em 3 dias corridos; fuso `America/Sao_Paulo`.
+- **Cobrança parte de um produto**: `POST /Charge/create` exige `productId` (produto ativo da rede). O valor da parcela é o preço do produto (ou o valor livre informado) mais a entrega; frequência, doação e comissão vêm do produto. Veja [`PRODUCTS.md`](PRODUCTS.md).
+- **Valor mínimo** R$ 5,00 por parcela (preço + entrega); PIX válido por 24 h; boleto vence em 3 dias corridos; fuso `America/Sao_Paulo`.
 
 ---
 
@@ -54,7 +55,9 @@ sequenceDiagram
 
 ### Cobrança recorrente
 
-Frequências: mensal, trimestral, semestral e anual, com data de início.
+Frequências: mensal, bimestral, trimestral, semestral e anual, com data de início. A frequência vem do produto (produto do tipo Assinatura).
+
+A página pública `/pay/{code}` mostra o bloco do produto: nome, descrição, foto principal, valor e entrega separados, frequência e o selo "Doação" quando aplicável (campos nulos em cobranças antigas).
 
 - A primeira chamada de checkout cria a recorrência e fixa a forma de pagamento.
 - **Cartão**: cada renovação é cobrada automaticamente no mesmo cartão (guardado pelo provedor). O cliente pode trocar o cartão em `POST /pay/{code}/card`.
@@ -131,7 +134,7 @@ Base da API: `/api` (`UsePathBase`). Contrato completo em `specs/021-asaas-payme
 
 | Método | Rota | Descrição |
 |---|---|---|
-| POST | `/Charge/create` | Cria a cobrança (avulsa ou recorrente); vendedor = usuário logado; envia o link por email |
+| POST | `/Charge/create` | Cria a cobrança a partir de um produto (`productId` obrigatório; avulsa ou recorrente conforme o produto); vendedor = usuário logado; envia o link por email |
 | POST | `/Charge/{orderId}/cancel` | Cancela (criador, gestor da rede ou admin) |
 | POST | `/Charge/{orderId}/resend` | Reenvia o link ao cliente por email |
 | POST | `/Order/search`, `/Order/list` | Listagens |

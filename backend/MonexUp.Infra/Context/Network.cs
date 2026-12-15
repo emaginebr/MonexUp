@@ -35,6 +35,10 @@ public partial class Network
     public virtual ICollection<NetworkInvite> NetworkInvites { get; set; } = new List<NetworkInvite>();
 
 
+    public virtual ICollection<ProductCategory> ProductCategories { get; set; } = new List<ProductCategory>();
+
+    public virtual ICollection<Product> Products { get; set; } = new List<Product>();
+
     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
 
     public virtual ICollection<UserNetwork> UserNetworks { get; set; } = new List<UserNetwork>();

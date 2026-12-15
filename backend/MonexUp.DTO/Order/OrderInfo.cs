@@ -42,6 +42,16 @@ namespace MonexUp.DTO.Order
         public DateTime CreatedAt { get; set; }
         [JsonPropertyName("nextDueDate")]
         public DateTime? NextDueDate { get; set; }
+        [JsonPropertyName("productId")]
+        public long? ProductId { get; set; }
+        [JsonPropertyName("productCode")]
+        public string ProductCode { get; set; }
+        [JsonPropertyName("productName")]
+        public string ProductName { get; set; }
+        [JsonPropertyName("deliveryAmount")]
+        public decimal DeliveryAmount { get; set; }
+        [JsonPropertyName("isDonation")]
+        public bool IsDonation { get; set; }
         /// <summary>Preenchido só no getById.</summary>
         [JsonPropertyName("payments")]
         public IList<PaymentInfo> Payments { get; set; }

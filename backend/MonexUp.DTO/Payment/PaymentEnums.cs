@@ -25,6 +25,7 @@ namespace MonexUp.DTO.Payment
     {
         OneTime = 0,
         Monthly = 1,
+        Bimonthly = 2,
         Quarterly = 3,
         Semiannual = 6,
         Annual = 12

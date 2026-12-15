@@ -9,7 +9,7 @@ namespace MonexUp.Application.Validators
     /// <summary>Regras de cartão e cobrança. Mensagens fixas: nunca ecoam o valor recebido.</summary>
     public static class PaymentRules
     {
-        public const decimal MINIMUM_CHARGE = 5.00m;
+        public const decimal MINIMUM_CHARGE = PaymentLimits.MINIMUM_CHARGE;
 
         /// <summary>Algoritmo de Luhn sobre os dígitos do número (13 a 19 dígitos).</summary>
         public static bool ValidCardNumber(string number)
@@ -73,14 +73,12 @@ namespace MonexUp.Application.Validators
                     return digits.Length >= 10 && digits.Length <= 13;
                 })
                 .WithMessage("Telefone inválido (DDD + número).");
-            RuleFor(x => x.Description)
-                .Must(x => !string.IsNullOrWhiteSpace(x) && x.Trim().Length <= 250)
-                .WithMessage("Informe a descrição (até 250 caracteres).");
+            RuleFor(x => x.ProductId).GreaterThan(0).WithMessage("Informe o produto da cobrança.");
+            // O valor só vale para produto de preço livre; o mínimo de R$ 5,00 (preço + entrega) é conferido
+            // no ChargeService, que conhece o produto.
             RuleFor(x => x.Amount)
-                .Must(x => x >= PaymentRules.MINIMUM_CHARGE && decimal.Round(x, 2) == x)
-                .WithMessage("O valor mínimo da cobrança é R$ 5,00.");
-            RuleFor(x => x.Frequency)
-                .IsInEnum().WithMessage("Periodicidade inválida.");
+                .Must(x => x >= 0 && decimal.Round(x, 2) == x)
+                .WithMessage("Valor inválido.");
         }
     }
 

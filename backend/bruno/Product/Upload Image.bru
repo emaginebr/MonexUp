@@ -1,0 +1,19 @@
+meta {
+  name: Upload Image
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/product/1/images
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  file: @file(/path/to/image.jpg)
+}
