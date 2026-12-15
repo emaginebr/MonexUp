@@ -4,6 +4,7 @@ using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.DTO.Order;
 using MonexUp.DTO.Payment;
+using MonexUp.DTO.Product;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -46,6 +47,13 @@ namespace DB.Infra.Repository
             md.CardBrand = row.CardBrand;
             md.CardLast4 = row.CardLast4;
             md.CanceledAt = row.CanceledAt;
+            md.ProductId = row.ProductId;
+            md.ProductCode = row.ProductCode;
+            md.ProductName = row.ProductName;
+            md.DeliveryAmount = row.DeliveryAmount;
+            md.CommissionType = row.CommissionType.HasValue ? (ProductCommissionTypeEnum)row.CommissionType.Value : (ProductCommissionTypeEnum?)null;
+            md.CommissionValue = row.CommissionValue;
+            md.IsDonation = row.IsDonation;
             md.CreatedAt = row.CreatedAt;
             md.UpdatedAt = row.UpdatedAt;
             return md;
@@ -72,6 +80,13 @@ namespace DB.Infra.Repository
             row.CardBrand = md.CardBrand;
             row.CardLast4 = md.CardLast4;
             row.CanceledAt = md.CanceledAt;
+            row.ProductId = md.ProductId;
+            row.ProductCode = md.ProductCode;
+            row.ProductName = md.ProductName;
+            row.DeliveryAmount = md.DeliveryAmount;
+            row.CommissionType = md.CommissionType.HasValue ? (int)md.CommissionType.Value : (int?)null;
+            row.CommissionValue = md.CommissionValue;
+            row.IsDonation = md.IsDonation;
         }
 
         public IEnumerable<IOrderModel> Search(long networkId, long? userId, long? sellerId, int pageNum, out int pageCount, IOrderDomainFactory factory)

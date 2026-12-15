@@ -103,6 +103,11 @@ namespace MonexUp.Domain.Impl.Services
                 PayUrl = payUrl,
                 CreatedAt = order.CreatedAt,
                 NextDueDate = NextDueDate(order, payments),
+                ProductId = order.ProductId,
+                ProductCode = order.ProductCode,
+                ProductName = order.ProductName,
+                DeliveryAmount = order.DeliveryAmount,
+                IsDonation = order.IsDonation,
                 Payments = includePayments ? payments.Select(ToInfo).ToList() : null
             };
         }

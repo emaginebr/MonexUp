@@ -21,12 +21,19 @@ namespace MonexUp.DTO.Payment
         [JsonPropertyName("customerPhone")]
         public string CustomerPhone { get; set; }
 
+        /// <summary>Produto Active da rede (obrigatório).</summary>
+        [JsonPropertyName("productId")]
+        public long ProductId { get; set; }
+
+        /// <summary>Ignorado: vira o nome do produto.</summary>
         [JsonPropertyName("description")]
         public string Description { get; set; }
 
+        /// <summary>Só para produto de preço livre: valor sem a entrega. Ignorado no preço fixo.</summary>
         [JsonPropertyName("amount")]
         public decimal Amount { get; set; }
 
+        /// <summary>Ignorado: vem do produto.</summary>
         [JsonPropertyName("frequency")]
         public ChargeFrequencyEnum Frequency { get; set; }
 

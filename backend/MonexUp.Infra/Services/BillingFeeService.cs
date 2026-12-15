@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.Domain.Interfaces.Services;
+using MonexUp.DTO.Product;
 using Npgsql;
 using System;
 using System.Linq;
@@ -77,40 +78,92 @@ namespace DB.Infra.Services
                     withdrawalDueDate: withdrawalDue);
             }
 
-            if (network.Commission > 0)
-            {
-                inserted += InsertFeeIfAbsent(
-                    paymentId,
-                    networkId: networkId,
-                    userId: null,
-                    role: null,
-                    amount: Math.Round(paidAmount * (network.Commission / 100.0), 2),
-                    paidAmountCents: effectiveCents,
-                    paidAt: paidAtUnspec,
-                    withdrawalDueDate: withdrawalDue);
-            }
+            // Base da comissão = valor pago menos a entrega (a entrega não gera comissão). A taxa da plataforma
+            // acima continua sobre o valor pago inteiro.
+            var deliveryCents = (long)Math.Round(order.DeliveryAmount * 100m, MidpointRounding.AwayFromZero);
+            var baseCents = Math.Max(0L, effectiveCents - deliveryCents);
+            var hasSeller = order.SellerId.HasValue && order.SellerId.Value > 0;
 
-            if (order.SellerId.HasValue && order.SellerId.Value > 0)
+            double? profileCommission = null;
+            if (hasSeller)
             {
                 var profile = _context.UserNetworks
                     .Where(un => un.NetworkId == networkId && un.UserId == order.SellerId.Value)
                     .Select(un => un.Profile)
                     .FirstOrDefault();
-                if (profile != null && profile.Commission > 0)
+                profileCommission = profile?.Commission;
+            }
+
+            double networkAmount;
+            double sellerAmount;
+            if (order.CommissionType == null)
+            {
+                // Cobrança legada ou produto sem comissão própria: porcentagens atuais da rede e do perfil sobre a base.
+                var baseAmount = baseCents / 100.0;
+                networkAmount = network.Commission > 0 ? Math.Round(baseAmount * (network.Commission / 100.0), 2) : 0;
+                sellerAmount = hasSeller && profileCommission.HasValue && profileCommission.Value > 0
+                    ? Math.Round(baseAmount * (profileCommission.Value / 100.0), 2)
+                    : 0;
+            }
+            else
+            {
+                // Comissão do produto: total pela porcentagem (sobre a base) ou valor fixo, dividido entre rede e
+                // vendedor na proporção rede%/(rede% + perfil%). A sobra de arredondamento fica com o vendedor.
+                var total = ProductCommissionTotal((ProductCommissionTypeEnum)order.CommissionType.Value, order.CommissionValue ?? 0m, baseCents);
+                var n = (decimal)Math.Max(0d, network.Commission);
+                var p = hasSeller ? (decimal)Math.Max(0d, profileCommission ?? 0d) : 0m;
+                decimal networkShare;
+                decimal sellerShare;
+                if (!hasSeller)
                 {
-                    inserted += InsertFeeIfAbsent(
-                        paymentId,
-                        networkId: null,
-                        userId: order.SellerId.Value,
-                        role: null,
-                        amount: Math.Round(paidAmount * (profile.Commission / 100.0), 2),
-                        paidAmountCents: effectiveCents,
-                        paidAt: paidAtUnspec,
-                        withdrawalDueDate: withdrawalDue);
+                    networkShare = total;
+                    sellerShare = 0m;
                 }
+                else if (n + p > 0m)
+                {
+                    networkShare = Math.Round(total * n / (n + p), 2, MidpointRounding.AwayFromZero);
+                    sellerShare = total - networkShare;
+                }
+                else
+                {
+                    networkShare = 0m;
+                    sellerShare = total;
+                }
+                networkAmount = (double)networkShare;
+                sellerAmount = (double)sellerShare;
+            }
+
+            inserted += InsertFeeIfAbsent(
+                paymentId,
+                networkId: networkId,
+                userId: null,
+                role: null,
+                amount: networkAmount,
+                paidAmountCents: effectiveCents,
+                paidAt: paidAtUnspec,
+                withdrawalDueDate: withdrawalDue);
+
+            if (hasSeller)
+            {
+                inserted += InsertFeeIfAbsent(
+                    paymentId,
+                    networkId: null,
+                    userId: order.SellerId.Value,
+                    role: null,
+                    amount: sellerAmount,
+                    paidAmountCents: effectiveCents,
+                    paidAt: paidAtUnspec,
+                    withdrawalDueDate: withdrawalDue);
             }
 
             return inserted;
+        }
+
+        private static decimal ProductCommissionTotal(ProductCommissionTypeEnum type, decimal value, long baseCents)
+        {
+            if (type == ProductCommissionTypeEnum.Fixed)
+                return Math.Round(value, 2, MidpointRounding.AwayFromZero);
+            return Math.Round(baseCents / 100m * value / 100m, 2, MidpointRounding.AwayFromZero);
         }
 
         public int ReversePayment(long paymentId, decimal refundedAmount, decimal originalPaidAmount)

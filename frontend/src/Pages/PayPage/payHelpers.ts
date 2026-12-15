@@ -29,6 +29,7 @@ export const METHOD_LABELS: Record<PayMethod, [string, string]> = {
 export const FREQUENCY_LABELS: Record<ChargeFrequency, [string, string]> = {
   0: ["pay.freq_once", "Pagamento único"],
   1: ["pay.freq_monthly", "Mensal"],
+  2: ["pay.freq_bimonthly", "Bimestral"],
   3: ["pay.freq_quarterly", "Trimestral"],
   6: ["pay.freq_semiannual", "Semestral"],
   12: ["pay.freq_annual", "Anual"],

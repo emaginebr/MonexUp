@@ -15,7 +15,13 @@ namespace MonexUp.UnitTests.Application
         {
             var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
             {
-                ["Payments:PublicBaseUrl"] = "http://localhost:3000"
+                ["Payments:PublicBaseUrl"] = "http://localhost:3000",
+                // O pagamento depende de IS3AppService (URL da foto do produto); valores falsos e não secretos.
+                ["S3:ServiceUrl"] = "http://localhost:9000",
+                ["S3:BucketName"] = "test-bucket",
+                ["S3:Folder"] = "test",
+                ["S3:AccessKey"] = "test-access",
+                ["S3:SecretKey"] = "test-secret"
             }).Build();
             var services = new ServiceCollection();
             services.AddLogging();

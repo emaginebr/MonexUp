@@ -4,6 +4,7 @@ using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.DTO.Order;
 using MonexUp.DTO.Payment;
+using MonexUp.DTO.Product;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -44,6 +45,13 @@ namespace MonexUp.Domain.Impl.Models
         public string CardBrand { get; set; }
         public string CardLast4 { get; set; }
         public DateTime? CanceledAt { get; set; }
+        public long? ProductId { get; set; }
+        public string ProductCode { get; set; }
+        public string ProductName { get; set; }
+        public decimal DeliveryAmount { get; set; }
+        public ProductCommissionTypeEnum? CommissionType { get; set; }
+        public decimal? CommissionValue { get; set; }
+        public bool IsDonation { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
 

@@ -45,11 +45,27 @@ public partial class Order
 
     public DateTime? CanceledAt { get; set; }
 
+    public long? ProductId { get; set; }
+
+    public string ProductCode { get; set; }
+
+    public string ProductName { get; set; }
+
+    public decimal DeliveryAmount { get; set; }
+
+    public int? CommissionType { get; set; }
+
+    public decimal? CommissionValue { get; set; }
+
+    public bool IsDonation { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }
 
     public virtual Network Network { get; set; }
+
+    public virtual Product Product { get; set; }
 
     public virtual ICollection<OrderPayment> Payments { get; set; } = new List<OrderPayment>();
 }

@@ -68,7 +68,8 @@ namespace MonexUp.UnitTests.Services
                     return new EnsureLocalResult { Payment = p.Object, Created = true };
                 });
 
-            _sut = new PaymentCheckoutService(orderFactory.Object, paymentFactory.Object, _networkFactory.Object, _users.Object,
+            _sut = new PaymentCheckoutService(orderFactory.Object, paymentFactory.Object, _networkFactory.Object,
+                new Mock<MonexUp.Domain.Interfaces.Services.IProductService>().Object, _users.Object,
                 _gateway.Object, _customers.Object, _apply.Object, _logger);
         }
 

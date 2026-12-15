@@ -15,12 +15,9 @@ namespace MonexUp.Domain.Impl.Services
 {
     public class NetworkImageService : INetworkImageService
     {
-        public const long MAX_SIZE = 5 * 1024 * 1024;
+        public const long MAX_SIZE = ImageUploadRules.MAX_SIZE;
         public const string SUB_FOLDER = "networks";
-        public const string STORAGE_UNAVAILABLE = "Armazenamento de arquivos indisponível.";
-
-        private static readonly string[] ALLOWED_TYPES = { "image/jpeg", "image/png", "image/webp" };
-        private static readonly string[] ALLOWED_EXTENSIONS = { ".jpg", ".jpeg", ".png", ".webp" };
+        public const string STORAGE_UNAVAILABLE = ImageUploadRules.STORAGE_UNAVAILABLE;
 
         private readonly INetworkDomainFactory _networkFactory;
         private readonly IUserNetworkDomainFactory _userNetworkFactory;
@@ -45,15 +42,7 @@ namespace MonexUp.Domain.Impl.Services
         public async Task<string> UploadAsync(long networkId, long userId, Stream content, string fileName,
             string contentType, long length, CancellationToken cancellationToken = default)
         {
-            if (content == null || length <= 0)
-                throw new ValidationException("Nenhum arquivo enviado.");
-            if (length > MAX_SIZE)
-                throw new ValidationException("A imagem deve ter até 5 MB.");
-
-            var type = (contentType ?? string.Empty).Trim().ToLowerInvariant();
-            var extension = Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant();
-            if (!ALLOWED_TYPES.Contains(type) || !ALLOWED_EXTENSIONS.Contains(extension))
-                throw new ValidationException("Formato de imagem não permitido. Use JPG, PNG ou WEBP.");
+            var type = ImageUploadRules.Validate(content, fileName, contentType, length);
 
             var network = _networkFactory.BuildNetworkModel().GetById(networkId, _networkFactory);
             if (network == null)
@@ -99,15 +88,8 @@ namespace MonexUp.Domain.Impl.Services
             }
         }
 
-        private async Task EnsureManagerAsync(long networkId, long userId)
-        {
-            var access = _userNetworkFactory.BuildUserNetworkModel().Get(networkId, userId, _userNetworkFactory);
-            if (access != null && access.Role == UserRoleEnum.NetworkManager)
-                return;
-
-            var user = await _userService.GetByIdAsync(userId);
-            if (user == null || !user.IsAdmin)
-                throw new MonexUpException(403, "Você não tem permissão para alterar a imagem desta rede.");
-        }
+        private Task EnsureManagerAsync(long networkId, long userId) =>
+            NetworkAccess.EnsureManagerAsync(_userNetworkFactory, _userService, networkId, userId,
+                "Você não tem permissão para alterar a imagem desta rede.");
     }
 }

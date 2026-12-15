@@ -3,6 +3,7 @@ using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.Domain.Interfaces.Models;
 using MonexUp.DTO.Order;
 using MonexUp.DTO.Payment;
+using MonexUp.DTO.Product;
 using Core.Domain;
 using System.Reflection;
 
@@ -31,6 +32,36 @@ namespace MonexUp.UnitTests.Helpers
             m.Setup(x => x.GetById(It.IsAny<long>(), It.IsAny<IOrderDomainFactory>())).Returns(m.Object);
             m.Setup(x => x.GetByPublicCode(It.IsAny<string>(), It.IsAny<IOrderDomainFactory>())).Returns(m.Object);
             return m;
+        }
+
+        /// <summary>Produto da rede (spec 022): ativo, compra única, preço fixo de 50,00, sem entrega nem comissão.</summary>
+        public static Mock<IProductModel> NewProduct(long id = 3, long networkId = 1, decimal? price = 50m, decimal delivery = 0m,
+            ProductStatusEnum status = ProductStatusEnum.Active)
+        {
+            var m = new Mock<IProductModel>();
+            m.SetupAllProperties();
+            m.Object.ProductId = id;
+            m.Object.NetworkId = networkId;
+            m.Object.Code = "CURSO-01";
+            m.Object.Name = "Curso Online";
+            m.Object.PriceType = price.HasValue ? ProductPriceTypeEnum.Fixed : ProductPriceTypeEnum.Free;
+            m.Object.Price = price;
+            m.Object.DeliveryPrice = delivery;
+            m.Object.ProductType = ProductTypeEnum.Purchase;
+            m.Object.Frequency = 0;
+            m.Object.Status = status;
+            return m;
+        }
+
+        /// <summary>Fábrica de produtos cujo <c>GetById</c> devolve os produtos informados (null para os demais ids).</summary>
+        public static Mock<IProductDomainFactory> ProductFactory(params Mock<IProductModel>[] products)
+        {
+            var proto = new Mock<IProductModel>();
+            proto.Setup(x => x.GetById(It.IsAny<long>(), It.IsAny<IProductDomainFactory>()))
+                .Returns((long id, IProductDomainFactory _) => products.FirstOrDefault(p => p.Object.ProductId == id)?.Object!);
+            var f = new Mock<IProductDomainFactory>();
+            f.Setup(x => x.BuildProductModel()).Returns(proto.Object);
+            return f;
         }
 
         public static Mock<IOrderDomainFactory> OrderFactory(Mock<IOrderModel> order)

@@ -1,6 +1,7 @@
 using MonexUp.Domain.Interfaces.Factory;
 using MonexUp.DTO.Order;
 using MonexUp.DTO.Payment;
+using MonexUp.DTO.Product;
 using System;
 using System.Collections.Generic;
 
@@ -29,6 +30,15 @@ namespace MonexUp.Domain.Interfaces.Models
         string CardBrand { get; set; }
         string CardLast4 { get; set; }
         DateTime? CanceledAt { get; set; }
+        /// <summary>Cópia do produto no momento da cobrança. Nulo em cobranças anteriores à spec 022.</summary>
+        long? ProductId { get; set; }
+        string ProductCode { get; set; }
+        string ProductName { get; set; }
+        decimal DeliveryAmount { get; set; }
+        /// <summary>1 porcentagem, 2 fixo; nulo = regra antiga (rede/perfil).</summary>
+        ProductCommissionTypeEnum? CommissionType { get; set; }
+        decimal? CommissionValue { get; set; }
+        bool IsDonation { get; set; }
         DateTime CreatedAt { get; set; }
         DateTime UpdatedAt { get; set; }
 

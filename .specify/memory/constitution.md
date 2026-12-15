@@ -1,5 +1,12 @@
 <!--
 Sync Impact Report
+- Version change: 2.3.0 → 2.4.0 (MINOR — 2026-12-14)
+- Modified: V. Integrações Externas — proibição de catálogo substituída pelo cadastro de produtos e
+  categorias por rede (spec 022); vitrine/loja pública e checkout iniciado pelo cliente seguem proibidos.
+- Resolved: TODO(api-vendas) — catálogo próprio por rede.
+- Templates: nenhum template afetado ✅; CLAUDE.md ⚠ atualizar seção "Virtual store" na implementação.
+- Deferred TODOs: nenhum.
+
 - Version change: 2.2.2 → 2.3.0 (MINOR — 2026-12-14)
 - Modified: V. Integrações Externas — ProxyPay/AbacatePay substituídos pelo Asaas (spec 021):
   conta única do MonexUp, só o backend fala com o provedor, provedor invisível ao usuário.
@@ -187,10 +194,12 @@ Domínios abaixo pertencem a projetos externos e **NUNCA** são implementados ne
 
 - Todas as requisições para APIs externas enviam o header `X-Tenant-Id: monexup`.
 - Detalhes em `docs/DEDALO_INTEGRATION.md`.
-- O MonexUp **não** tem catálogo nem loja de produtos (a integração com o Lofn foi retirada na
-  spec 019). Itens de pedido guardam só o código do produto. **NÃO** reintroduzir CRUD de
-  produto, vitrine, página de produto ou checkout de produto; as vendas virão pela API futura de
-  `TODO(api-vendas)`.
+- O MonexUp tem **cadastro de produtos e categorias por rede** (spec 022), mantido só pelo dono
+  da rede (`NetworkManager`) ou por administrador. Toda cobrança nova é criada a partir de um
+  produto ativo da rede e guarda cópia dos valores (preço, entrega, comissão, tipo e frequência):
+  alterar o produto depois não muda cobranças já criadas. Fotos de produto vão para o S3 (skill
+  `dotnet-s3`). Continua **PROIBIDO** vitrine ou loja pública, página de produto aberta ou checkout
+  iniciado pelo cliente: o cliente só paga em `/pay/{code}`.
 - zTools é legado e **NÃO** pode ser usado: armazenamento de arquivos pela skill `dotnet-s3`
   (`IS3AppService`; DigitalOcean Spaces em todos os ambientes, pasta `monexup-dev` no local) e email pela skill
   `dotnet-mailersend` (`IMailerSendAppService`). Slugs e validação de documento são helpers locais.
@@ -408,8 +417,7 @@ Em 2026-12-12 o código **não está em conformidade** com as regras abaixo. Có
 constitution; o legado é migrado nas tarefas listadas. Até a migração, alterações no legado não
 podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, nenhum uso novo de NAuth).
 
-- TODO(api-vendas): as interações de venda de produtos (catálogo, pedido, cobrança) serão feitas
-  por uma API futura, a definir. Até lá não há venda de produto pelo MonexUp.
+- Nenhum TODO pendente.
 
 ---
 
@@ -422,4 +430,4 @@ podem **ampliar** a não-conformidade (ex.: nenhuma tela nova em Bootstrap/MUI, 
 - Todo plano (`/speckit.plan`) e toda revisão de código DEVEM verificar conformidade com estes
   princípios; desvios precisam de justificativa explícita no plano.
 
-**Version**: 2.3.0 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-14
+**Version**: 2.4.0 | **Ratified**: 2026-04-02 | **Last Amended**: 2026-12-14

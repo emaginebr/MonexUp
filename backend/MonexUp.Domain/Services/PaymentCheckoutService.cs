@@ -28,6 +28,7 @@ namespace MonexUp.Domain.Impl.Services
         private readonly IOrderDomainFactory _orderFactory;
         private readonly IOrderPaymentDomainFactory _paymentFactory;
         private readonly INetworkDomainFactory _networkFactory;
+        private readonly IProductService _products;
         private readonly IUserService _userService;
         private readonly IAsaasAppService _gateway;
         private readonly IPaymentCustomerService _customers;
@@ -38,6 +39,7 @@ namespace MonexUp.Domain.Impl.Services
             IOrderDomainFactory orderFactory,
             IOrderPaymentDomainFactory paymentFactory,
             INetworkDomainFactory networkFactory,
+            IProductService products,
             IUserService userService,
             IAsaasAppService gateway,
             IPaymentCustomerService customers,
@@ -47,6 +49,7 @@ namespace MonexUp.Domain.Impl.Services
             _orderFactory = orderFactory;
             _paymentFactory = paymentFactory;
             _networkFactory = networkFactory;
+            _products = products;
             _userService = userService;
             _gateway = gateway;
             _customers = customers;
@@ -79,6 +82,18 @@ namespace MonexUp.Domain.Impl.Services
                 Status = order.Status.ToWire(),
                 PaymentsEnabled = enabled
             };
+
+            // Cobranças anteriores ao catálogo (sem produto) ficam com os campos do produto nulos.
+            if (order.ProductId.HasValue)
+            {
+                info.ProductName = order.ProductName;
+                info.ProductAmount = order.Amount - order.DeliveryAmount;
+                info.DeliveryAmount = order.DeliveryAmount;
+                info.IsDonation = order.IsDonation;
+                var presentation = await _products.GetPresentationAsync(order.ProductId.Value, cancellationToken);
+                info.ProductDescription = presentation?.Description;
+                info.ProductImageUrl = presentation?.MainImageUrl;
+            }
 
             if (enabled && IsPayable(order))
             {
@@ -572,6 +587,7 @@ namespace MonexUp.Domain.Impl.Services
         private static string ToCycle(ChargeFrequencyEnum frequency) => frequency switch
         {
             ChargeFrequencyEnum.Monthly => AsaasCycle.MONTHLY,
+            ChargeFrequencyEnum.Bimonthly => AsaasCycle.BIMONTHLY,
             ChargeFrequencyEnum.Quarterly => AsaasCycle.QUARTERLY,
             ChargeFrequencyEnum.Semiannual => AsaasCycle.SEMIANNUALLY,
             ChargeFrequencyEnum.Annual => AsaasCycle.YEARLY,

@@ -9,6 +9,7 @@ namespace MonexUp.Domain.Exceptions
     public class PaymentFlowException : MonexUpException
     {
         public const string INVALID_REQUEST = "invalid_request";
+        public const string AMOUNT_BELOW_MINIMUM = "amount_below_minimum";
         public const string CARD_REFUSED = "card_refused";
         public const string FORBIDDEN = "forbidden";
         public const string NOT_FOUND = "not_found";
@@ -30,6 +31,9 @@ namespace MonexUp.Domain.Exceptions
 
         public static PaymentFlowException InvalidRequest() =>
             new PaymentFlowException(400, INVALID_REQUEST, "Dados inválidos. Confira os campos.");
+
+        public static PaymentFlowException AmountBelowMinimum() =>
+            new PaymentFlowException(400, AMOUNT_BELOW_MINIMUM, "O valor mínimo da cobrança é R$ 5,00.");
 
         public static PaymentFlowException CardRefused() =>
             new PaymentFlowException(402, CARD_REFUSED, "Pagamento não aprovado. Confira os dados ou use outro cartão.");

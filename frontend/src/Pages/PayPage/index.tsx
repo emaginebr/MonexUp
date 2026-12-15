@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { CheckCircle2, Clock, Ban, Undo2, ShieldAlert, CreditCard } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "../../Components/ui/alert";
+import { Badge } from "../../Components/ui/badge";
 import { Button } from "../../Components/ui/button";
 import { Card, CardContent } from "../../Components/ui/card";
 import { Skeleton } from "../../Components/ui/skeleton";
@@ -200,12 +201,47 @@ export default function PayPage() {
   const methods = charge.lockedMethod ? [charge.lockedMethod] : charge.allowedMethods;
   const current = charge.current ?? null;
 
+  // Product block (spec 022); legacy charges have no productName and keep the plain layout.
+  const hasProduct = !!charge.productName;
+  const hasBreakdown = hasProduct && charge.productAmount != null && charge.deliveryAmount != null;
+
   const summary = (
     <section className="space-y-1 border-b pb-4" aria-label={t("pay.summary", "Resumo da cobrança")}>
       <p className="text-xs uppercase tracking-wide text-graphite-500">
         {charge.networkName} · {charge.sellerName}
       </p>
-      <h1 className="font-display text-xl font-semibold">{charge.description}</h1>
+      {hasProduct ? (
+        <div className="space-y-3 py-2">
+          {charge.productImageUrl && (
+            <img
+              src={charge.productImageUrl}
+              alt={charge.productName ?? ""}
+              className="max-h-56 w-full rounded-md object-cover"
+            />
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-xl font-semibold">{charge.productName}</h1>
+            {charge.isDonation && <Badge variant="soft">{t("pay.donation", "Doação")}</Badge>}
+          </div>
+          {charge.productDescription && (
+            <p className="whitespace-pre-line text-sm text-graphite-600">{charge.productDescription}</p>
+          )}
+          {hasBreakdown && (
+            <dl className="space-y-1 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-graphite-500">{t("pay.product_amount", "Produto")}</dt>
+                <dd>{formatMoney(charge.productAmount ?? 0, locale)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-graphite-500">{t("pay.delivery_amount", "Entrega")}</dt>
+                <dd>{formatMoney(charge.deliveryAmount ?? 0, locale)}</dd>
+              </div>
+            </dl>
+          )}
+        </div>
+      ) : (
+        <h1 className="font-display text-xl font-semibold">{charge.description}</h1>
+      )}
       <p className="font-display text-3xl font-bold">{formatMoney(charge.amount, locale)}</p>
       <p className="text-sm text-graphite-500">
         {freq ? t(freq[0], freq[1]) : ""} · {charge.customerName}

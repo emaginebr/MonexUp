@@ -77,9 +77,9 @@ export function orderStatusFromCode(value: number | string | null | undefined): 
 }
 
 /** 0 = one-off, otherwise the number of months between charges. */
-export type ChargeFrequency = 0 | 1 | 3 | 6 | 12;
+export type ChargeFrequency = 0 | 1 | 2 | 3 | 6 | 12;
 
-export const CHARGE_FREQUENCIES: ChargeFrequency[] = [0, 1, 3, 6, 12];
+export const CHARGE_FREQUENCIES: ChargeFrequency[] = [0, 1, 2, 3, 6, 12];
 export const MIN_CHARGE_AMOUNT = 5;
 
 export interface CardSummary {
@@ -101,10 +101,11 @@ export interface ChargeCreateRequest {
   customerEmail: string;
   customerDocument: string;
   customerPhone?: string;
-  description: string;
-  amount: number;
-  frequency: ChargeFrequency;
-  /** yyyy-MM-dd, only meaningful when frequency > 0. */
+  /** Required: an active product of the network (spec 022). Frequency, description and delivery come from it. */
+  productId: number;
+  /** Only for free-price products: value WITHOUT delivery. Omitted for fixed price. */
+  amount?: number;
+  /** yyyy-MM-dd, only meaningful when the product is recurring. */
   startDate?: string;
 }
 
@@ -143,8 +144,14 @@ export interface OrderPaymentInfo {
   customerDocumentMasked?: string | null;
   description: string;
   amount: number;
-  /** ChargeFrequencyEnum, numeric (0 one-off, 1, 3, 6, 12). */
+  /** ChargeFrequencyEnum, numeric (0 one-off, 1, 2, 3, 6, 12). */
   frequency: ChargeFrequency;
+  /** Product copy (spec 022); null/absent on legacy charges. */
+  productId?: number | null;
+  productCode?: string | null;
+  productName?: string | null;
+  deliveryAmount?: number | null;
+  isDonation?: boolean | null;
   startDate?: string | null;
   /** OrderStatusEnum (see orderStatusFromCode). */
   status: OrderStatusCode;
@@ -198,6 +205,13 @@ export interface PublicCharge {
   card?: CardSummary | null;
   nextDueDate?: string | null;
   current?: CurrentPayment | null;
+  /** Product block (spec 022); all null on legacy charges. */
+  productName?: string | null;
+  productDescription?: string | null;
+  productImageUrl?: string | null;
+  productAmount?: number | null;
+  deliveryAmount?: number | null;
+  isDonation?: boolean | null;
 }
 
 export interface PayStatusResponse {

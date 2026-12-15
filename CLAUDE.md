@@ -95,7 +95,7 @@ frontend/                   → React 18 + TypeScript frontend (Vite)
 
 Entity Framework Core 9.x with Npgsql. Context: `DB.Infra/Context/MonexUpContext.cs`.
 
-Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Orders, OrderItems, Invoices, InvoiceFees, Withdrawals, UserProfiles. There is no product catalog/store: order items keep only `ProductId` (shown as "Produto #id"); a future sales API will provide products (constitution `TODO(api-vendas)`).
+Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Products, ProductCategories, ProductImages, Orders (charges, with a snapshot of the product), OrderPayments, InvoiceFees, Withdrawals, UserProfiles.
 
 ### Frontend structure
 
@@ -106,9 +106,9 @@ Key entities: Users (`monexup_users`), Networks, UserNetworks (junction), Orders
 - **Mobile:** Capacitor 7 for Android builds
 - **Env vars:** prefix `VITE_`, read with `import.meta.env.VITE_*` (typed in `src/vite-env.d.ts`); build-time only (Docker build args `VITE_*`)
 
-### Virtual store (removed)
+### Products (spec 022)
 
-The Lofn virtual store (products, categories, filters, storefront, product pages, plan blocks, PIX checkout of products/subscriptions/donations, `ProductLink`) was removed in spec 019. Do NOT reintroduce it; product/sales interactions will come through a future API (constitution `TODO(api-vendas)`). Charges created by network members (`/Charge/*`) are the only paid flow; see "Payments" below.
+Each network has its own product catalog (`/Product/*`, `/ProductCategory/*`), maintained only by the network manager (`NetworkManager`) or a global admin; active members only read active products. A product has code, name, optional category/description/photos (S3 folder `products/`, max 10), fixed or free price, delivery amount, commission (percent or fixed, the total to distribute), type Purchase/Subscription, frequency (one-time, monthly, bimonthly, quarterly, semiannual, annual) and a donation flag. Every new charge (`/Charge/create`) requires an active product and snapshots its values; editing the product never changes existing charges. Commission base excludes delivery; the product total is split between network and seller in the network%/profile% proportion. No storefront, public product page or customer-initiated checkout (constitution V): customers only pay on `/pay/{code}`. The Lofn store removed in spec 019 must not be reintroduced. Details in `docs/PRODUCTS.md`.
 
 ### Payments (Asaas, spec 021)
 

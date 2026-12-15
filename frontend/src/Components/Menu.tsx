@@ -131,7 +131,7 @@ export default function Menu() {
                       }}><FontAwesomeIcon icon={faFileWord} fixedWidth />&nbsp;{t('orders')}</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => {
                         navigate("/admin/products");
-                      }}><FontAwesomeIcon icon={faBox} fixedWidth />&nbsp;{t('products')}</DropdownMenuItem>
+                      }}><FontAwesomeIcon icon={faBox} fixedWidth />&nbsp;{t('products.title')}</DropdownMenuItem>
                     </>
                   }
                 </DropdownMenuContent>

@@ -137,7 +137,13 @@ export default function OrderDetailPage() {
               </div>
 
               <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <Field label={t("billing_item_description", "Descrição")}>{order.description}</Field>
+                <Field label={t("billing_item_description", "Descrição")}>
+                  {order.productName
+                    ? order.productCode
+                      ? `${order.productCode} - ${order.productName}`
+                      : order.productName
+                    : order.description}
+                </Field>
                 <Field label={t("billing_customer_name", "Cliente")}>{order.customerName}</Field>
                 <Field label={t("billing_customer_email", "Email")}>{order.customerEmail}</Field>
                 <Field label={t("billing_customer_document", "CPF/CNPJ")}>

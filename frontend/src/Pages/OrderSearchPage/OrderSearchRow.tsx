@@ -115,7 +115,11 @@ export default function OrderSearchRow({
   const orderCode = `#${order.orderId}`;
   const buyerName = order.customerName || "—";
   const buyerEmail = order.customerEmail;
-  const productLine = order.description;
+  const productLine = order.productName
+    ? order.productCode
+      ? `${order.productCode} - ${order.productName}`
+      : order.productName
+    : order.description;
   const totalAmount = order.amount ?? 0;
   const dateText = formatDate(order.createdAt);
 
