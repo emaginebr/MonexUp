@@ -7,9 +7,12 @@ interface AdminLayoutProps {
 /**
  * AdminLayout — shell for the `/admin/**` routes that own a sidebar.
  *
- * The dark `HomeHeader` is injected by `LayoutAdmin` in `App.tsx` and
- * sits ABOVE this component, so this layout only owns the row beneath
- * the header: the sticky `<AdminSidebar />` rail + the page outlet.
+ * The dark `HomeHeader` is injected by `LayoutAdmin` in `App.tsx` (with
+ * `hideBrand`, so the top bar carries no logo in the admin) and sits
+ * ABOVE this component, so this layout only owns the row beneath the
+ * header: the sticky `<AdminSidebar />` rail + the page outlet. The brand
+ * logo lives at the top of the sidebar (full logo expanded, orange mark
+ * only when collapsed).
  *
  * The sidebar is sticky-positioned at the bottom edge of the header
  * (`top: h-16 lg:h-20`), self-collapses to a 64px icon rail under `lg`,

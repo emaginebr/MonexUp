@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   LayoutDashboard,
@@ -55,7 +55,11 @@ import SidebarItem from "./SidebarItem";
  *     `edit_account` and `change_password`
  *   - collapses to a 64px icon rail on `<lg`, expands to 260px on `lg+`
  *   - persists collapsed state under `mnx.adminSidebar.collapsed`
- *   - chevron toggle in the header strip flips state and switches icon
+ *   - the top strip hosts the brand logo (the admin top bar renders none):
+ *     expanded = full `/logo.png` at the left + collapse chevron at the
+ *     right; collapsed = orange `/logo-mark.png` symbol only, centered,
+ *     with the expand chevron stacked below it
+ *   - chevron toggle in the top strip flips state and switches icon
  *   - footer hosts logout (reuses `authContext.logout()` + `navigate(0)`
  *     like the Header user menu) and an optional version chip pulled
  *     from `import.meta.env.VITE_APP_VERSION`
@@ -208,14 +212,39 @@ export default function AdminSidebar() {
       />
 
       {/* ------------------------------------------------------------------
-          1. Collapse toggle
+          1. Brand logo + collapse toggle
          ------------------------------------------------------------------ */}
       <div
         className={[
-          "relative flex items-center border-b border-white/5",
-          collapsed ? "justify-center px-0 py-3" : "justify-end px-3 py-3",
+          "relative flex border-b border-white/5",
+          collapsed
+            ? "flex-col items-center gap-2 px-0 py-3"
+            : "items-center justify-between px-3 py-3",
         ].join(" ")}
       >
+        <Link
+          to="/"
+          aria-label="MonexUp — Home"
+          className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        >
+          {collapsed ? (
+            <img
+              src={`${import.meta.env.BASE_URL}logo-mark.png`}
+              alt="MonexUp"
+              width={236}
+              height={224}
+              className="h-8 w-auto"
+            />
+          ) : (
+            <img
+              src={`${import.meta.env.BASE_URL}logo.png`}
+              alt="MonexUp"
+              width={877}
+              height={257}
+              className="h-9 w-auto"
+            />
+          )}
+        </Link>
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
