@@ -35,10 +35,15 @@ import SidebarItem from "./SidebarItem";
 /**
  * AdminSidebar — editorial-brutalist dark navigation rail for `/admin/**`.
  *
- * Lives BENEATH the global dark Header (`Pages/HomePage/Header.tsx`),
- * which is injected by `LayoutAdmin` in `App.tsx`. Sticks at the
- * Header's bottom edge (`top: h-16 lg:h-20`) so it scrolls independently
- * while staying glued to the navbar.
+ * Viralt-style panel shell: `fixed inset-y-0 left-0`, full viewport height,
+ * `flex flex-col`, animated width. Rendered by `AdminLayout`, which owns the
+ * collapsed state (`Hooks/useSidebarCollapsed`) and passes `collapsed` /
+ * `onToggle` as props. The global dark Header (`hideBrand`) lives inside the
+ * content column, to the right of this sidebar, so nothing overlaps.
+ *
+ * Structure: top strip (same height as the header, `h-16 lg:h-20`, with the
+ * brand logo) -> role switcher (outside the scroll area so its floating
+ * menu is never clipped) -> scrollable nav -> footer (version + collapse toggle).
  *
  * Visual language matches the Header / DashboardPage / NetworkEditPage
  * redesigns:
@@ -54,26 +59,25 @@ import SidebarItem from "./SidebarItem";
  *   - adds the safe per-user defaults present in the Header user-menu:
  *     `edit_account` and `change_password`
  *   - collapses to a 64px icon rail on `<lg`, expands to 260px on `lg+`
- *   - persists collapsed state under `mnx.adminSidebar.collapsed`
+ *   - collapsed state is persisted by `useSidebarCollapsed`
+ *     (`mnx.adminSidebar.collapsed`)
  *   - the top strip hosts the brand logo (the admin top bar renders none):
- *     expanded = full `/logo.png` at the left + collapse chevron at the
- *     right; collapsed = orange `/logo-mark.png` symbol only, centered,
- *     with the expand chevron stacked below it
- *   - chevron toggle in the top strip flips state and switches icon
- *   - footer hosts logout (reuses `authContext.logout()` + `navigate(0)`
- *     like the Header user menu) and an optional version chip pulled
- *     from `import.meta.env.VITE_APP_VERSION`
+ *     expanded = full `/logo.png` (`px-5`); collapsed = orange
+ *     `/logo-mark.png` symbol only, centered; `border-b` lines up with the
+ *     header's border
+ *   - the collapse/expand chevron lives in the footer (`border-t p-3`),
+ *     right-aligned when expanded and centered when collapsed, next to an
+ *     optional version chip from `import.meta.env.VITE_APP_VERSION`
+ *   - logout is in the Account group (`authContext.logout()` + `navigate(0)`
+ *     like the Header user menu)
  */
 
-const STORAGE_KEY = "mnx.adminSidebar.collapsed";
-const HEADER_HEIGHT_CLASSES = "top-16 lg:top-20";
-// Cap the sidebar height to the viewport minus the global Header, but never
-// produce its own scrollbar — the document scroll is the only scroll. If the
-// nav is taller than this cap, excess content is clipped via `overflow-hidden`.
-const HEADER_OFFSET_HEIGHT_CLASSES =
-  "max-h-[calc(100vh-4rem)] lg:max-h-[calc(100vh-5rem)]";
+interface AdminSidebarProps {
+  collapsed: boolean;
+  onToggle: () => void;
+}
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -81,28 +85,6 @@ export default function AdminSidebar() {
   const networkContext = useContext(NetworkContext);
   const invoiceContext = useContext(InvoiceContext);
   const isAdmin = useIsAdmin();
-
-  // --- Collapsed state ----------------------------------------------------
-  // Default: expanded on desktop, collapsed on narrow viewports. The user's
-  // explicit choice is persisted in localStorage and overrides the default.
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored !== null) return stored === "1";
-    } catch {
-      /* localStorage may be unavailable (SSR / privacy mode); fall through */
-    }
-    return window.matchMedia("(max-width: 1023.98px)").matches;
-  });
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
-    } catch {
-      /* swallow — non-essential */
-    }
-  }, [collapsed]);
 
   // --- Active matching ----------------------------------------------------
   // Same predicate as the legacy sidebar so deep links stay highlighted.
@@ -196,10 +178,10 @@ export default function AdminSidebar() {
     <aside
       aria-label={t("footer_dashboard")}
       className={[
-        "mnx-surface-dark relative",
-        "shrink-0 border-r border-white/5 backdrop-blur-md",
+        "mnx-surface-dark fixed inset-y-0 left-0 z-40",
+        "border-r border-white/5 backdrop-blur-md",
         "flex flex-col",
-        "transition-[width] duration-normal ease-standard",
+        "transition-[width] duration-normal ease-standard motion-reduce:transition-none",
         widthClasses,
       ].join(" ")}
       style={{ background: "rgba(10, 10, 13, 0.85)" }}
@@ -212,14 +194,12 @@ export default function AdminSidebar() {
       />
 
       {/* ------------------------------------------------------------------
-          1. Brand logo + collapse toggle
+          1. Brand strip — same height and border as the header
          ------------------------------------------------------------------ */}
       <div
         className={[
-          "relative flex border-b border-white/5",
-          collapsed
-            ? "flex-col items-center gap-2 px-0 py-3"
-            : "items-center justify-between px-3 py-3",
+          "relative flex h-16 shrink-0 items-center border-b border-white/5 lg:h-20",
+          collapsed ? "justify-center" : "px-5",
         ].join(" ")}
       >
         <Link
@@ -241,39 +221,20 @@ export default function AdminSidebar() {
               alt="MonexUp"
               width={877}
               height={257}
-              className="h-9 w-auto"
+              className="h-10 lg:h-12 w-auto"
             />
           )}
         </Link>
-        <button
-          type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          aria-label={t("footer_dashboard")}
-          aria-expanded={!collapsed}
-          aria-controls="mnx-admin-sidebar-nav"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-graphite-300 hover:text-white hover:bg-white/5 transition-colors duration-fast"
-        >
-          {collapsed ? (
-            <ChevronsRight size={16} aria-hidden="true" />
-          ) : (
-            <ChevronsLeft size={16} aria-hidden="true" />
-          )}
-        </button>
       </div>
 
       {/* ------------------------------------------------------------------
           3. Nav groups
          ------------------------------------------------------------------ */}
-      <nav
-        id="mnx-admin-sidebar-nav"
-        className="relative px-2 pb-3"
-      >
-        {/* Role switcher — chip styled like the prior network selector. */}
-        {networkContext?.userNetwork && (
-          <div
-            className={collapsed ? "px-1 pb-3" : "px-1 pb-3"}
-            ref={roleRef}
-          >
+      {/* Role switcher — chip styled like the prior network selector.
+          Kept OUTSIDE the scrollable <nav> so the floating menu (which opens
+          to the right when collapsed) is never clipped by overflow. */}
+      {networkContext?.userNetwork && (
+        <div className="relative px-3 pt-3" ref={roleRef}>
             {collapsed ? (
               <button
                 type="button"
@@ -374,9 +335,13 @@ export default function AdminSidebar() {
                 </ul>
               </div>
             )}
-          </div>
-        )}
+        </div>
+      )}
 
+      <nav
+        id="mnx-admin-sidebar-nav"
+        className="relative flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.12)_transparent] px-2 pb-3 pt-3"
+      >
         {/* My Network — Painel + manager preferences */}
         <SidebarGroup label={t("my_network")} collapsed={collapsed}>
           <SidebarItem
@@ -498,13 +463,35 @@ export default function AdminSidebar() {
             onClick={handleLogout}
           />
         </SidebarGroup>
+      </nav>
 
+      {/* Footer: version (expanded only) + collapse/expand toggle */}
+      <div
+        className={[
+          "relative flex items-center border-t border-white/5 p-3",
+          collapsed ? "justify-center" : "justify-between",
+        ].join(" ")}
+      >
         {appVersion && !collapsed && (
-          <p className="mt-3 px-3 text-[0.65rem] uppercase tracking-wider text-graphite-500">
+          <p className="truncate pl-1 text-[0.65rem] uppercase tracking-wider text-graphite-500">
             v{appVersion}
           </p>
         )}
-      </nav>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={t("footer_dashboard")}
+          aria-expanded={!collapsed}
+          aria-controls="mnx-admin-sidebar-nav"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-graphite-300 hover:text-white hover:bg-white/5 transition-colors duration-fast"
+        >
+          {collapsed ? (
+            <ChevronsRight size={16} aria-hidden="true" />
+          ) : (
+            <ChevronsLeft size={16} aria-hidden="true" />
+          )}
+        </button>
+      </div>
 
     </aside>
   );

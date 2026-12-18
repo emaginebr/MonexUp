@@ -2,14 +2,19 @@
 
 ## R1 — Onde a logomarca vive no admin
 
-- **Decision**: Mover a logomarca para a faixa do topo do `AdminSidebar`. Hoje essa faixa só tem o botão de recolher. A logomarca fica à esquerda e o botão à direita. Com o menu recolhido, o símbolo fica centralizado e o botão vai para a linha de baixo, também centralizado. O `HomeHeader` ganha a prop `hideBrand`, que o `LayoutAdmin` liga para não repetir a logomarca.
+- **Decision** (revisada após validação visual): replicar o shell do painel do Viralt.
+  - O `AdminSidebar` passa a ser `fixed` com altura total da tela.
+  - No topo do sidebar fica uma faixa da mesma altura do header (`h-16 lg:h-20`), com a logomarca à esquerda (`px-5`) ou só o símbolo, centralizado.
+  - O nav rola no meio.
+  - O botão de recolher fica no rodapé.
+  - O estado `collapsed` sobe para o hook `Hooks/useSidebarCollapsed.ts`, usado pelo `AdminLayout`, que aplica o `padding-left` da largura do sidebar na coluna de conteúdo.
+  - O `HomeHeader hideBrand` fica dentro dessa coluna, então começa depois do sidebar.
 - **Rationale**:
-  - No Viralt, a logomarca fica no topo do menu lateral e a barra superior do painel não a repete no desktop.
-  - No MonexUp, o menu lateral fica **abaixo** do header global (`top-16 lg:top-20`) e aparece em todas as larguras: no mobile ele já vira um trilho de 64 px. Por isso, colocar a logomarca no topo desse menu já a alinha à borda esquerda em qualquer tela.
-  - O estado `collapsed` já existe no próprio sidebar. A logomarca reaproveita esse estado, sem contexto nem prop nova entre os componentes.
-  - Esse estado é lido do `localStorage` já no `useState` inicial, então o primeiro render já sai no estado salvo e não há flash (SC-003).
+  - A primeira versão manteve o sidebar abaixo do header global, com a logomarca pequena ao lado do botão. O header ocupava toda a largura com um vazio à esquerda. Visualmente, ficou ruim.
+  - O shell do Viralt resolve isso: logomarca e header ficam alinhados na mesma faixa superior.
+  - O hook lê o `localStorage` no valor inicial, então não há flash (SC-003).
 - **Alternatives considered**:
-  - *Sidebar de altura total, como no Viralt, com o header deslocado para a direita.* Exigiria refatorar o `HomeHeader`, o `AdminLayout` e as alturas sticky. É uma mudança grande para uma questão só visual.
+  - *Logomarca na faixa do topo do sidebar, abaixo do header global* (primeira versão). Foi rejeitada na validação visual.
   - *Manter a logomarca no header, alinhada à esquerda e trocando para o símbolo.* O header não conhece o estado do sidebar. Seria preciso subir esse estado para um contexto, e a logomarca ficaria desalinhada com a largura do menu (64 px ou 260 px) por causa do `max-w-container`.
   - *Detectar `/admin` pela rota dentro do `HomeHeader`.* Funciona, mas esconde a regra dentro do header. A prop explícita no `LayoutAdmin` deixa claro quem decide.
 
