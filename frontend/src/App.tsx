@@ -59,10 +59,11 @@ function Layout() {
   );
 }
 
+// Admin shell: AdminLayout owns the fixed sidebar and the content column,
+// which hosts `<HomeHeader hideBrand />` (so the header starts after the sidebar).
 function LayoutAdmin() {
   return (
     <div>
-      <HomeHeader hideBrand />
       <AdminLayout>
         <Outlet />
       </AdminLayout>
