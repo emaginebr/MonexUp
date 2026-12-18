@@ -57,7 +57,12 @@ const SUPPORTED_LANGS = [
   LanguageEnum.French,
 ];
 
-export default function Header() {
+interface HeaderProps {
+  /** Hides the brand logo link (used by the admin layout, where the logo lives in the sidebar). */
+  hideBrand?: boolean;
+}
+
+export default function Header({ hideBrand = false }: HeaderProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const authContext = useContext(AuthContext);
@@ -178,13 +183,15 @@ export default function Header() {
         aria-label="Primary"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <Link to="/" className="mnx-mark shrink-0" aria-label="MonexUp — Home">
-            <img
-              src="/logo.png"
-              alt="MonexUp"
-              className="h-10 lg:h-12 w-auto"
-            />
-          </Link>
+          {!hideBrand && (
+            <Link to="/" className="mnx-mark shrink-0" aria-label="MonexUp — Home">
+              <img
+                src="/logo.png"
+                alt="MonexUp"
+                className="h-10 lg:h-12 w-auto"
+              />
+            </Link>
+          )}
 
           {isAuthenticated && networkContext?.userNetworks?.length > 0 && (
             <div className="relative" ref={networkSelRef}>

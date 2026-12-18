@@ -62,7 +62,7 @@ function Layout() {
 function LayoutAdmin() {
   return (
     <div>
-      <HomeHeader />
+      <HomeHeader hideBrand />
       <AdminLayout>
         <Outlet />
       </AdminLayout>
